@@ -90,6 +90,7 @@ class FakeStore(httpx.MockTransport):
             "productUpdate": self._update,
             "productDelete": self._delete,
             "translationsRegister": self._register,
+            "translationsRemove": self._remove,
             "translatableResources": self._read_all,
             "translatableResource": self._read,
             "products": self._find,
@@ -122,6 +123,13 @@ class FakeStore(httpx.MockTransport):
                 "source": self.kept_source or translation["source"],
                 "digest": digest,
             }
+        return {"userErrors": []}
+
+    def _remove(self, variables: dict[str, Any]) -> dict[str, Any]:
+        translations = self.products[variables["id"]]["translations"]
+        for locale in variables["locales"]:
+            for key in variables["keys"]:
+                translations.pop((locale, key), None)
         return {"userErrors": []}
 
     def _find(self, variables: dict[str, Any]) -> dict[str, Any]:

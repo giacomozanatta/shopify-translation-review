@@ -35,6 +35,13 @@ mutation ($id: ID!, $translations: [TranslationInput!]!) {
   }
 }
 """
+_REMOVE = """
+mutation ($id: ID!, $keys: [String!]!, $locales: [String!]!) {
+  translationsRemove(resourceId: $id, translationKeys: $keys, locales: $locales) {
+    userErrors { code field message }
+  }
+}
+"""
 _PRODUCT_TEXTS = """
 fragment ProductTexts on TranslatableResource {
   resourceId
@@ -98,6 +105,12 @@ def register_translations(
 ) -> None:
     client.mutate(
         "translationsRegister", _REGISTER, {"id": product_id, "translations": translations}
+    )
+
+
+def remove_translation(client: ShopifyClient, product_id: str, key: str, locale: str) -> None:
+    client.mutate(
+        "translationsRemove", _REMOVE, {"id": product_id, "keys": [key], "locales": [locale]}
     )
 
 

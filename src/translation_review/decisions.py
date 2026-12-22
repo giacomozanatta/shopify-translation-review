@@ -2,15 +2,17 @@ from translation_review.catalogue import Catalogue, Source, Translation, Transla
 from translation_review.log import (
     Action,
     Change,
-    LocalView,
     Log,
     LogEntry,
+    LogView,
+    Status,
     Version,
     replay,
     version_of,
+    written_view,
 )
 from translation_review.review import fingerprint
-from translation_review.stores import TranslationStore
+from translation_review.stores import StoreError, TranslationStore, WritableStore
 
 
 class TextChanged(Exception):
@@ -24,11 +26,14 @@ class UndoRefused(Exception):
 class Decisions:
     """Records what the reviewer decides, without writing to the store."""
 
+    # The entries that this kind of decision adds, and that it can undo.
+    status = Status.LOCAL
+
     def __init__(self, store: TranslationStore, log: Log) -> None:
         self._store = store
         self.log = log
 
-    def view(self) -> LocalView:
+    def view(self) -> LogView:
         return replay(self._store.catalogue(), self.log)
 
     def catalogue(self) -> Catalogue:
@@ -53,13 +58,15 @@ class Decisions:
         self._store.refresh(change.key.product_id)
         if entry.id not in self.view().undoable:
             raise UndoRefused
-        return self.log.record_local(
+        current = self.translation(change.key)
+        return self._carry_out(
             Change(
                 change.key,
                 Action.UNDO,
                 change.after,
                 change.before,
                 change.original_digest,
+                was_outdated=current is not None and current.outdated,
                 undoes=entry.id,
             )
         )
@@ -73,6 +80,42 @@ class Decisions:
         return current
 
     def _record(self, current: Translation, action: Action, after: Version | None) -> LogEntry:
-        return self.log.record_local(
-            Change(current.key, action, version_of(current), after, current.text.digest)
+        return self._carry_out(
+            Change(
+                current.key,
+                action,
+                version_of(current),
+                after,
+                current.text.digest,
+                current.outdated,
+            )
         )
+
+    def _carry_out(self, change: Change) -> LogEntry:
+        return self.log.record_local(change)
+
+
+class StoreDecisions(Decisions):
+    """Writes what the reviewer decides to the store, and records it before and after."""
+
+    status = Status.WRITTEN
+
+    def __init__(self, store: WritableStore, log: Log) -> None:
+        super().__init__(store, log)
+        self._writable = store
+
+    def view(self) -> LogView:
+        return written_view(self._store.catalogue(), self.log)
+
+    def _carry_out(self, change: Change) -> LogEntry:
+        # If the program stops during the write, this entry shows that it may have been made.
+        started = self.log.record_started(change)
+        try:
+            if change.after is None:
+                self._writable.remove(change.key)
+            else:
+                self._writable.register(change.key, change.after)
+        except StoreError as error:
+            self.log.record_failed(started, str(error))
+            raise
+        return self.log.record_written(started)

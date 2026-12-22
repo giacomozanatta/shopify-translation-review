@@ -201,11 +201,78 @@ def test_sync_button_shows_a_change_made_in_the_store(
     assert store.mutations == []
 
 
-def test_serve_does_not_accept_writing_yet() -> None:
-    with pytest.raises(SystemExit) as exit_info:
-        main(["serve", "--write"], transport=FakeStore())
+@pytest.mark.parametrize("allowed", ["other-store.myshopify.com", ""])
+def test_serve_refuses_to_write_to_a_store_that_is_not_allowed_before_any_request(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], allowed: str
+) -> None:
+    monkeypatch.setenv("TRANSLATION_REVIEW_ALLOWED_STORE", allowed)
+    store, server = FakeStore(), RecordedServer()
 
-    assert exit_info.value.code == 2
+    assert main(["serve", "--write"], run_server=server, transport=store) == 2
+    assert "TRANSLATION_REVIEW_ALLOWED_STORE" in capsys.readouterr().err
+    assert store.token_requests == []
+    assert server.app is None
+
+
+def serve(store: FakeStore, *options: str) -> TestClient:
+    server = RecordedServer()
+    assert main(["serve", *options], run_server=server, transport=store) == 0
+    assert server.app is not None
+    return TestClient(server.app, base_url="http://127.0.0.1")
+
+
+def item_named(page: str, name: str) -> str | None:
+    """The queue item whose approve button has this name."""
+    for item in re.findall(r"<article.*?</article>", page, re.DOTALL):
+        if f'aria-label="Approve {name}"' in item:
+            return str(item)
+    return None
+
+
+def hidden_fields(html: str) -> dict[str, str]:
+    found = re.findall(r'type="hidden" name="(\w+)" value="([^"]*)"', html.partition("</form>")[0])
+    return {name: unescape(value) for name, value in found}
+
+
+def test_approved_translation_returns_when_its_original_changes_until_approved_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    store = FakeStore()
+    main(["sample", "load", "--write"], transport=store)
+    store.requests.clear()
+    name = "Italian title of Nordvik Alpine Parka"
+    [product] = [p for p in store.products.values() if p["title"] == "Nordvik Alpine Parka"]
+
+    # An approval in a dry run hides the item only there.
+    dry_run = serve(store)
+    item = item_named(dry_run.get("/").text, name)
+    assert item is not None
+    after = dry_run.post("/decisions", data=hidden_fields(item) | {"action": "approve"})
+    assert item_named(after.text, name) is None
+    assert store.mutations == []
+
+    client = serve(store, "--write")
+    page = client.get("/").text
+    assert f"Writing to {STORE}" in page
+    item = item_named(page, name)
+    assert item is not None
+    after = client.post("/decisions", data=hidden_fields(item) | {"action": "approve"})
+    assert item_named(after.text, name) is None
+    assert product["translations"]["it", "title"]["source"] == "MANUAL"
+    assert len(store.mutations) == 1
+
+    product["title"] = "Nordvik Alpine Parka II"
+    after = client.post("/sync", data=hidden_fields(page.partition('action="/sync"')[2]))
+    item = item_named(after.text, f"{name} II")
+    assert item is not None
+    assert "human-reviewed" in item
+    assert "changed after" in item
+
+    after = client.post("/decisions", data=hidden_fields(item) | {"action": "approve"})
+    assert item_named(after.text, f"{name} II") is None
+    after = client.post("/sync", data=hidden_fields(page.partition('action="/sync"')[2]))
+    assert item_named(after.text, f"{name} II") is None
 
 
 def test_serve_reports_a_store_it_cannot_read_before_starting(

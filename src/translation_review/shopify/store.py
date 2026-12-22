@@ -9,9 +9,16 @@ from translation_review.catalogue import (
     ProductText,
     Source,
     Translation,
+    TranslationKey,
 )
+from translation_review.log import Version
 from translation_review.shopify.client import ShopifyClient
-from translation_review.shopify.operations import read_product, read_products
+from translation_review.shopify.operations import (
+    read_product,
+    read_products,
+    register_translations,
+    remove_translation,
+)
 from translation_review.stores import StoreError
 
 # Reading a large store takes several requests, too slow to repeat for every page view.
@@ -49,6 +56,27 @@ class ShopifyStore:
             self._products.pop(product_id, None)
         else:
             self._products[product_id] = product
+
+    def register(self, key: TranslationKey, version: Version) -> None:
+        content = self._products[key.product_id]["translatableContent"]
+        [digest] = [entry["digest"] for entry in content if entry["key"] == key.field.value]
+        saved = {"key": key.field.value, "value": version.value, "source": version.source}
+        register_translations(
+            self._client,
+            key.product_id,
+            [saved | {"locale": key.locale, "translatableContentDigest": digest}],
+        )
+        self._replace(key, [saved | {"outdated": False}])
+
+    def remove(self, key: TranslationKey) -> None:
+        remove_translation(self._client, key.product_id, key.field.value, key.locale)
+        self._replace(key, [])
+
+    def _replace(self, key: TranslationKey, entries: list[dict[str, Any]]) -> None:
+        """Show a write that the store accepted, without reading the product again."""
+        product = self._products[key.product_id]
+        others = [entry for entry in product[key.locale] if entry["key"] != key.field.value]
+        product[key.locale] = others + entries
 
     def _as_catalogue(self) -> Catalogue:
         texts: list[ProductText] = []

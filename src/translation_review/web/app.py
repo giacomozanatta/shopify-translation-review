@@ -110,6 +110,8 @@ def create_app(decisions: Decisions, mode: str, sync: Callable[[], None] | None 
         focused = None if focused_key is None else _item(decisions, _parse_key(focused_key))
         items = queue(local.catalogue) if view is View.QUEUE else []
         lines = log_lines(local, decisions.log)
+        # A write is listed once, by its outcome.
+        with_outcome = {line.entry.outcome_of for line in lines}
         unconfirmed = decisions.log.unconfirmed()
         context = {
             "csrf_token": csrf_token,
@@ -131,7 +133,8 @@ def create_app(decisions: Decisions, mode: str, sync: Callable[[], None] | None 
             "gone": focused_key is not None and focused is None,
             "changed": changed is not None,
             "confirming": confirm_reject is not None,
-            "lines": lines,
+            "lines": [line for line in lines if line.entry.id not in with_outcome],
+            "undoable_status": decisions.status,
             "notice": _line(lines, notice),
             "refused": _line(lines, refused),
             "unconfirmed": [line for line in lines if line.entry in unconfirmed],

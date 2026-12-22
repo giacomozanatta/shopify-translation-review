@@ -16,6 +16,7 @@ EDIT = Change(
     before=Version("Pesa 2,2 kg", Source.AUTO_TRANSLATED),
     after=Version("Pesa 1 kg", Source.MANUAL),
     original_digest="digest of the original",
+    was_outdated=True,
 )
 REJECT = replace(EDIT, action=Action.REJECT, before=EDIT.after, after=None)
 
@@ -91,6 +92,7 @@ def test_local_entry_is_stored_with_every_detail(tmp_path: Path) -> None:
         "source_before": "AUTO_TRANSLATED",
         "source_after": "MANUAL",
         "original_digest": "digest of the original",
+        "was_outdated": 1,
         "undoes": None,
         "error": None,
     }
@@ -114,7 +116,7 @@ def test_file_from_an_earlier_version_keeps_its_entries_and_accepts_new_ones(
 
     log = Log(path)
     [earlier] = log.entries()
-    assert earlier.change == replace(EDIT, original_digest=None)
+    assert earlier.change == replace(EDIT, original_digest=None, was_outdated=False)
     added = log.record_local(EDIT)
 
     assert Log(path).entries() == [earlier, added]

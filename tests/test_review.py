@@ -1,5 +1,7 @@
 from dataclasses import replace
 
+import pytest
+
 from conftest import NO_WARNINGS, OUTDATED, WITH_SCRIPT, WRONG_WEIGHT, find
 from translation_review.catalogue import (
     Catalogue,
@@ -9,6 +11,7 @@ from translation_review.catalogue import (
     Source,
     Translation,
 )
+from translation_review.checks.warnings import WarningKind
 from translation_review.review import fingerprint, queue
 
 
@@ -27,10 +30,25 @@ def ordered(*translations: Translation) -> list[Translation]:
     return [item.translation for item in queue(Catalogue((), translations, ()))]
 
 
-def test_queue_holds_only_automatic_translations(catalogue: Catalogue) -> None:
+def test_queue_holds_only_automatic_translations_when_no_other_is_outdated(
+    catalogue: Catalogue,
+) -> None:
     keys = {item.translation.key for item in queue(catalogue)}
 
     assert keys == {WRONG_WEIGHT, NO_WARNINGS, OUTDATED, WITH_SCRIPT}
+
+
+@pytest.mark.parametrize("source", list(Source))
+def test_outdated_translation_is_in_the_queue_whatever_its_origin(source: Source) -> None:
+    current = replace(translated("Dry", "Asciutti"), source=source)
+    outdated = replace(current, outdated=True)
+
+    [item] = queue(Catalogue((), (outdated,), ()))
+
+    assert item.translation == outdated
+    assert [warning.kind for warning in item.warnings] == [WarningKind.OUTDATED]
+    listed = queue(Catalogue((), (current,), ()))
+    assert len(listed) == (1 if source is Source.AUTO_TRANSLATED else 0)
 
 
 def test_highest_severity_comes_before_a_larger_number_of_warnings() -> None:
@@ -66,16 +84,17 @@ def test_translations_without_warnings_come_last(catalogue: Catalogue) -> None:
     assert 0 not in counts[:-1]
 
 
-def test_fingerprint_changes_with_original_translation_and_source() -> None:
+def test_fingerprint_changes_with_original_translation_source_and_outdated_mark() -> None:
     shown = translated("Coat", "Cappotto")
     changed = [
         replace(shown, text=replace(shown.text, value="Coats")),
         replace(shown, value="Cappotti"),
         replace(shown, value=""),
         replace(shown, source=Source.MANUAL),
+        replace(shown, outdated=True),
     ]
 
-    assert len({fingerprint(translation) for translation in [shown, *changed]}) == 5
+    assert len({fingerprint(translation) for translation in [shown, *changed]}) == 6
     assert fingerprint(shown) == fingerprint(replace(shown))
 
 
