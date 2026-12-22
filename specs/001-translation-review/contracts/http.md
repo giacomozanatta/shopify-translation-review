@@ -15,10 +15,10 @@ One server-rendered HTML page with several views. No JavaScript is required.
 - Templates are rendered with autoescape on; store text is never marked safe and store HTML is
   shown only as escaped source text, never as a rendered preview (FR-027). Highlights are built by
   splitting the text into escaped segments, not by inserting markup into it.
-- Every response carries `Content-Security-Policy: default-src 'none'; form-action 'self';
-  frame-ancestors 'none'; base-uri 'none'`, plus `X-Content-Type-Options: nosniff` and
-  `Referrer-Policy: no-referrer` (FR-033). The page has no scripts, no stylesheets and no images;
-  it uses default browser rendering (`<mark>` for highlights), so nothing needs allowing.
+- Every response carries `Content-Security-Policy: default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, plus
+  `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` (FR-033). The page has no
+  scripts and no images, no `style` attributes and no `<style>` elements; its only resource is the
+  local stylesheet below.
 - Error pages show the error code and message from the store, never request headers or tokens
   (FR-034).
 
@@ -66,6 +66,12 @@ Form fields: `csrf_token`, `entry_id`.
   its state after (FR-023): `303` to `/?refused=<entry id>`; nothing is logged or written.
 - Otherwise the previous text and source are restored and the UNDO is logged as any decision
   (`LOCAL`, or `STARTED` then `WRITTEN` or `FAILED`): `303` to `/?notice=<new entry id>`.
+
+### `GET /page.css`
+
+The single stylesheet, from `web/static/page.css`, as `text/css`. Small and framework-free: a
+clear table, original and translation side by side, risk level as a text label with a matching
+colour (never colour alone), highlighted differences, a visible focus outline (FR-015).
 
 ### Other
 

@@ -270,7 +270,9 @@ false alarms.
   then number of warnings, then a fixed order (product, field, language), with no-warning items
   last.
 - **FR-015**: Each item MUST show original, translation, language, field and every warning with
-  its reason.
+  its reason. Original and translation are shown side by side with the differences the warnings
+  point at highlighted; each risk level is shown in words as well as colour, never by colour
+  alone; keyboard focus is always visible.
 - **FR-016**: The page MUST NEVER describe a translation as correct; an item without warnings
   reads "No warnings found". The page MUST state that the checks compare quantities, not what
   they refer to, and do not judge meaning.
@@ -333,7 +335,8 @@ false alarms.
 **Security**
 
 - **FR-033**: The review page MUST send a strict Content Security Policy that allows no scripts,
-  no inline styles and no external resources, and it MUST work under it.
+  no inline styles and no external resources, only one stylesheet served by the tool itself, and
+  it MUST work under it.
 - **FR-034**: Access tokens, client secrets and request headers MUST NEVER appear in error
   messages, pages or logs.
 - **FR-035**: The tool MUST use only three store permissions: write products, write translations
@@ -390,4 +393,4 @@ false alarms.
 - Out of scope: translating texts, understanding meaning or what a quantity refers to ("80% wool,
   20% cotton" → "20% lana, 80% cotone" is not detected), editing the theme, reporting missing
   theme texts (see IDEAS.md), a full history of store texts, changes made outside this tool,
-  deployment, visual design.
+  deployment, visual design beyond one small stylesheet.

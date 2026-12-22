@@ -93,6 +93,12 @@ with an explanation if any scope is outside `write_products`, `write_translation
 `read_translations`). `verify-store` prints the granted scopes, so the owner sees what the store
 actually returns.
 
+**Observed** on the development store by the project owner (2026-12-22, client credentials
+grant, Admin API 2027-01): granted scopes `write_products`, `write_translations`, `read_locales`,
+with no implied read scopes listed; `shopLocales` returns `en` (primary), `it`, `nl`, all
+published. The accepted set above still allows the two read scopes, as approved, in case a store
+lists them.
+
 ## R4. Reading and writing translations
 
 **Facts** (all 2027-01)
@@ -220,15 +226,21 @@ with no trace).
   [base-uri](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/base-uri),
   [nosniff](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options),
   [Referrer-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy)
-- `<mark>` has a default yellow background in the browser's own stylesheet, so highlights need no
-  CSS. [HTML rendering](https://html.spec.whatwg.org/multipage/rendering.html)
+- `<mark>` has a default yellow background in the browser's own stylesheet, so highlights stay
+  visible even if the stylesheet fails to load.
+  [HTML rendering](https://html.spec.whatwg.org/multipage/rendering.html)
+- `style-src 'self'` allows stylesheets from the page's own origin; without `'unsafe-inline'`, a
+  nonce or a hash, `style` attributes and `<style>` elements stay blocked.
+  [style-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src)
 - Headers are added to every response with an `@app.middleware("http")` function.
   [FastAPI middleware](https://fastapi.tiangolo.com/tutorial/middleware/)
 
 **Decision**: one CSRF token per server process (no sessions, no cookies). The policy is
-`default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, with
-`X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; the page has no scripts,
-styles or images. `frame-ancestors 'none'` will need revisiting if the page is ever embedded in
+`default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, with `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; the page has
+no scripts and no images, and one local stylesheet, `web/static/page.css`, served by a plain
+route as `text/css` (which `nosniff` requires). The stylesheet is small and framework-free: a
+clear table, original and translation side by side, risk level as a text label with a matching
+colour, highlighted differences, and a visible focus outline. `frame-ancestors 'none'` will need revisiting if the page is ever embedded in
 the Shopify admin. Tests use
 `TestClient(app, base_url="http://127.0.0.1")` so the host check stays as in production.
 
@@ -268,8 +280,11 @@ the Shopify admin. Tests use
 - **HTML structure** (FR-011), in two modules:
   - `checks/tags.py`, a small tokenizer on `re`: start tags with attributes, end tags, comments
     and text, each with its offsets. Anything starting with `<` followed by a letter or `/` that
-    does not form a complete tag, or an attribute with an unclosed quote, becomes a `Malformed`
-    token. Attribute values are decoded with `html.unescape`. It never repairs or guesses.
+    does not form a complete tag (for example a missing `>`), or an attribute with an unclosed
+    quote, becomes a `Malformed` token. A `<` followed by anything else is plain text, as in
+    "size < 40". Void tags (`br`, `img`, `hr`, …) never expect an end tag. Attribute values are
+    decoded with `html.unescape`. It never repairs or guesses. It is tested on its own and kept
+    to about 150 lines; if it grows past that, work stops and the project owner is told.
   - `checks/structure.py` compares the two token streams by category, ignoring text:
     - script elements, `on…` attributes and `a` elements are counted, and `href` values compared
       as a multiset (UNSAFE_MARKUP);

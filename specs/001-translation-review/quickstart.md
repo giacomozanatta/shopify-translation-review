@@ -39,7 +39,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: attacker.example' http://127.
 curl -s -o /dev/null -w '%{http_code}\n' -X POST -d 'action=approve' http://127.0.0.1:8000/decisions
 # 403
 curl -sI http://127.0.0.1:8000/ | grep -i content-security-policy
-# content-security-policy: default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'
+# content-security-policy: default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'
 ```
 
 The sample translations with an added link and an added `<script>` appear as escaped source text

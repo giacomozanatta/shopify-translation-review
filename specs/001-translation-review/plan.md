@@ -119,7 +119,8 @@ src/translation_review/
 └── web/
     ├── __init__.py
     ├── app.py              create_app(): routes, host check, CSRF
-    └── templates/page.html
+    ├── templates/page.html
+    └── static/page.css     the only stylesheet: table, side by side, risk labels, focus
 
 tests/
 ├── checks/                 one test module per check module
