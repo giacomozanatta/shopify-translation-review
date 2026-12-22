@@ -26,16 +26,12 @@ from translation_review.shopify.sample_loader import load_sample, reset_sample
 from translation_review.shopify.store import ShopifyStore
 from translation_review.shopify.verify import verify_store
 from translation_review.stores import SampleStore, StoreError
-from translation_review.web.app import create_app
+from translation_review.web.app import Mode, create_app
 
 # The page has no login, so no other computer may reach it.
 _HOST = "127.0.0.1"
 _DEMO_LOG = Path("var/demo.sqlite3")
 _PROTECTED_NAMES = Path("protected-names.txt")
-_DEMO_MODE = (
-    "Offline demo with sample data. Decisions are saved on this computer and nothing is written "
-    "to a store."
-)
 
 
 class ServerRunner(Protocol):
@@ -114,7 +110,7 @@ def _port(text: str) -> int:
 def _demo(port: int, run_server: ServerRunner) -> int:
     decisions = Decisions(SampleStore(load_catalogue()), Log(_DEMO_LOG))
     print(f"Open http://{_HOST}:{port} in a browser. Press Ctrl+C to stop.")
-    run_server(create_app(decisions, _DEMO_MODE), host=_HOST, port=port)
+    run_server(create_app(decisions, Mode.DEMO, "Sample store"), host=_HOST, port=port)
     return 0
 
 
@@ -167,16 +163,18 @@ def _serve(
     log = Log(Path("var") / f"{address}.sqlite3")
     if arguments.write:
         decisions: Decisions = StoreDecisions(store, log)
-        mode = f"Writing to {address}. Each decision changes the store."
+        mode = Mode.LIVE
+        print(f"Writing to {address}. Each decision changes the store.")
     else:
         decisions = Decisions(store, log)
-        mode = (
+        mode = Mode.DRY_RUN
+        print(
             f"Dry run on {address}. Decisions are saved on this computer and nothing is "
             "written to the store."
         )
-    print(mode)
     print(f"Open http://{_HOST}:{arguments.port} in a browser. Press Ctrl+C to stop.")
-    run_server(create_app(decisions, mode, sync=store.sync), host=_HOST, port=arguments.port)
+    app = create_app(decisions, mode, address, sync=store.sync)
+    run_server(app, host=_HOST, port=arguments.port)
     return 0
 
 

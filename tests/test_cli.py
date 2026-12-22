@@ -74,7 +74,7 @@ def test_demo_serves_the_sample_data_on_this_computer_without_a_store(
     assert server.app is not None
     page = TestClient(server.app, base_url="http://127.0.0.1").get("/").text
     assert "Nordvik Alpine Parka" in page
-    assert "Offline demo" in page
+    assert "Demo" in page
     assert (tmp_path / "var" / "demo.sqlite3").exists()
 
 
