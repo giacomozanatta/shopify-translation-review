@@ -54,7 +54,7 @@ the log.
 
 ### Fingerprint
 
-SHA-256 over original value, translation value (or empty marker) and source, rendered into each
+SHA-256 over original value, translation value (or empty marker), source and outdated mark, rendered into each
 form. Compared on submit to detect a change since display (FR-024).
 
 ### Catalogue
@@ -127,10 +127,9 @@ amount; temperature by at most 1 °C; percentages and plain numbers exactly equa
 Sort key (FR-014): highest severity descending, warning count descending, then `position`,
 `field`, `locale`. Items without warnings last.
 
-Views: `queue` (source `AUTO_TRANSLATED`), `unknown` (source `UNKNOWN`), `missing` (no
-translation), `outdated` (any source, `outdated = true`). `MANUAL` never appears in `queue` or
-`unknown`
-(FR-017, FR-018).
+Views: `queue` (source `AUTO_TRANSLATED`, or any source with `outdated = true`), `unknown` (source `UNKNOWN`), `missing` (no
+translation), `outdated` (any source, `outdated = true`). `MANUAL` appears in
+`queue` only when outdated, and never in `unknown` (FR-017, FR-018).
 
 ## Decision log (SQLite)
 
@@ -162,12 +161,13 @@ and `FAILED` (outcome of a `STARTED` entry).
 | `error` | TEXT | Store error message; set only for `FAILED` |
 | `created_at` | TEXT NOT NULL | ISO 8601, UTC |
 | `original_digest` | TEXT | Digest of the original the reviewer saw; NULL only in entries made before this column existed |
+| `was_outdated` | INTEGER | 1 when the translation was outdated before the decision, else 0; NULL only in entries made before this column existed |
 
 Outcome entries repeat the decision columns of their `STARTED` entry, so every row reads on its
 own.
 
-A file made before `original_digest` existed gets the column when it is opened. Its entries are not
-changed.
+A file made before `original_digest` or `was_outdated` existed gets the column when it is opened. Its
+entries are not changed.
 
 Rules (FR-022, FR-023):
 
@@ -184,8 +184,8 @@ Rules (FR-022, FR-023):
 - Unconfirmed writes: `STARTED` entries that no outcome entry points at. The page lists them on
   every load until an outcome exists.
 - UNDO of entry E: E must be `LOCAL` in dry run or `WRITTEN` when writing, and the current value
-  and source must equal E's `new_value` and `source_after`, and in dry run E must still count (see
-  Effective state in dry run); then `new_value = E.previous_value`,
+  and source must equal E's `new_value` and `source_after`, and the original and the outdated mark must be as E left them. In dry run E must also still count
+  (see Effective state in dry run). Then `new_value = E.previous_value`,
   `source_after = E.source_before`. The undo itself is logged like any decision.
 
 ### State transitions of one translation slot
@@ -212,6 +212,12 @@ the reviewer saw, the entry counts again.
 
 When writing, the store already holds the result and nothing is replayed, so `LOCAL` entries never
 hide an item (FR-037).
+
+### Outdated translations brought back by an undo
+
+The store marks every registered translation as up to date. When the latest `WRITTEN` entry of a
+translation is an UNDO of an entry with `was_outdated`, and the original, value and source are still
+those of that UNDO, the translation is shown as outdated in both modes (FR-023).
 
 ## Sample data and evaluation
 

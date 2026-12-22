@@ -95,7 +95,10 @@ what would be written; then undo the edit and confirm the previous text and sour
 10. **Given** a local approve, edit or reject, **When** the original or the translation changes in
     the store afterwards, **Then** the item is back in the queue with its current text and
     warnings, and the decision is still in the log.
-11. **Given** local decisions made in dry run, **When** the tool runs with writing enabled, **Then**
+11. **Given** a translation approved with writing enabled, **When** its original changes in the store,
+    **Then** the item is back in the queue with the outdated warning and its origin,
+    human-reviewed; approving it again clears the warning and it leaves the queue.
+12. **Given** local decisions made in dry run, **When** the tool runs with writing enabled, **Then**
     they hide no item: the queue shows what the store holds.
 
 ---
@@ -139,7 +142,8 @@ appears in its list and nowhere is a missing translation shown as a reviewable i
    reviewer opens the outdated list, **Then** it appears there, and it also appears in the queue
    with an "outdated" warning.
 3. **Given** a human-reviewed translation whose original changed after it was made, **When** the
-   reviewer opens the outdated list, **Then** it appears there with its origin shown.
+   reviewer opens the outdated list, **Then** it appears there with its origin shown, and it also
+   appears in the queue with an "outdated" warning.
 
 ---
 
@@ -156,9 +160,9 @@ and confirm each translation appears under exactly one origin.
 
 **Acceptance Scenarios**:
 
-1. **Given** a translation of unknown origin, **When** the reviewer opens the queue, **Then** it
+1. **Given** a translation of unknown origin that is not outdated, **When** the reviewer opens the queue, **Then** it
    is not in the default AI-made view and is listed, risk-sorted, under the unknown-origin filter.
-2. **Given** a human-reviewed translation, **When** the reviewer opens either filter, **Then** it
+2. **Given** a human-reviewed translation that is not outdated, **When** the reviewer opens either filter, **Then** it
    does not appear in the queue.
 
 ---
@@ -208,7 +212,7 @@ false alarms.
 - A tag the structure rules do not name (for example `div` or `img`) gives no warning when added
   or removed.
 - An outdated human-reviewed translation keeps its human-reviewed origin until a person reviews
-  it; it appears in the outdated list, not in the queue.
+  it; it appears in the queue and in the outdated list.
 - Writing is requested for a store that is not the allowed store: the write is refused and
   nothing is changed.
 - The store cannot be reached or refuses the write: the reviewer is told, and the attempt is
@@ -286,8 +290,9 @@ false alarms.
 - **FR-016**: The page MUST NEVER describe a translation as correct; an item without warnings
   reads "No warnings found". The page MUST state that the checks compare quantities, not what
   they refer to, and do not judge meaning.
-- **FR-017**: The queue MUST show AI-made translations by default and offer an unknown-origin
-  filter; human-reviewed translations MUST NOT appear in the queue.
+- **FR-017**: The queue MUST show AI-made translations, and outdated translations of every origin
+  with the outdated warning and their origin. It MUST offer an unknown-origin filter.
+  Human-reviewed translations that are not outdated MUST NOT appear in the queue.
 - **FR-018**: Separate lists MUST show texts with no translation per language, and outdated
   translations of every origin, human-reviewed included.
 
@@ -310,14 +315,16 @@ false alarms.
 - **FR-023**: The reviewer MUST be able to undo a decision logged as "written", or, in dry run, as
   a local decision. An undo restores the previous text and its previous source, and is logged
   like any decision. It MUST be refused, with the reason shown, if the original, the translation or
-  its source has changed since the decision.
+  its source has changed since the decision. The store marks every write as up to date, so the tool
+  MUST remember that an undo brought back an outdated translation, and keep it in the queue as
+  outdated until it is decided again or changes in the store.
 - **FR-024**: Before any decision or undo is recorded, the tool MUST compare the store's current
   original and translation with what was shown; if either changed, nothing is written or
   recorded, the reviewer is told, and the new version is shown with fresh warnings.
 - **FR-036**: A local decision counts only for the exact original and translation, source included,
   that the reviewer saw. If either changes in the store, the item MUST return to the queue with its
   current text and warnings, and the decision stays in the log. A new translation that the store
-  records as human-reviewed is not listed, like any other (FR-017). A decision logged before the digest
+  records as human-reviewed is listed only if it is outdated, like any other (FR-017). A decision logged before the digest
   of the original was recorded does not count, because a change of its original cannot be ruled out.
 - **FR-037**: Decisions made in dry run MUST NOT hide items or change what is shown when the tool
   runs with writing enabled.

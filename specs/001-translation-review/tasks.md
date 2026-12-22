@@ -209,15 +209,21 @@ products.
 **Independent test**: on the development store each action and its undo shows in the admin; a
 change made in the admin blocks the decision; an interrupted write shows as unconfirmed.
 
+### Specification change (first)
+
+- [X] T107 [US2] An outdated translation enters the queue whatever its origin (FR-017), and an undo keeps the outdated mark (FR-023): spec.md, data-model.md
+
 ### Tests (write first, see them fail)
 
+- [ ] T108 [P] [US2] `tests/test_review.py`: outdated `MANUAL` and `UNKNOWN` translations are in the queue with `OUTDATED` and their origin, current ones are not. `tests/shopify/test_store_commands.py`: with `serve --write`, approve, change the original, the item is back; approving again clears it
 - [ ] T090 [P] [US2] `tests/shopify/test_store_write.py`: approve and edit re-read the product and register `MANUAL` with the fresh digest; reject calls `translationsRemove`; undo registers the previous value and source, or removes when there was none; `userErrors` raise `StoreError`
 - [ ] T091 [P] [US2] `tests/test_decisions.py` (writing): a `STARTED` entry is committed before the store call; success adds `WRITTEN`, a `StoreError` adds `FAILED` with the error; an exception raised after the store call and before the outcome leaves an unconfirmed `STARTED` entry shown on the next start; undo accepts only `WRITTEN` entries; a `LOCAL` approve or reject in the same log hides no item (FR-037); the change check uses a fresh read of the store
 - [ ] T092 [P] [US2] `tests/test_web.py`: in writing mode a store error returns 502 naming the error without request data; unconfirmed writes are listed on every page load
 
 ### Implementation
 
-- [ ] T093 [US2] Extend the `TranslationStore` protocol in `src/translation_review/stores.py` with register and remove, and implement them in `src/translation_review/shopify/store.py`
+- [ ] T109 [US2] Queue of FR-017 in `src/translation_review/review.py`, `was_outdated` in `src/translation_review/log.py`
+- [ ] T093 [US2] Add a `WritableStore` protocol with register and remove to `src/translation_review/stores.py`, separate from `TranslationStore` because the offline demo never writes, and implement it in `src/translation_review/shopify/store.py`
 - [ ] T094 [US2] Writing mode in `src/translation_review/decisions.py`: `STARTED`, store call, `WRITTEN` or `FAILED`; undo limited to `WRITTEN`; the store catalogue is shown without replaying `LOCAL` entries (FR-037)
 - [ ] T095 [US2] `serve --write` in `src/translation_review/cli.py` behind the write guard; the page shows the writing mode
 - [ ] T096 [US2] On the development store with `serve --write`: approve, edit, reject and undo, check each in the Shopify admin; edit a translation in the admin while the page is open and confirm the decision stops; note the results in the pull request
