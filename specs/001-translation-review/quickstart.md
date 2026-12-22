@@ -6,7 +6,8 @@ How to prove the feature works end to end. Details of commands are in
 ## Prerequisites
 
 - Python 3.12 and [uv](https://docs.astral.sh/uv/)
-- For the quality gate: [gitleaks](https://github.com/gitleaks/gitleaks) v8.19 or later
+- For the quality gate: [gitleaks](https://github.com/gitleaks/gitleaks), in the version set in
+  `scripts/gitleaks.env`
 - For store scenarios only: a development store created from the Shopify Dev Dashboard, an app
   installed on it with `write_products`, `write_translations`, `read_locales`, and Italian and
   Dutch enabled
