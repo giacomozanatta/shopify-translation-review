@@ -1,5 +1,6 @@
 """GraphQL documents, named after the operation they call."""
 
+from collections.abc import Iterator
 from typing import Any
 
 from translation_review.shopify.client import ShopifyClient
@@ -10,7 +11,7 @@ _SOURCE_VALUES = """
 query { __type(name: "TranslationSource") { enumValues { name } } }
 """
 _LOCALES = """
-query { shopLocales { locale } }
+query { shopLocales { locale primary } }
 """
 _CREATE_PRODUCT = """
 mutation ($product: ProductCreateInput!) {
@@ -34,11 +35,32 @@ mutation ($id: ID!, $translations: [TranslationInput!]!) {
   }
 }
 """
-_READ_TRANSLATIONS = """
-query ($id: ID!, $locale: String!) {
-  translatableResource(resourceId: $id) {
-    translatableContent { key value digest }
-    translations(locale: $locale) { key value source outdated }
+_PRODUCT_TEXTS = """
+fragment ProductTexts on TranslatableResource {
+  resourceId
+  translatableContent { key value digest }
+  it: translations(locale: "it") { key value source outdated }
+  nl: translations(locale: "nl") { key value source outdated }
+}
+"""
+_READ_PRODUCT = f"""
+query ($id: ID!) {{ translatableResource(resourceId: $id) {{ ...ProductTexts }} }}
+{_PRODUCT_TEXTS}
+"""
+_READ_PRODUCTS = f"""
+query ($after: String) {{
+  translatableResources(resourceType: PRODUCT, first: 50, after: $after) {{
+    nodes {{ ...ProductTexts }}
+    pageInfo {{ hasNextPage endCursor }}
+  }}
+}}
+{_PRODUCT_TEXTS}
+"""
+_DEMO_PRODUCTS = """
+query ($after: String) {
+  products(first: 50, after: $after, query: "tag:\\"translation-review-demo\\"") {
+    nodes { id handle tags }
+    pageInfo { hasNextPage endCursor }
   }
 }
 """
@@ -49,8 +71,10 @@ def source_values(client: ShopifyClient) -> list[str]:
     return [value["name"] for value in source["enumValues"]] if source else []
 
 
-def enabled_locales(client: ShopifyClient) -> list[str]:
-    return [locale["locale"] for locale in client.query("shopLocales", _LOCALES)["shopLocales"]]
+def shop_locales(client: ShopifyClient) -> dict[str, bool]:
+    """The enabled locales, each with whether it is the store's main language."""
+    locales = client.query("shopLocales", _LOCALES)["shopLocales"]
+    return {locale["locale"]: locale["primary"] for locale in locales}
 
 
 def create_product(client: ShopifyClient, product: dict[str, Any]) -> str:
@@ -77,8 +101,23 @@ def register_translations(
     )
 
 
-def read_translations(client: ShopifyClient, product_id: str, locale: str) -> dict[str, Any]:
-    resource: dict[str, Any] = client.query(
-        "translatableResource", _READ_TRANSLATIONS, {"id": product_id, "locale": locale}
+def read_product(client: ShopifyClient, product_id: str) -> dict[str, Any] | None:
+    """The product's texts and translations, or None when the store does not have it."""
+    product: dict[str, Any] | None = client.query(
+        "translatableResource", _READ_PRODUCT, {"id": product_id}
     )["translatableResource"]
-    return resource
+    return product
+
+
+def read_products(client: ShopifyClient) -> Iterator[dict[str, Any]]:
+    return client.pages("translatableResources", _READ_PRODUCTS)
+
+
+def demo_products(client: ShopifyClient) -> dict[str, str]:
+    """The ids of the products with the demo tag, by handle."""
+    # The search also finds similar tags, and these products may be deleted.
+    return {
+        product["handle"]: product["id"]
+        for product in client.pages("products", _DEMO_PRODUCTS)
+        if DEMO_TAG in product["tags"]
+    }

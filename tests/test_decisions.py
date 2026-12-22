@@ -192,3 +192,50 @@ def test_a_write_to_a_store_does_not_change_the_local_view(decisions: Decisions,
     log.record_written(log.record_started(approved.change))
 
     assert find(decisions.catalogue(), WRONG_WEIGHT) == before
+
+
+class ChangingStore:
+    """A store whose texts change while the reviewer reads the page."""
+
+    def __init__(self, catalogue: Catalogue) -> None:
+        self.live = self._read = catalogue
+        self.refreshed: list[str] = []
+
+    def catalogue(self) -> Catalogue:
+        return self._read
+
+    def refresh(self, product_id: str) -> None:
+        self.refreshed.append(product_id)
+        self._read = self.live
+
+
+def test_decision_reads_the_product_again_and_is_refused_when_it_changed(
+    catalogue: Catalogue, log: Log
+) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    seen = shown(decisions, WRONG_WEIGHT)
+    current = find(catalogue, WRONG_WEIGHT)
+    assert current is not None
+    changed = replace(current, value="<p>Pesa 3 kg</p>")
+    translations = tuple(changed if t is current else t for t in catalogue.translations)
+    store.live = replace(catalogue, translations=translations)
+    assert shown(decisions, WRONG_WEIGHT) == seen
+
+    with pytest.raises(TextChanged):
+        decisions.approve(WRONG_WEIGHT, seen)
+
+    assert store.refreshed == ["coat"]
+    assert log.entries() == []
+    assert find(decisions.catalogue(), WRONG_WEIGHT) == changed
+
+
+def test_undo_reads_the_product_again(catalogue: Catalogue, log: Log) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    approved = approve(decisions, WRONG_WEIGHT)
+    store.refreshed.clear()
+
+    decisions.undo(approved)
+
+    assert store.refreshed == ["coat"]

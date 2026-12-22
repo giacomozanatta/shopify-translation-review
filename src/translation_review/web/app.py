@@ -16,6 +16,7 @@ from translation_review.catalogue import Field, Locale, Source, TranslationKey
 from translation_review.decisions import Decisions, TextChanged, UndoRefused
 from translation_review.log import Status
 from translation_review.review import LogLine, ReviewItem, log_lines, queue, review
+from translation_review.stores import StoreError
 from translation_review.web.filters import (
     Filters,
     Risk,
@@ -75,6 +76,10 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
     @app.exception_handler(StarletteHTTPException)
     async def show_error(request: Request, error: StarletteHTTPException) -> PlainTextResponse:
         return PlainTextResponse(error.detail, error.status_code, error.headers)
+
+    @app.exception_handler(StoreError)
+    async def show_store_error(request: Request, error: StoreError) -> PlainTextResponse:
+        return PlainTextResponse(f"The store could not be read or changed. {error}", 502)
 
     async def require_token(sent: Annotated[str, Form(alias="csrf_token")] = "") -> None:
         if not hmac.compare_digest(sent.encode(), csrf_token.encode()):

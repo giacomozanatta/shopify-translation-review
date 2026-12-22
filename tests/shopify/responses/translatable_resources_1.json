@@ -1,0 +1,76 @@
+{
+  "data": {
+    "translatableResources": {
+      "nodes": [
+        {
+          "resourceId": "gid://shopify/Product/11",
+          "translatableContent": [
+            {
+              "key": "title",
+              "value": "Warm Coat",
+              "digest": "d1"
+            },
+            {
+              "key": "body_html",
+              "value": "<p>Weighs 2.2 lb</p>",
+              "digest": "d2"
+            },
+            {
+              "key": "handle",
+              "value": "warm-coat",
+              "digest": "d3"
+            },
+            {
+              "key": "meta_title",
+              "value": null,
+              "digest": null
+            }
+          ],
+          "it": [
+            {
+              "key": "title",
+              "value": "Cappotto caldo",
+              "source": "AUTO_TRANSLATED",
+              "outdated": false
+            },
+            {
+              "key": "body_html",
+              "value": "<p>Pesa 2,2 kg</p>",
+              "source": "MANUAL",
+              "outdated": true
+            },
+            {
+              "key": "handle",
+              "value": "cappotto",
+              "source": "AUTO_TRANSLATED",
+              "outdated": false
+            }
+          ],
+          "nl": [
+            {
+              "key": "title",
+              "value": "Warme jas",
+              "source": "UNKNOWN",
+              "outdated": false
+            }
+          ]
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "cursor-1"
+      }
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 60,
+      "actualQueryCost": 12,
+      "throttleStatus": {
+        "maximumAvailable": 2000,
+        "currentlyAvailable": 1988,
+        "restoreRate": 100
+      }
+    }
+  }
+}

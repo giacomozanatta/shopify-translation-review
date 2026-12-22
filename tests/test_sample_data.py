@@ -91,3 +91,12 @@ def test_missing_field_is_rejected_naming_the_product() -> None:
 
     with pytest.raises(SampleDataError, match=r"warm-coat.*body_html"):
         parse_catalogue(data)
+
+
+def test_original_can_be_loaded_as_it_was_before_its_update() -> None:
+    data = sample(translations={"it": {"value": "Pesa 1 kg"}}, updated_en="Weighs 2 kg")
+
+    body = parse_catalogue(data, apply_updates=False).translations[-1]
+
+    assert body.text.value == "Weighs 1 kg"
+    assert not body.outdated

@@ -4,7 +4,8 @@ import httpx
 import pytest
 from fake_store import TOKEN, FakeStore, cost, throttled
 
-from translation_review.shopify.client import ShopifyClient, StoreError
+from translation_review.shopify.client import ShopifyClient
+from translation_review.stores import StoreError
 
 QUERY = "query { shop { name } }"
 MUTATION = "mutation { productDelete { userErrors { message } } }"

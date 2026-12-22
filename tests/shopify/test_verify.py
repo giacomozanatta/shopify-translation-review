@@ -1,8 +1,8 @@
 import pytest
 from fake_store import FakeStore
 
-from translation_review.shopify.client import StoreError
 from translation_review.shopify.verify import verify_store
+from translation_review.stores import StoreError
 
 
 def run(store: FakeStore) -> tuple[bool, str]:
@@ -20,9 +20,9 @@ def test_all_checks_pass_and_the_product_is_deleted() -> None:
     assert output.count("PASS") == 4
     assert "FAIL" not in output
     assert "write_products, write_translations" in output
-    assert store.product is not None
-    assert store.product["tags"] == ["translation-review-demo"]
-    assert store.product["status"] == "DRAFT"
+    [product] = store.created
+    assert product["tags"] == ["translation-review-demo"]
+    assert product["status"] == "DRAFT"
     assert store.deleted == ["gid://shopify/Product/1"]
 
 

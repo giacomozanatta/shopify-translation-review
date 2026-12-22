@@ -1,0 +1,194 @@
+import re
+from html import unescape
+from pathlib import Path
+
+import httpx
+import pytest
+from fake_store import SECRET, STORE, FakeStore
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from translation_review.cli import main
+
+
+@pytest.fixture(autouse=True)
+def environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHOPIFY_STORE", STORE)
+    monkeypatch.setenv("SHOPIFY_CLIENT_ID", "fake-client-id")
+    monkeypatch.setenv("SHOPIFY_CLIENT_SECRET", SECRET)
+    monkeypatch.setenv("TRANSLATION_REVIEW_ALLOWED_STORE", STORE)
+
+
+def test_passing_checks_exit_cleanly(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["verify-store", "--write"], transport=FakeStore()) == 0
+    assert "PASS" in capsys.readouterr().out
+
+
+def test_failing_checks_exit_with_an_error() -> None:
+    store = FakeStore()
+    store.source_values = ["AI", "HUMAN"]
+
+    assert main(["verify-store", "--write"], transport=store) == 1
+
+
+def test_missing_variable_is_named_before_any_request(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("SHOPIFY_CLIENT_SECRET")
+    store = FakeStore()
+
+    assert main(["verify-store", "--write"], transport=store) == 2
+    assert "SHOPIFY_CLIENT_SECRET" in capsys.readouterr().err
+    assert store.token_requests == []
+
+
+@pytest.mark.parametrize("allowed", ["other-store.myshopify.com", ""])
+def test_writing_to_a_store_that_is_not_allowed_is_refused_before_any_request(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], allowed: str
+) -> None:
+    monkeypatch.setenv("TRANSLATION_REVIEW_ALLOWED_STORE", allowed)
+    store = FakeStore()
+
+    assert main(["verify-store", "--write"], transport=store) == 2
+    assert "TRANSLATION_REVIEW_ALLOWED_STORE" in capsys.readouterr().err
+    assert store.token_requests == []
+
+
+def test_checks_are_refused_without_the_write_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    store = FakeStore()
+
+    assert main(["verify-store"], transport=store) == 2
+    assert "--write" in capsys.readouterr().err
+    assert store.token_requests == []
+
+
+def test_unapproved_scope_has_its_own_exit_code(capsys: pytest.CaptureFixture[str]) -> None:
+    store = FakeStore()
+    store.scopes += ",read_orders"
+
+    assert main(["verify-store", "--write"], transport=store) == 4
+    assert "read_orders" in capsys.readouterr().err
+
+
+def test_store_error_is_one_line(capsys: pytest.CaptureFixture[str]) -> None:
+    store = FakeStore()
+    store.failing = {"productCreate"}
+
+    assert main(["verify-store", "--write"], transport=store) == 1
+    assert capsys.readouterr().err == "productCreate: id: Refused by the store\n"
+
+
+@pytest.mark.parametrize("command", ["load", "reset"])
+def test_sample_commands_change_the_store_only_with_the_flag(command: str) -> None:
+    store = FakeStore()
+    main(["sample", "load", "--write"], transport=store)
+    store.requests.clear()
+
+    assert main(["sample", command], transport=store) == 0
+    assert store.mutations == []
+
+    assert main(["sample", command, "--write"], transport=store) == 0
+    assert store.mutations
+
+
+@pytest.mark.parametrize("command", ["load", "reset"])
+def test_sample_commands_never_write_to_a_store_that_is_not_allowed(
+    monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    monkeypatch.setenv("TRANSLATION_REVIEW_ALLOWED_STORE", "other-store.myshopify.com")
+    store = FakeStore()
+
+    assert main(["sample", command, "--write"], transport=store) == 2
+    assert store.token_requests == []
+
+
+def test_missing_language_has_its_own_exit_code(capsys: pytest.CaptureFixture[str]) -> None:
+    store = FakeStore()
+    store.locales = ["en", "it"]
+
+    assert main(["sample", "load"], transport=store) == 3
+    assert "Dutch" in capsys.readouterr().err
+
+
+class RecordedServer:
+    def __init__(self) -> None:
+        self.app: FastAPI | None = None
+        self.host = ""
+
+    def __call__(self, app: FastAPI, *, host: str, port: int) -> None:
+        self.app, self.host = app, host
+
+
+@pytest.fixture
+def served(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[FakeStore, TestClient]:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("TRANSLATION_REVIEW_PROTECTED_NAMES", "Nordvik, Alpenglow, Tarnfell")
+    store, server = FakeStore(), RecordedServer()
+    main(["sample", "load", "--write"], transport=store)
+    store.requests.clear()
+    # Reading a store does not need it to be the one that may be changed.
+    monkeypatch.delenv("TRANSLATION_REVIEW_ALLOWED_STORE")
+
+    assert main(["serve"], run_server=server, transport=store) == 0
+
+    assert server.host == "127.0.0.1"
+    assert server.app is not None
+    return store, TestClient(server.app, base_url="http://127.0.0.1")
+
+
+def test_serve_shows_the_store_and_never_changes_it(
+    served: tuple[FakeStore, TestClient], tmp_path: Path
+) -> None:
+    store, client = served
+    page = client.get("/").text
+    assert "Dry run" in page
+    assert STORE in page
+    assert "is missing or changed in the translation" in page
+    before = page.count("<article")
+
+    item = page.partition("<article")[2].partition("</form>")[0]
+    data = {
+        name: unescape(value)
+        for name, value in re.findall(r'type="hidden" name="(\w+)" value="([^"]*)"', item)
+    }
+    assert data["product_id"].startswith("gid://shopify/Product/")
+    after = client.post("/decisions", data=data | {"action": "approve"})
+
+    assert after.status_code == 200
+    assert after.text.count("<article") == before - 1
+    assert store.mutations == []
+    assert (tmp_path / "var" / f"{STORE}.sqlite3").exists()
+
+
+def test_serve_does_not_accept_writing_yet() -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["serve", "--write"], transport=FakeStore())
+
+    assert exit_info.value.code == 2
+
+
+def test_serve_reports_a_store_it_cannot_read_before_starting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    store, server = FakeStore(), RecordedServer()
+    languages = [{"locale": "en", "primary": True}, {"locale": "it", "primary": False}]
+    store.answers = [
+        httpx.Response(200, json={"data": {"shopLocales": languages}}),
+        httpx.Response(503),
+    ]
+
+    assert main(["serve"], run_server=server, transport=store) == 1
+    assert "HTTP 503" in capsys.readouterr().err
+    assert server.app is None
+
+
+@pytest.mark.parametrize(("locales", "code"), [(["en", "it"], 0), (["en"], 3), (["de", "it"], 3)])
+def test_serve_needs_english_and_one_translation_language(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, locales: list[str], code: int
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    store = FakeStore()
+    store.locales = locales
+
+    assert main(["serve"], run_server=RecordedServer(), transport=store) == code

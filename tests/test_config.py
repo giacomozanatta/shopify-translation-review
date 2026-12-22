@@ -4,6 +4,7 @@ from translation_review.config import (
     InvalidSettings,
     StoreSettings,
     WriteRefused,
+    read_protected_names,
     read_store_settings,
     require_write_access,
 )
@@ -81,3 +82,20 @@ def test_missing_setting_is_named(name: str, value: str | None) -> None:
 def test_credentials_are_only_for_a_shopify_store_address(store: str) -> None:
     with pytest.raises(InvalidSettings, match="SHOPIFY_STORE"):
         read_store_settings(SETTINGS | {"SHOPIFY_STORE": store})
+
+
+@pytest.mark.parametrize(
+    ("value", "names"),
+    [
+        (None, ()),
+        ("", ()),
+        ("Nordvik", ("Nordvik",)),
+        (" Nordvik , Alp & Co,, ", ("Nordvik", "Alp & Co")),
+    ],
+)
+def test_protected_names_are_optional_and_separated_by_commas(
+    value: str | None, names: tuple[str, ...]
+) -> None:
+    environment = {} if value is None else {"TRANSLATION_REVIEW_PROTECTED_NAMES": value}
+
+    assert read_protected_names(environment) == names

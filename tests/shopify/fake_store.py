@@ -1,6 +1,7 @@
 """An in-memory store that answers like the pages of Shopify's API reference."""
 
 import json
+import re
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qs
@@ -33,11 +34,13 @@ class FakeStore(httpx.MockTransport):
         self.scopes = SCOPES
         self.source_values = ["AUTO_TRANSLATED", "MANUAL", "UNKNOWN"]
         self.locales = ["en", "it", "nl"]
+        self.stored_as: Callable[[str], str] = lambda description: description
         self.token_response: httpx.Response | None = None
         self.answers: list[httpx.Response | Exception] = []
         self.token_requests: list[httpx.Request] = []
         self.requests: list[httpx.Request] = []
-        self.product: dict[str, Any] | None = None
+        self.products: dict[str, dict[str, Any]] = {}
+        self.created: list[dict[str, Any]] = []
         self.deleted: list[str] = []
         self.failing: set[str] = set()
         self.kept_source: str | None = None
@@ -69,7 +72,7 @@ class FakeStore(httpx.MockTransport):
             return answer
         body = json.loads(request.content)
         for name, resolve in self._resolvers().items():
-            if name in body["query"]:
+            if re.search(rf"\b{name}\b", body["query"]):
                 if name in self.failing:
                     error = {"field": ["id"], "message": "Refused by the store"}
                     return httpx.Response(200, json={"data": {name: {"userErrors": [error]}}})
@@ -79,50 +82,86 @@ class FakeStore(httpx.MockTransport):
     def _resolvers(self) -> dict[str, Callable[[dict[str, Any]], Any]]:
         return {
             "__type": lambda _: {"enumValues": [{"name": name} for name in self.source_values]},
-            "shopLocales": lambda _: [{"locale": locale} for locale in self.locales],
+            "shopLocales": lambda _: [
+                {"locale": locale, "primary": number == 0}
+                for number, locale in enumerate(self.locales)
+            ],
             "productCreate": self._create,
             "productUpdate": self._update,
             "productDelete": self._delete,
             "translationsRegister": self._register,
+            "translatableResources": self._read_all,
             "translatableResource": self._read,
+            "products": self._find,
         }
 
     def _create(self, variables: dict[str, Any]) -> dict[str, Any]:
-        self.product = {"id": "gid://shopify/Product/1", "translation": None, "outdated": False}
-        self.product |= variables["product"]
-        return {"product": {"id": self.product["id"]}, "userErrors": []}
+        product_id = f"gid://shopify/Product/{len(self.created) + 1}"
+        product = {"handle": "from-title", "descriptionHtml": "", "translations": {}}
+        self.products[product_id] = product | variables["product"] | {"id": product_id}
+        self.created.append(self.products[product_id])
+        return {"product": {"id": product_id}, "userErrors": []}
 
     def _update(self, variables: dict[str, Any]) -> dict[str, Any]:
-        assert self.product is not None
-        self.product |= variables["product"]
-        self.product["outdated"] = True
-        return {"product": {"id": self.product["id"]}, "userErrors": []}
+        self.products[variables["product"]["id"]] |= variables["product"]
+        return {"product": {"id": variables["product"]["id"]}, "userErrors": []}
 
     def _delete(self, variables: dict[str, Any]) -> dict[str, Any]:
+        del self.products[variables["input"]["id"]]
         self.deleted.append(variables["input"]["id"])
         return {"deletedProductId": variables["input"]["id"], "userErrors": []}
 
     def _register(self, variables: dict[str, Any]) -> dict[str, Any]:
-        assert self.product is not None
-        [translation] = variables["translations"]
-        assert translation.pop("translatableContentDigest") == f"digest of {self.product['title']}"
-        source = self.kept_source or translation["source"]
-        self.product |= {"translation": translation | {"source": source}, "outdated": False}
-        return {"translations": [], "userErrors": []}
+        product = self.products[variables["id"]]
+        for translation in variables["translations"]:
+            digest = translation["translatableContentDigest"]
+            assert digest == f"digest of {self._texts(product)[translation['key']]}"
+            product["translations"][translation["locale"], translation["key"]] = {
+                "key": translation["key"],
+                "value": translation["value"],
+                "source": self.kept_source or translation["source"],
+                "digest": digest,
+            }
+        return {"userErrors": []}
 
-    def _read(self, variables: dict[str, Any]) -> dict[str, Any]:
-        assert self.product is not None
-        title = self.product["title"]
-        outdated = self.product["outdated"]
-        if outdated and self.reads_until_outdated:
-            self.reads_until_outdated -= 1
-            outdated = False
-        translation = self.product["translation"]
-        return {
-            "resourceId": variables["id"],
-            "translatableContent": [
-                {"key": "handle", "value": "check", "digest": "other", "locale": "en"},
-                {"key": "title", "value": title, "digest": f"digest of {title}", "locale": "en"},
-            ],
-            "translations": [translation | {"outdated": outdated}] if translation else [],
+    def _find(self, variables: dict[str, Any]) -> dict[str, Any]:
+        found = [{key: p[key] for key in ("id", "handle", "tags")} for p in self.products.values()]
+        return self._page(found, variables)
+
+    def _read_all(self, variables: dict[str, Any]) -> dict[str, Any]:
+        return self._page([self._resource(p) for p in self.products.values()], variables)
+
+    def _read(self, variables: dict[str, Any]) -> dict[str, Any] | None:
+        product = self.products.get(variables["id"])
+        return None if product is None else self._resource(product)
+
+    def _page(self, nodes: list[Any], variables: dict[str, Any]) -> dict[str, Any]:
+        """Pages of four, so that the sample data needs several."""
+        start = int(variables["after"] or 0)
+        info = {"hasNextPage": start + 4 < len(nodes), "endCursor": str(start + 4)}
+        return {"nodes": nodes[start : start + 4], "pageInfo": info}
+
+    def _texts(self, product: dict[str, Any]) -> dict[str, str]:
+        description = self.stored_as(product["descriptionHtml"])
+        return {"handle": product["handle"], "title": product["title"], "body_html": description}
+
+    def _resource(self, product: dict[str, Any]) -> dict[str, Any]:
+        texts = self._texts(product)
+        content = [
+            {"key": key, "value": value, "digest": f"digest of {value}"}
+            for key, value in texts.items()
+        ]
+        resource: dict[str, Any] = {
+            "resourceId": product["id"],
+            "translatableContent": content,
+            "it": [],
+            "nl": [],
         }
+        for (locale, key), translation in product["translations"].items():
+            outdated = translation["digest"] != f"digest of {texts[key]}"
+            if outdated and self.reads_until_outdated:
+                self.reads_until_outdated -= 1
+                outdated = False
+            shown = {name: translation[name] for name in ("key", "value", "source")}
+            resource[locale].append(shown | {"outdated": outdated})
+        return resource

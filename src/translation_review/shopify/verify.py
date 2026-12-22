@@ -3,17 +3,18 @@ from collections.abc import Callable
 from typing import Any
 
 from translation_review.catalogue import Locale, Source
-from translation_review.shopify.client import ShopifyClient, StoreError
+from translation_review.shopify.client import ShopifyClient
 from translation_review.shopify.operations import (
     DEMO_TAG,
     create_product,
     delete_product,
-    enabled_locales,
-    read_translations,
+    read_product,
     register_translations,
+    shop_locales,
     source_values,
     update_product,
 )
+from translation_review.stores import StoreError
 
 # Recognisable in the store's admin, in case the product cannot be deleted.
 _ORIGINAL_TITLE = "Wool scarf (temporary test product)"
@@ -35,7 +36,7 @@ def verify_store(
         report(f"      This tool expects {', '.join(expected)}")
         return False
     report(f"PASS: the translation sources are {', '.join(expected)}")
-    if Locale.IT not in enabled_locales(client):
+    if Locale.IT not in shop_locales(client):
         report("FAIL: Italian is not enabled. Add it in the store's Settings, under Languages")
         return False
 
@@ -54,8 +55,8 @@ def verify_store(
 def _check_source(
     client: ShopifyClient, product_id: str, source: Source, report: Callable[[str], None]
 ) -> bool:
-    resource = read_translations(client, product_id, Locale.IT)
-    [title] = [text for text in resource["translatableContent"] if text["key"] == "title"]
+    texts = _read(client, product_id)["translatableContent"]
+    [title] = [text for text in texts if text["key"] == "title"]
     translation = {
         "key": "title",
         "locale": Locale.IT,
@@ -90,8 +91,15 @@ def _check_outdated(
 
 
 def _translated_title(client: ShopifyClient, product_id: str) -> dict[str, Any]:
-    translations = read_translations(client, product_id, Locale.IT)["translations"]
+    translations = _read(client, product_id)[Locale.IT]
     return next((entry for entry in translations if entry["key"] == "title"), {})
+
+
+def _read(client: ShopifyClient, product_id: str) -> dict[str, Any]:
+    product = read_product(client, product_id)
+    if product is None:
+        raise StoreError("The store does not return the temporary product")
+    return product
 
 
 def _delete(client: ShopifyClient, product_id: str, report: Callable[[str], None]) -> bool:

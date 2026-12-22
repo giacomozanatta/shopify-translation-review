@@ -12,7 +12,7 @@ from translation_review.catalogue import Catalogue, TranslationKey
 from translation_review.decisions import Decisions
 from translation_review.log import Action, Log
 from translation_review.review import fingerprint
-from translation_review.stores import SampleStore
+from translation_review.stores import SampleStore, StoreError
 from translation_review.web.app import create_app
 
 POLICY = (
@@ -571,3 +571,20 @@ def test_empty_result_says_whether_filters_hide_something(client: TestClient) ->
 
 def test_unknown_risk_is_refused(client: TestClient) -> None:
     assert client.get("/?risk=extreme").status_code == 422
+
+
+def test_store_problem_is_shown_without_recording_anything(
+    client: TestClient, decisions: Decisions, log: Log, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = form(client, decisions, WRONG_WEIGHT) | {"action": "approve"}
+
+    def fail(store: SampleStore, product_id: str) -> None:
+        raise StoreError("translatableResource: Access denied (ACCESS_DENIED)")
+
+    monkeypatch.setattr(SampleStore, "refresh", fail)
+    response = client.post("/decisions", data=data)
+
+    assert response.status_code == 502
+    assert "translatableResource: Access denied (ACCESS_DENIED)" in response.text
+    assert response.headers["Content-Security-Policy"] == POLICY
+    assert log.entries() == []

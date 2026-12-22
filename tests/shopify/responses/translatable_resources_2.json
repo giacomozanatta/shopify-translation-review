@@ -1,0 +1,53 @@
+{
+  "data": {
+    "translatableResources": {
+      "nodes": [
+        {
+          "resourceId": "gid://shopify/Product/12",
+          "translatableContent": [
+            {
+              "key": "title",
+              "value": "Boots",
+              "digest": "d4"
+            },
+            {
+              "key": "body_html",
+              "value": "",
+              "digest": "d5"
+            }
+          ],
+          "it": [],
+          "nl": [
+            {
+              "key": "title",
+              "value": null,
+              "source": "AUTO_TRANSLATED",
+              "outdated": false
+            },
+            {
+              "key": "body_html",
+              "value": "<p>Oud</p>",
+              "source": "AUTO_TRANSLATED",
+              "outdated": false
+            }
+          ]
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "cursor-2"
+      }
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 60,
+      "actualQueryCost": 12,
+      "throttleStatus": {
+        "maximumAvailable": 2000,
+        "currentlyAvailable": 1988,
+        "restoreRate": 100
+      }
+    }
+  }
+}

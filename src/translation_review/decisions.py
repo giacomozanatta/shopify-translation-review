@@ -1,7 +1,7 @@
 from translation_review.catalogue import Catalogue, Source, Translation, TranslationKey
 from translation_review.log import Action, Change, Log, LogEntry, Version, replay, version_of
 from translation_review.review import fingerprint
-from translation_review.stores import SampleStore
+from translation_review.stores import TranslationStore
 
 
 class TextChanged(Exception):
@@ -15,12 +15,12 @@ class UndoRefused(Exception):
 class Decisions:
     """Records what the reviewer decides, without writing to the store."""
 
-    def __init__(self, store: SampleStore, log: Log) -> None:
+    def __init__(self, store: TranslationStore, log: Log) -> None:
         self._store = store
         self.log = log
 
     def catalogue(self) -> Catalogue:
-        return replay(self._store.catalogue, self.log)
+        return replay(self._store.catalogue(), self.log)
 
     def translation(self, key: TranslationKey) -> Translation | None:
         return next((t for t in self.catalogue().translations if t.key == key), None)
@@ -38,6 +38,7 @@ class Decisions:
 
     def undo(self, entry: LogEntry) -> LogEntry:
         change = entry.change
+        self._store.refresh(change.key.product_id)
         if not entry.can_be_undone(self.translation(change.key)):
             raise UndoRefused
         return self.log.record_local(
@@ -46,6 +47,7 @@ class Decisions:
 
     def require_unchanged(self, key: TranslationKey, seen: str) -> Translation:
         """The current translation, if its fingerprint is still the one the reviewer saw."""
+        self._store.refresh(key.product_id)
         current = self.translation(key)
         if current is None or fingerprint(current) != seen:
             raise TextChanged

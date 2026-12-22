@@ -2,7 +2,8 @@ import httpx
 import pytest
 from fake_store import FakeStore
 
-from translation_review.shopify.client import StoreError, UnapprovedScopes
+from translation_review.shopify.client import UnapprovedScopes
+from translation_review.stores import StoreError
 
 
 @pytest.mark.parametrize(

@@ -34,6 +34,12 @@ def read_store_settings(environment: Mapping[str, str]) -> StoreSettings:
     return settings
 
 
+def read_protected_names(environment: Mapping[str, str]) -> tuple[str, ...]:
+    """The brand and product names that a translation must keep."""
+    names = environment.get("TRANSLATION_REVIEW_PROTECTED_NAMES", "").split(",")
+    return tuple(name.strip() for name in names if name.strip())
+
+
 def require_write_access(write: bool, environment: Mapping[str, str]) -> None:
     """Refuse any write not asked for, or aimed at a store other than the allowed one."""
     if not write:

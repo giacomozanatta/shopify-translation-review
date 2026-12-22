@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fake_store import SECRET, SETTINGS, TOKEN, FakeStore, throttled
 
-from translation_review.shopify.client import StoreError
+from translation_review.stores import StoreError
 
 
 def refuse_token(store: FakeStore) -> None:

@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 
 from translation_review.config import StoreSettings
+from translation_review.stores import StoreError
 
 SHOPIFY_API_VERSION = "2027-01"
 
@@ -30,11 +31,7 @@ _TIMEOUT_SECONDS = 30
 _EXPIRY_MARGIN_SECONDS = 60
 
 
-class StoreError(Exception):
-    """What the store answered. Never holds a request, because requests carry the token."""
-
-
-class UnapprovedScopes(Exception):
+class UnapprovedScopes(StoreError):
     pass
 
 
