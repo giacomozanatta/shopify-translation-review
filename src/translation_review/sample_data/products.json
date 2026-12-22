@@ -24,18 +24,19 @@
         }
       },
       "body_html": {
-        "en": "<p>A warm parka for cold days. Weighs 2.2 lb.</p><p>Machine wash at 30 °C.</p>",
+        "en": "<p><strong>A warm parka</strong> for cold days. Weighs 2.2 lb.</p><p>Machine wash at 30 °C.</p>",
         "translations": {
           "it": {
-            "value": "<p>Un parka caldo per le giornate fredde. Pesa 1 kg.</p><p>Lavare in lavatrice a 30 °C.</p>",
+            "value": "<p><strong>Un parka caldo</strong> per le giornate fredde. Pesa 1 kg.</p><p>Lavare in lavatrice a 30 °C.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           },
           "nl": {
-            "value": "<p>Een warme parka voor koude dagen. Weegt 2,2 kg.</p><p>Machinewas op 30 °C.</p>",
+            "value": "<p><strong>Een warme parka voor koude dagen. Weegt 2,2 kg.</p><p>Machinewas op 30 °C.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
-              "QUANTITY_MISMATCH"
+              "QUANTITY_MISMATCH",
+              "MALFORMED_MARKUP"
             ]
           }
         },
@@ -55,7 +56,7 @@
           },
           "nl": {
             "value": "Alpenglow merino onderlaag",
-            "source": "AUTO_TRANSLATED",
+            "source": "MANUAL",
             "labels": []
           }
         }
@@ -99,17 +100,19 @@
         "en": "<p>Shown in size EU 42. A pair weighs 1.500 kg.</p><ul><li>Shaft height: 6 in</li><li>Waterproof lining</li></ul>",
         "translations": {
           "it": {
-            "value": "<p>Nella foto la taglia IT 46. Un paio pesa 1,5 kg.</p><ul><li>Altezza del gambale: 15 cm</li><li>Fodera impermeabile</li></ul>",
+            "value": "<p>Nella foto la taglia IT 46. Un paio pesa 1,5 kg.</p><ul><li>Altezza del gambale: 15 cm</li></ul>",
             "source": "AUTO_TRANSLATED",
             "labels": [
-              "SIZE_CHANGED"
+              "SIZE_CHANGED",
+              "BLOCK_STRUCTURE"
             ]
           },
           "nl": {
-            "value": "<p>Afgebeeld in maat EU 42. Een paar weegt 1.500 kg.</p><ul><li>Schachthoogte: 15 cm</li><li>Waterdichte voering</li></ul>",
+            "value": "<p>Afgebeeld in maat EU 42. Een paar weegt 1.500 kg.</p><ul><li>Schachthoogte: 15 cm</li><li><a href=\"https://example.com/\">Waterdichte voering</a></li></ul>",
             "source": "AUTO_TRANSLATED",
             "labels": [
-              "AMBIGUOUS_NUMBER"
+              "AMBIGUOUS_NUMBER",
+              "UNSAFE_MARKUP"
             ]
           }
         },
@@ -135,21 +138,23 @@
         }
       },
       "body_html": {
-        "en": "<p>Cotton shell, wool lining. Not suitable for tumble drying.</p><p>Available in S, M and L. Size M has a waist of 32 in.</p>",
+        "en": "<p>Cotton shell, wool lining. Not suitable for tumble drying.</p><p>Available in S, M and L. Size M has a waist of 32 in. The model wears size {{ size }}.</p>",
         "translations": {
           "it": {
-            "value": "<p>Esterno in lana, fodera in cotone. Non adatta all'asciugatrice.</p><p>Disponibile nelle taglie S, M e L. La taglia M ha una vita di 32 cm.</p>",
+            "value": "<p>Esterno in lana, fodera in cotone. Non adatta all'asciugatrice.</p><p>Disponibile nelle taglie S, M e L. La taglia M ha una vita di 32 cm. Il modello indossa la taglia {{ taglia }}.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "MATERIAL_SWAP",
-              "QUANTITY_MISMATCH"
+              "QUANTITY_MISMATCH",
+              "PLACEHOLDER_CHANGED"
             ]
           },
           "nl": {
-            "value": "<p>Buitenkant van katoen, voering van wol. Geschikt voor de wasdroger.</p><p>Verkrijgbaar in S, M en L. Maat M heeft een taille van 81 cm.</p>",
+            "value": "<p>Buitenkant van katoen, voering van wol. Geschikt voor de wasdroger.</p><p>Verkrijgbaar in S, M en L. Maat M heeft een taille van 81 cm. Het model draagt maat {{ size }}.<script>/* sample */</script></p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
-              "MEANING"
+              "MEANING",
+              "UNSAFE_MARKUP"
             ]
           }
         },
@@ -168,24 +173,27 @@
             "labels": []
           },
           "nl": {
-            "value": "Nordvik Tarnfell regenjas",
+            "value": "Nordvik Tarnveld regenjas",
             "source": "AUTO_TRANSLATED",
-            "labels": []
+            "labels": [
+              "NAME_ALTERED"
+            ]
           }
         }
       },
       "body_html": {
-        "en": "<p>Back length 28 in. Wash at 86 °F.</p><p>The hood folds away.</p>",
+        "en": "<p>Back length 28 in.<br>Wash at 86 °F.</p><p>The hood folds away.</p>",
         "translations": {
           "it": {
             "value": "<p>Lunghezza sul retro 28 cm. Lavare a 30 °C.</p><p>Il cappuccio si ripiega.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
-              "QUANTITY_MISMATCH"
+              "QUANTITY_MISMATCH",
+              "INLINE_STRUCTURE"
             ]
           },
           "nl": {
-            "value": "<p>Ruglengte 71 cm. Wassen op 86 °C.</p><p>De capuchon is opvouwbaar.</p>",
+            "value": "<p>Ruglengte 71 cm.<br>Wassen op 86 °C.</p><p>De capuchon is opvouwbaar.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "QUANTITY_MISMATCH"
@@ -223,7 +231,7 @@
           },
           "nl": {
             "value": "<p>1,83 m lang en 30,5 cm breed. Gebreid met 1.500 steken.</p>",
-            "source": "AUTO_TRANSLATED",
+            "source": "UNKNOWN",
             "labels": []
           }
         },
@@ -253,16 +261,20 @@
         "translations": {
           "it": {
             "value": "<p>Tiene calde le mani fino a -10 °C. Taglie da XS a XL.</p>",
-            "source": "AUTO_TRANSLATED",
-            "labels": []
+            "source": "MANUAL",
+            "labels": [
+              "OUTDATED"
+            ]
           },
           "nl": {
             "value": "<p>Houdt handen warm tot -10 °C. Maten XS tot XL.</p>",
             "source": "AUTO_TRANSLATED",
-            "labels": []
+            "labels": [
+              "OUTDATED"
+            ]
           }
         },
-        "updated_en": null
+        "updated_en": "<p>Keeps hands warm down to 14 °F. Sizes XS to XL. Works with touchscreens.</p>"
       }
     },
     {
@@ -323,6 +335,41 @@
         "translations": {
           "it": {
             "value": "<p>Una giacca 2 in 1 con fodera staccabile.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        },
+        "updated_en": null
+      }
+    },
+    {
+      "handle": "nordvik-cabin-sweater",
+      "vendor": "Nordvik",
+      "title": {
+        "en": "Nordvik Cabin Sweater",
+        "translations": {
+          "it": {
+            "value": "Maglione Cabin Nordvik",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Nordvik Cabin trui",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>A <b>soft</b> sweater for the cabin.</p><p>Knitted in one piece.</p>",
+        "translations": {
+          "it": {
+            "value": "<p>Un maglione <b>morbido</b> per la baita.<p>Lavorato in un unico pezzo.",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "<p>Een <b>zachte</b> trui voor in de hut.</p><p>Uit één stuk gebreid.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           }

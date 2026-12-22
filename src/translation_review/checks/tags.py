@@ -108,6 +108,21 @@ def _attributes(source: str) -> dict[str, str]:
     return attributes
 
 
+def markup_tokens(raw: str) -> list[Token]:
+    """The tokens of the page itself, without what is written inside scripts and styles."""
+    tokens: list[Token] = []
+    hidden_by: str | None = None
+    for token in tokenize(raw):
+        if hidden_by is None:
+            tokens.append(token)
+            if isinstance(token, StartTag) and token.name in _HIDDEN_CONTENT_TAGS:
+                hidden_by = token.name
+        elif isinstance(token, EndTag) and token.name == hidden_by:
+            tokens.append(token)
+            hidden_by = None
+    return tokens
+
+
 def visible_text(raw: str) -> VisibleText:
     """Join the text tokens, with a line break wherever a tag separates blocks of text."""
     pieces = list(_visible_pieces(raw))
@@ -117,16 +132,11 @@ def visible_text(raw: str) -> VisibleText:
 
 
 def _visible_pieces(raw: str) -> Iterator[tuple[str, tuple[int, int]]]:
-    hidden_by: str | None = None
-    for token in tokenize(raw):
-        if isinstance(token, Text) and hidden_by is None:
+    for token in markup_tokens(raw):
+        if isinstance(token, Text):
             for piece in _VISIBLE_PIECE.finditer(raw, token.start, token.end):
                 for character in unescape(piece[0]):
                     # A line break in the source is only a space to the reader.
                     yield " " if character == "\n" else character, piece.span()
         elif isinstance(token, StartTag | EndTag) and token.name not in _INLINE_TAGS:
             yield "\n", (token.start, token.end)
-            if isinstance(token, StartTag) and token.name in _HIDDEN_CONTENT_TAGS:
-                hidden_by = hidden_by or token.name
-            elif isinstance(token, EndTag) and token.name == hidden_by:
-                hidden_by = None

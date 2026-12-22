@@ -302,6 +302,11 @@ the Shopify admin. Tests use
     - to say where, `difflib.SequenceMatcher` aligns the two sequences of structural tags; each
       inserted or deleted tag is described by its position relative to the block elements around
       it, in words ("after the first paragraph", "in the second list item").
+  - Broken markup is compared too: a problem the original already has is not reported. When a tag is
+    malformed, only that is reported, because the unbalanced tags around it are the same mistake.
+  - `SequenceMatcher` takes cubic time on repetitive markup, so it runs only on changes of up to 100
+    tags. Longer changes are still all reported, with less exact places.
+  - What is written inside `script` and `style` elements is not read as tags.
   - Tags not named in FR-011 are ignored.
   - Placeholders `\{\{[^{}]*\}\}` and `\{[^{}]*\}` must match as a multiset
     (PLACEHOLDER_CHANGED), in `checks/placeholders.py`.

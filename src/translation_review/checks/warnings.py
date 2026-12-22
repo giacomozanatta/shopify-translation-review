@@ -39,7 +39,7 @@ _SEVERITIES = {
 
 @dataclass(frozen=True)
 class Span:
-    """Words as a reader sees them, with their offsets in the raw text."""
+    """Words as a reader sees them, or a tag as written, with their offsets in the raw text."""
 
     start: int
     end: int

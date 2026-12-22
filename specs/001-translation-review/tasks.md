@@ -13,7 +13,7 @@ description: "Task list for Translation Review"
 first and must be seen failing before the implementation tasks start. No test uses the network,
 a store or a key.
 
-**Organization**: Phases follow the seven pull requests in plan.md, in order; each phase ends
+**Organization**: Phases follow the seven pull requests in plan.md, in the order set there; each phase ends
 with the project working and publishable. Story labels map tasks to the user stories in spec.md.
 Checks serve the queue (US1); the evaluation is US6.
 
@@ -104,21 +104,21 @@ and the omitted `</p>` give no warning.
 
 ### Tests (write first, see them fail)
 
-- [ ] T035 [P] [US1] `tests/checks/test_names.py`: a protected name changed or missing gives `NAME_ALTERED`; case matters; a name inside a longer word does not count
-- [ ] T036 [P] [US1] `tests/checks/test_structure.py`: an added `<script>`, an added `onclick` attribute, an added link and a changed `href` each give `UNSAFE_MARKUP`; a malformed tag, a stray end tag, tags closed in the wrong order and an unclosed `<strong>` give `MALFORMED_MARKUP`; an omitted `</p>` or `</li>` gives nothing; a missing or added `p`, `li`, `ul`, `ol`, `h1`–`h6` or `table` gives `BLOCK_STRUCTURE`; a missing `br` gives `INLINE_STRUCTURE` with the reason "A line break is missing after the first paragraph"; a missing `<b>` gives `INLINE_STRUCTURE`; a moved `<b>` gives nothing; an added `div` or `img` gives nothing; text differences alone give nothing; the reasons for an added `<script>` and an added link name the element and where it is (for example "A script was added in the second paragraph")
-- [ ] T037 [P] [US1] `tests/checks/test_placeholders.py`: `{{ size }}` and `{count}` missing, changed or added give `PLACEHOLDER_CHANGED`; unchanged in another position give nothing
-- [ ] T038 [P] [US1] `tests/checks/test_basic.py`: empty or whitespace-only gives `EMPTY` and no other warning; identical text gives `IDENTICAL` except for titles and texts that are only a protected name; length under half or over twice gives `UNUSUAL_LENGTH` only when the original has at least 20 visible characters; an outdated translation gives `OUTDATED`
+- [X] T035 [P] [US1] `tests/checks/test_names.py`: a protected name changed or missing gives `NAME_ALTERED`; case matters; a name inside a longer word does not count
+- [X] T036 [P] [US1] `tests/checks/test_structure.py`: an added `<script>`, an added `onclick` attribute, an added link and a changed `href` each give `UNSAFE_MARKUP`; a malformed tag, a stray end tag, tags closed in the wrong order and an unclosed `<strong>` give `MALFORMED_MARKUP`; an omitted `</p>` or `</li>` gives nothing; a missing or added `p`, `li`, `ul`, `ol`, `h1`–`h6` or `table` gives `BLOCK_STRUCTURE`; a missing `br` gives `INLINE_STRUCTURE` with the reason "A line break is missing after the first paragraph"; a missing `<b>` gives `INLINE_STRUCTURE`; a moved `<b>` gives nothing; an added `div` or `img` gives nothing; text differences alone give nothing; the reasons for an added `<script>` and an added link name the element and where it is (for example "A script was added in the second paragraph")
+- [X] T037 [P] [US1] `tests/checks/test_placeholders.py`: `{{ size }}` and `{count}` missing, changed or added give `PLACEHOLDER_CHANGED`; unchanged in another position give nothing
+- [X] T038 [P] [US1] `tests/checks/test_basic.py`: empty or whitespace-only gives `EMPTY` and no other warning; identical text gives `IDENTICAL` except for titles and texts that are only a protected name; length under half or over twice gives `UNUSUAL_LENGTH` only when the original has at least 20 visible characters; an outdated translation gives `OUTDATED`
 
 ### Implementation
 
-- [ ] T039 [P] [US1] `src/translation_review/checks/names.py`
-- [ ] T040 [P] [US1] `src/translation_review/checks/structure.py`: comparison of research.md R9 with `difflib.SequenceMatcher` for locations and ordinal words ("first", "second", …) in reasons
-- [ ] T041 [P] [US1] `src/translation_review/checks/placeholders.py`
-- [ ] T042 [P] [US1] `src/translation_review/checks/basic.py`: empty, identical, length, outdated
-- [ ] T043 [US1] Wire every check into `check_translation` in `src/translation_review/checks/__init__.py`, with empty short-circuiting the rest
-- [ ] T044 [US6] Complete `src/translation_review/sample_data/products.json` to the full content of contracts/sample-data.md: 10 products, about a third with errors; altered name; changed placeholder; one structure case per level (unclosed `<strong>`, missing list item, missing `<br>`); a moved `<b>` with omitted `</p>` and no structure label; a harmless added link to `https://example.com/` and a `<script>/* sample */</script>`, both labelled `UNSAFE_MARKUP`; missing, outdated (via `updated_en`), `UNKNOWN`, `MANUAL` and outdated `MANUAL` entries
-- [ ] T045 [US6] Rerun the evaluation, check the same criteria, raise `evaluation/baseline.json`, update Evaluation, Checks and Known limits in the README
-- [ ] T046 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+- [X] T039 [P] [US1] `src/translation_review/checks/names.py`
+- [X] T040 [P] [US1] `src/translation_review/checks/structure.py`: comparison of research.md R9 with `difflib.SequenceMatcher` for locations and ordinal words ("first", "second", …) in reasons
+- [X] T041 [P] [US1] `src/translation_review/checks/placeholders.py`
+- [X] T042 [P] [US1] `src/translation_review/checks/basic.py`: empty, identical, length, outdated
+- [X] T043 [US1] Wire every check into `check_translation` in `src/translation_review/checks/__init__.py`, with empty short-circuiting the rest
+- [X] T044 [US6] Complete `src/translation_review/sample_data/products.json` to the full content of contracts/sample-data.md: 10 products, about a third with errors; altered name; changed placeholder; one structure case per level (unclosed `<strong>`, missing list item, missing `<br>`); a moved `<b>` with omitted `</p>` and no structure label; a harmless added link to `https://example.com/` and a `<script>/* sample */</script>`, both labelled `UNSAFE_MARKUP`; missing, outdated (via `updated_en`), `UNKNOWN`, `MANUAL` and outdated `MANUAL` entries
+- [X] T045 [US6] Rerun the evaluation, check the same criteria, raise `evaluation/baseline.json`, update Evaluation, Checks and Known limits in the README
+- [X] T046 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: all checks done and measured.
 
@@ -141,6 +141,8 @@ approve, edit, reject (after the warning) and undo work and survive a restart.
 - [ ] T052 [P] [US2] `tests/test_web.py`: reject without `confirmed=1` redirects to the confirm view, which shows the warning about automatic translation and suggests editing; approve, edit and confirmed reject redirect to a notice showing what would be written; a stale fingerprint redirects to the "text changed" message with fresh warnings; undo redirects to a notice, or to the refusal reason
 - [ ] T053 [P] [US3] `tests/test_cli.py`: `demo --write` is rejected; `demo` builds the app on the sample store without reading any store variable; the server is started with host `127.0.0.1` (server start injected and recorded, nothing listens)
 
+- [ ] T101 [P] [US2] `tests/test_web.py`: `?view=log` shows entries newest first, with an undo button only on undoable entries, and still does after a restart
+
 ### Implementation
 
 - [ ] T054 [P] [US1] `src/translation_review/review.py`: `ReviewItem`, queue view, risk order, fingerprint (SHA-256 over original, translation value or empty marker, and source)
@@ -150,35 +152,13 @@ approve, edit, reject (after the warning) and undo work and survive a restart.
 - [ ] T058 [P] [US2] `src/translation_review/config.py`: environment reading and the write guard
 - [ ] T059 [US1] `src/translation_review/web/app.py`: `create_app(...)` with `TrustedHostMiddleware(allowed_hosts=["127.0.0.1", "localhost"])`, a security-headers middleware, a per-process CSRF token compared with `hmac.compare_digest`, routes of contracts/http.md including `GET /page.css`
 - [ ] T060 [US1] `src/translation_review/web/templates/page.html` and `src/translation_review/web/static/page.css`: queue as a clear table with original and translation side by side, risk level as a text label plus colour, `<mark>` highlights, visible focus outline; mode banner, limits statement, unconfirmed writes, notices, confirm-reject view; store text only as escaped segments; no scripts, no inline styles, no framework, no external resources
+- [ ] T102 [US2] Log view in `src/translation_review/review.py`, `src/translation_review/web/app.py` and `src/translation_review/web/templates/page.html`, with navigation between queue and log
 - [ ] T061 [US3] Add `demo [--port N]` to `src/translation_review/cli.py`, serving on `127.0.0.1` with `var/demo.sqlite3`; add `var/` to `.gitignore` so any local state there stays out, not only SQLite files
 - [ ] T062 [US3] README: Quick start with `uv run translation-review demo`, and Security (protected: loopback only, Host check, CSRF, escaped text, CSP, dry run, allowed store; not protected: no login, anyone using this computer can use the page, local use only)
 - [ ] T063 [US3] From a fresh clone in a temporary directory, start the demo with at most 3 commands, decide on the riskiest item, restart and confirm the log; note the commands and results in the pull request. The 30-second timing (SC-001) is measured by the project owner during review
 - [ ] T064 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: the offline demo is usable.
-
----
-
-## Phase 5: Missing, outdated and unknown lists (PR 4)
-
-**Goal**: US4 and US5.
-
-**Independent test**: each sample translation appears under exactly one origin; the lists match
-the sample's missing and outdated entries.
-
-### Tests (write first, see them fail)
-
-- [ ] T065 [P] [US5] `tests/test_review.py`: the unknown view holds only `UNKNOWN` translations, risk-sorted; every translation is in exactly one of queue, unknown, or neither (`MANUAL`)
-- [ ] T066 [P] [US4] `tests/test_review.py`: the missing view lists each text and locale without a translation, including after a reject; the outdated view lists outdated translations of every source, `MANUAL` included, with origin shown; an outdated `AUTO_TRANSLATED` translation is also in the queue with `OUTDATED`
-- [ ] T067 [P] [US4] `tests/test_web.py`: `?view=unknown`, `missing`, `outdated` and `log` render their lists; the log view shows entries newest first with an undo button only on undoable entries
-
-### Implementation
-
-- [ ] T068 [US4] Add the unknown, missing, outdated and log views to `src/translation_review/review.py`
-- [ ] T069 [US4] Add the views and navigation to `src/translation_review/web/app.py` and `src/translation_review/web/templates/page.html`
-- [ ] T070 Run `scripts/check.sh`, push, confirm CI green, open the pull request
-
-**Checkpoint**: all P1 and P2 stories work offline.
 
 ---
 
@@ -211,7 +191,7 @@ products.
 - [ ] T084 [US1] `src/translation_review/shopify/store.py`: `ShopifyStore` read side
 - [ ] T085 [US1] `src/translation_review/shopify/sample_loader.py` and `sample load` and `sample reset` in `src/translation_review/cli.py`
 - [ ] T086 [US1] `serve [--port N]` (dry run) in `src/translation_review/cli.py` with `var/<store-handle>.sqlite3`, showing `replay(store catalogue, log)`
-- [ ] T087 [US1] README: Connecting a store and Status as in readme-guide.md, plus what the guide does not list: the dev store is created from the Dev Dashboard, Italian and Dutch are enabled, `.env` comes from `.env.example`
+- [ ] T087 [US1] README: Connecting a store and Status as in readme-guide.md, plus what the guide does not list: translations of unknown origin are not listed yet, the dev store is created from the Dev Dashboard, Italian and Dutch are enabled, `.env` comes from `.env.example`
 - [ ] T088 [US1] On the development store: `sample load --write`, `serve`, compare with the demo queue, `sample reset --write`; note the results in the pull request
 - [ ] T089 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
@@ -246,16 +226,46 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 
 ## Phase 8: Polish (inside PR 6 unless it grows past a 20-minute review)
 
-- [ ] T098 Walk through every scenario of `specs/001-translation-review/quickstart.md` and fix any difference in code or docs
+- [ ] T098 Walk through every scenario of `specs/001-translation-review/quickstart.md`, except the unknown, missing and outdated lists, and fix any difference in code or docs
 - [ ] T099 Scan the working tree and the full git history for secrets and personal data (`gitleaks git`, plus a search for absolute paths, usernames, email addresses and real store domains); resolve every hit
 - [ ] T100 Read the README end to end against readme-guide.md, with writing covered in Connecting a store and current evaluation numbers
 
 ---
 
+## Language model check (after PR 6)
+
+A separate feature: its specification, plan and tasks are written after PR 6 is merged.
+
+---
+
+## Phase 5: Missing, outdated and unknown lists (PR 4)
+
+**Goal**: US4 and US5.
+
+**Independent test**: each sample translation appears under exactly one origin; the lists match
+the sample's missing and outdated entries.
+
+### Tests (write first, see them fail)
+
+- [ ] T065 [P] [US5] `tests/test_review.py`: the unknown view holds only `UNKNOWN` translations, risk-sorted; every translation is in exactly one of queue, unknown, or neither (`MANUAL`)
+- [ ] T066 [P] [US4] `tests/test_review.py`: the missing view lists each text and locale without a translation, including after a reject; the outdated view lists outdated translations of every source, `MANUAL` included, with origin shown; an outdated `AUTO_TRANSLATED` translation is also in the queue with `OUTDATED`
+- [ ] T067 [P] [US4] `tests/test_web.py`: `?view=unknown`, `missing` and `outdated` render their lists
+
+### Implementation
+
+- [ ] T068 [US4] Add the unknown, missing and outdated views to `src/translation_review/review.py`
+- [ ] T069 [US4] Add the views and navigation to `src/translation_review/web/app.py` and `src/translation_review/web/templates/page.html`
+- [ ] T103 [US4] README: remove the note that translations of unknown origin are not listed; check the lists against `specs/001-translation-review/quickstart.md`
+- [ ] T070 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+
+**Checkpoint**: all P1 and P2 stories work, offline and with a store.
+
+---
+
 ## Dependencies and execution order
 
-- Phases run in order 1 → 8; each is one pull request merged after review before the next
-  starts.
+- Phases run in the order 1, 2, 3, 4, 6, 7, 8, then the language model check, then 5; each is one
+  pull request merged after review before the next starts.
 - Phase 2 needs Phase 1 (project and CI). Phase 3 needs Phase 2 (tags tokenizer, warning types,
   sample loader, evaluation). Phase 4 needs Phase 3 (complete checks). Phase 5 needs Phase 4
   (review, web). Phase 6 needs Phase 4 (log, decisions, web) and T082 passing before T083 starts.
@@ -285,6 +295,6 @@ T015 test_tags.py | T016 test_sample_data.py | T017 test_evaluation.py | T018 te
 
 - MVP: Phases 1 to 4 give an offline reviewer tool with every check, the queue, decisions, log and
   undo (US1, US2 in dry run, US3, and the evaluation of US6).
-- Phase 5 completes the P2 stories offline. Phases 6 and 7 connect the store, behind the
-  verification stop condition.
+- Phases 6 and 7 connect the store, behind the verification stop condition. The language model check
+  follows, and Phase 5 completes the P2 stories.
 - Every phase leaves the project working and publishable.

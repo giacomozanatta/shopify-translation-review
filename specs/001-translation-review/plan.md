@@ -104,7 +104,8 @@ src/translation_review/
 │   ├── units.py            unit table and normalisation
 │   ├── sizes.py
 │   ├── names.py
-│   ├── structure.py        HTML structure comparison and plain-language locations
+│   ├── structure.py        HTML structure comparison
+│   ├── places.py           where a tag is, in plain words
 │   ├── placeholders.py
 │   └── basic.py            empty, identical, length, outdated
 ├── evaluation.py           evaluate(), baseline comparison, report text
@@ -144,6 +145,12 @@ touching the checks. The web layer depends on `review` and `decisions`, never on
 directly; the CLI wires the store in.
 
 ## Delivery: seven pull requests
+
+Order: 1, 2a, 2b, 3, 5, 6, then the language model check, then 4. The numbers are names, kept so that
+earlier references stay valid. PR 5 and PR 6 use nothing from PR 4 except the log view, where past
+decisions are undone; PR 3 needs it too, for undo after a restart, so it is part of PR 3. Until PR 4,
+translations of unknown origin are read but not listed, and the README says so once a store can be
+connected.
 
 Each one starts from tests written from the listed acceptance criteria, ends green on
 `scripts/check.sh` and CI, updates the README, and leaves the project working and publishable.
@@ -185,12 +192,15 @@ lines below only name the sections a pull request adds or changes.
   `<script>`) with labels for these checks; baseline raised.
 - Covers FR-003, FR-004, FR-010 to FR-013, FR-029; story 1 scenarios 6 and 7.
 - README: Evaluation, Checks and Known limits updated.
+- After this pull request the rule-based checks are frozen: no new words, units or special cases.
+  A new failure goes into the sample data, as a missed error or a false alarm, and into IDEAS.md.
+  Units written as words, such as "32 pollici", stay a known limit.
 - Done when: the same evaluation criteria hold on the full sample file, and the moved `<b>` and
   the omitted `</p>` produce no warning.
 
 ### PR 3: Offline demo: queue, decisions, log, undo
 
-- `review.py` (queue view only), `log.py` (all four statuses and the unconfirmed-write query,
+- `review.py` (queue and log views), `log.py` (all four statuses and the unconfirmed-write query,
   so the schema is final), `decisions.py` (dry run), `stores.py` (SampleStore), `web/`,
   `config.py` (write guard), `translation-review demo`; security headers and CSP (FR-033).
 - Covers user stories 1, 2 (dry run), 3; FR-014 to FR-017, FR-019 to FR-028, FR-030, FR-033;
@@ -200,12 +210,6 @@ lines below only name the sections a pull request adds or changes.
   using this computer can use the page, local use only).
 - Done when: from a fresh clone, `uv run translation-review demo` opens the queue; approve, edit,
   reject (with warning) and undo work and survive a restart.
-
-### PR 4: Missing, outdated and unknown lists
-
-- `unknown`, `missing`, `outdated` and `log` views; FR-017, FR-018; user stories 4, 5.
-- Done when: each sample translation appears under exactly one origin and the lists match the
-  sample's missing and outdated entries.
 
 ### PR 5: Shopify read and sample data loading
 
@@ -233,6 +237,17 @@ lines below only name the sections a pull request adds or changes.
 - Done when: on the development store, each action and its undo is visible in the Shopify admin,
   a change made in the admin while the page is open blocks the decision, and a write interrupted
   after the store call (simulated in tests) shows as unconfirmed on the next start.
+
+### Language model check
+
+- A separate feature with its own specification and plan, written after PR 6. It covers what the
+  frozen checks cannot understand; the test cases collected so far are in IDEAS.md.
+
+### PR 4: Missing, outdated and unknown lists
+
+- `unknown`, `missing` and `outdated` views; FR-017, FR-018; user stories 4, 5.
+- Done when: each sample translation appears under exactly one origin and the lists match the
+  sample's missing and outdated entries.
 
 ## Stop conditions
 

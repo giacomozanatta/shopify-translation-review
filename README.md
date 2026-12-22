@@ -8,8 +8,8 @@ for the person who has to approve them.
 ## Status
 
 This is a prototype. It runs locally, has no login, and has been tested only with sample data. The
-checks on quantities and sizes work and can be measured from the command line. The review page and
-the store connection are not built yet.
+checks work and can be measured from the command line. The review page and the store connection are
+not built yet.
 
 ## Background
 
@@ -19,8 +19,8 @@ so that a person reads the riskiest first.
 
 ## Evaluation
 
-The checks catch 6 of the 8 errors in the sample data, miss 2 and raise 2 false alarms. We planted
-these errors ourselves in 35 translations of 9 fictional products, so the numbers show what the
+The checks catch 15 of the 17 errors in the sample data, miss 2 and raise 2 false alarms. We planted
+these errors ourselves in 39 translations of 10 fictional products, so the numbers show what the
 checks can detect, not how they perform on a real catalogue.
 
 | Planted error | Caught | Missed |
@@ -28,10 +28,18 @@ checks can detect, not how they perform on a real catalogue.
 | Wrong weight, length or temperature | 4 | 0 |
 | Number that reads differently in each language | 1 | 0 |
 | Changed size | 1 | 0 |
+| Altered brand name | 1 | 0 |
+| Changed placeholder | 1 | 0 |
+| Added link or script | 2 | 0 |
+| Broken tag | 1 | 0 |
+| Missing list item or line break | 2 | 0 |
+| Original changed after the translation | 2 | 0 |
 | Swapped materials | 0 | 1 |
 | Wrong meaning | 0 | 1 |
 
-The two missed kinds cannot be detected: no check knows what a quantity or a word refers to.
+The two missed kinds cannot be detected: no check knows what a quantity or a word refers to. The
+sample data has no empty, identical or unusually long or short translation, so those checks are
+tested but not measured here.
 
 False alarms are counted per warning, not per translation. These two come from one sentence, "A 2 in
 1 jacket" rightly translated as "Una giacca 2 in 1", explained under Known limits.
@@ -51,8 +59,7 @@ uv run translation-review evaluate
 
 ## Checks
 
-Each check compares the visible text of the original and the translation, and gives a reason in
-plain words, such as `"2.2 lb" in the original became "2,2 kg"`.
+Each check compares the original and the translation, and gives a reason in plain words, such as `"2.2 lb" in the original became "2,2 kg"`.
 
 - Quantities: every weight, length, temperature, percentage and plain number needs an equivalent
   on the other side, in any order. Converted weights and lengths may differ by 2%, temperatures by
@@ -60,11 +67,20 @@ plain words, such as `"2.2 lb" in the original became "2,2 kg"`.
 - Ambiguous numbers: "1.500 kg" is one and a half kilos in English and 1500 kilos in Italian and
   Dutch, so the same digits on both sides give a warning.
 - Sizes: letter sizes from XXS to 3XL, and sizes marked US, UK, EU or IT, must stay the same.
+- Names: brand and product names on a fixed list must appear unchanged.
+- Placeholders: every `{{ size }}` or `{count}` must be kept as written.
+- Unsafe markup: a script, a link or code that runs on an event must not be added, and link targets
+  must not change.
+- Structure: tags must not be broken, and paragraphs, headings, lists, tables, line breaks, and bold,
+  italic or styled text must not be lost or added. Formatting may move within the text.
+- Whole text: a translation must not be empty, identical to the original, less than half or more
+  than twice as long, or older than the last change to the original. Titles may stay identical.
 
 ## Known limits
 
-The checks compare values and do not understand the text. A translation without warnings can still
-be wrong.
+The checks compare values and markup and do not understand the text. A translation without warnings
+can still be wrong. The rules are frozen: new failures are added to the sample data instead of new
+special cases.
 
 - What a quantity refers to is not checked: "80% wool, 20% cotton" translated as "20% wool, 80%
   cotton" gives no warning.
@@ -72,7 +88,7 @@ be wrong.
 - "in" after a number in English is always read as inches. "2 in 1 jacket" translated as "giacca 2
   in 1" gives two false alarms: "2 in" is reported as missing and "2" as added.
 - Units are recognised only as kg, g, lb, oz, cm, m, in, ft, °C, °F and %, plus "lbs", "inch" and
-  "inches". A unit written as another word, such as "pollici", gives a false alarm.
+  "inches". A unit written as another word, such as "32 pollici", gives a false alarm.
 - Numbers written as words are not read: "2 pockets" translated as "due tasche" gives a false alarm.
 
 ## Development
