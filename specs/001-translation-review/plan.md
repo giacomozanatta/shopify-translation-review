@@ -147,9 +147,9 @@ directly; the CLI wires the store in.
 
 ## Delivery: seven pull requests
 
-Order: 1, 2a, 2b, 3, 5, 6, then the language model check, then 4. The numbers are names, kept so that
+Order: 1, 2a, 2b, 3, 5, 6, the clearer page, 4a, the language model features, then 4b. The numbers are names, kept so that
 earlier references stay valid. PR 5 and PR 6 use nothing from PR 4 except the log view, where past
-decisions are undone; PR 3 needs it too, for undo after a restart, so it is part of PR 3. Until PR 4,
+decisions are undone; PR 3 needs it too, for undo after a restart, so it is part of PR 3. Until PR 4b,
 translations of unknown origin are read but not listed, and the README says so once a store can be
 connected.
 
@@ -259,11 +259,20 @@ lines below only name the sections a pull request adds or changes.
 - A separate feature with its own specification and plan, written after PR 6. It covers what the
   frozen checks cannot understand; the test cases collected so far are in IDEAS.md.
 
-### PR 4: Missing, outdated and unknown lists
+### PR 4a: Missing translations
 
-- `unknown`, `missing` and `outdated` views; FR-017, FR-018; user stories 4, 5.
-- Done when: each sample translation appears under exactly one origin and the lists match the
-  sample's missing and outdated entries.
+- The page "Missing"; FR-018; user story 4. `review.py` (missing texts), `catalogue.py` (languages),
+  `shopify/store.py` (enabled languages), `web/app.py`, template and stylesheet. No new setting,
+  dependency or API scope: the enabled languages come with a query that `serve` already makes.
+- There is no list of outdated translations, as first planned, because the queue holds them all.
+- Before the language model features, because translating missing texts starts from this page.
+- Done when: the demo lists the one missing text of the sample data, a reject adds to the list and its
+  undo removes it, and a store product without translations is listed once per text and language.
+
+### PR 4b: Unknown-origin filter
+
+- `unknown` view; FR-017; user story 5.
+- Done when: each sample translation appears under exactly one origin.
 
 ## Stop conditions
 

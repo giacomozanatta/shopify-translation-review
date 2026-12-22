@@ -38,8 +38,8 @@ Query parameters, all optional:
 
 | Parameter | Values | Effect |
 |-----------|--------|--------|
-| `view` | `queue` (default), `unknown`, `missing`, `outdated`, `history` | Which list is shown |
-| `language` | `it`, `nl` | Limits the queue to translations into that language; all when absent |
+| `view` | `queue` (default), `missing`, `unknown`, `history` | Which list is shown |
+| `language` | `it`, `nl` | Limits the queue and the missing texts to that language; all when absent |
 | `risk` | `high`, `medium`, `low`, `none`, repeatable | Limits the queue to items with a warning of one of these severities, or without warnings for `none`; all when absent |
 | `notice` | log entry id | Names that decision in one line, with its undo |
 | `changed` | translation key | Shows the "text changed in the store" message for that item |
@@ -53,7 +53,9 @@ store. The queue, called "To review", carries the notice of FR-016 and, per item
 translation, language, field, origin, warnings with reasons and highlighted spans, or "No warnings
 found". A checkbox on each description, "Show HTML", swaps the formatted text for its source without a
 request; it starts checked when a warning is about the HTML (`UNSAFE_MARKUP`, `MALFORMED_MARKUP`,
-`BLOCK_STRUCTURE`, `INLINE_STRUCTURE`). The history lists each decision on one line (FR-039).
+`BLOCK_STRUCTURE`, `INLINE_STRUCTURE`). The missing texts, called "Missing", are closed lines with product,
+field and language that open to the original, with "Show HTML" off (FR-018); `risk` is kept for the
+queue and has no effect there. The history lists each decision on one line (FR-039).
 
 Response: `200 text/html`.
 

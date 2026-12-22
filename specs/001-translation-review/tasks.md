@@ -235,7 +235,7 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 
 ## Phase 8: Polish (inside PR 6 unless it grows past a 20-minute review)
 
-- [ ] T098 Walk through every scenario of `specs/001-translation-review/quickstart.md`, except the unknown, missing and outdated lists, and fix any difference in code or docs
+- [ ] T098 Walk through every scenario of `specs/001-translation-review/quickstart.md`, except the missing texts, and fix any difference in code or docs
 - [X] T099 Scan the working tree and the full git history for secrets and personal data (`gitleaks git`, plus a search for absolute paths, usernames, email addresses and real store domains); resolve every hit
 - [ ] T100 Read the README end to end against readme-guide.md, with writing covered in Connecting a store and current evaluation numbers
 
@@ -270,33 +270,49 @@ A separate feature: its specification, plan and tasks are written after PR 6 is 
 
 ---
 
-## Phase 5: Missing, outdated and unknown lists (PR 4)
+## Phase 10: Missing translations (PR 4a)
 
-**Goal**: US4 and US5.
+**Goal**: US4.
 
-**Independent test**: each sample translation appears under exactly one origin; the lists match
-the sample's missing and outdated entries.
+**Independent test**: in the demo, "Missing" lists the Dutch description of the Nordvik Duo Jacket; a
+rejected translation joins it and leaves after an undo.
+
+- [X] T120 [US4] `spec.md`, `plan.md`, `data-model.md`, `quickstart.md` and the contracts
+- [ ] T121 [US4] The project owner reviews the change to the spec
 
 ### Tests (write first, see them fail)
 
-- [ ] T065 [P] [US5] `tests/test_review.py`: the unknown view holds only `UNKNOWN` translations, risk-sorted; every translation is in exactly one of queue, unknown, or neither (`MANUAL`)
-- [ ] T066 [P] [US4] `tests/test_review.py`: the missing view lists each text and locale without a translation, including after a reject; the outdated view lists outdated translations of every source, `MANUAL` included, with origin shown; an outdated `AUTO_TRANSLATED` translation is also in the queue with `OUTDATED`
-- [ ] T067 [P] [US4] `tests/test_web.py`: `?view=unknown`, `missing` and `outdated` render their lists
+- [ ] T066 [P] [US4] `tests/test_review.py`: each text and enabled language without a translation, in the order of FR-018; after a reject and its undo; an empty translation is not missing; a language that is not enabled is left out
+- [ ] T122 [P] [US4] `tests/shopify/test_store_read.py`: the enabled languages come from the store, and one that is enabled but not published still counts
+- [ ] T067 [P] [US4] `tests/test_web.py`: closed lines with product, field and language that open to the original; "Show HTML"; "View in store"; language filter with its counts, kept between pages and after a sync; no buttons for decisions and no risk filter; the message when nothing is missing; store text is escaped
 
 ### Implementation
 
-- [ ] T068 [US4] Add the unknown, missing and outdated views to `src/translation_review/review.py`
-- [ ] T069 [US4] Add the views and navigation to `src/translation_review/web/app.py` and `src/translation_review/web/templates/page.html`
-- [ ] T103 [US4] README: remove the note that translations of unknown origin are not listed; check the lists against `specs/001-translation-review/quickstart.md`
-- [ ] T070 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+- [ ] T068 [US4] `src/translation_review/review.py`, `src/translation_review/catalogue.py`, `src/translation_review/sample_data/__init__.py` and `src/translation_review/shopify/store.py`
+- [ ] T069 [US4] `src/translation_review/web/app.py`, `templates/page.html` and `static/page.css`
+- [ ] T123 [US4] README, and screenshots for the project owner
+- [ ] T070 Run `scripts/check.sh`, push, confirm CI green, open the pull request once the owner agrees
 
-**Checkpoint**: all P1 and P2 stories work, offline and with a store.
+**Checkpoint**: products without translations are visible, offline and with a store.
+
+---
+
+## Phase 5: Unknown-origin filter (PR 4b)
+
+**Goal**: US5.
+
+**Independent test**: each sample translation appears under exactly one origin.
+
+- [ ] T065 [P] [US5] `tests/test_review.py`: the unknown view holds only `UNKNOWN` translations that are not outdated, risk-sorted; every translation is in exactly one of queue, unknown, or neither (`MANUAL`)
+- [ ] T124 [P] [US5] `tests/test_web.py`: `?view=unknown` lists them with their warnings and decisions
+- [ ] T125 [US5] The view in `src/translation_review/review.py`, `src/translation_review/web/app.py` and `templates/page.html`
+- [ ] T103 [US5] README: remove the note that translations of unknown origin are not listed
 
 ---
 
 ## Dependencies and execution order
 
-- Phases run in the order 1, 2, 3, 4, 6, 7, 8, then the language model check, then 5; each is one
+- Phases run in the order 1, 2, 3, 4, 6, 7, 8, 9, 10, then the language model features, then 5; each is one
   pull request merged after review before the next starts.
 - Phase 2 needs Phase 1 (project and CI). Phase 3 needs Phase 2 (tags tokenizer, warning types,
   sample loader, evaluation). Phase 4 needs Phase 3 (complete checks). Phase 5 needs Phase 4
@@ -328,5 +344,5 @@ T015 test_tags.py | T016 test_sample_data.py | T017 test_evaluation.py | T018 te
 - MVP: Phases 1 to 4 give an offline reviewer tool with every check, the queue, decisions, log and
   undo (US1, US2 in dry run, US3, and the evaluation of US6).
 - Phases 6 and 7 connect the store, behind the verification stop condition. The language model check
-  follows, and Phase 5 completes the P2 stories.
+  follows Phase 10, and Phase 5 completes the P2 stories.
 - Every phase leaves the project working and publishable.
