@@ -4,6 +4,7 @@ from hashlib import sha256
 from importlib.resources import files
 from typing import Any
 
+from translation_review.ai.results import RecordedResults
 from translation_review.catalogue import (
     Catalogue,
     Field,
@@ -29,6 +30,12 @@ class SampleDataError(Exception):
 def load_catalogue(apply_updates: bool = True) -> Catalogue:
     content = files(__package__).joinpath("products.json").read_text(encoding="utf-8")
     return parse_catalogue(json.loads(content), apply_updates)
+
+
+def load_ai_results() -> RecordedResults:
+    """What the AI check found in the sample translations when it was last recorded."""
+    content = files(__package__).joinpath("ai_results.json").read_text(encoding="utf-8")
+    return RecordedResults(content)
 
 
 def parse_catalogue(data: dict[str, Any], apply_updates: bool = True) -> Catalogue:

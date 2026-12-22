@@ -1,8 +1,11 @@
 import json
 import sqlite3
+from collections.abc import Iterable, Mapping
 from contextlib import closing
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
+from typing import Protocol
 
 from translation_review.ai.check import AiResult
 
@@ -19,6 +22,29 @@ CREATE TABLE IF NOT EXISTS ai_results (
     CHECK ((answer IS NULL) != (error IS NULL))
 )
 """
+
+
+class SavedResults(Protocol):
+    def latest(self) -> Mapping[str, AiResult]: ...
+
+
+class RecordedResults:
+    """Results saved once in a file, for the demo."""
+
+    def __init__(self, content: str) -> None:
+        results = [
+            AiResult(**entry | {"created_at": datetime.fromisoformat(entry["created_at"])})
+            for entry in json.loads(content)
+        ]
+        self._by_digest = {result.texts_digest: result for result in results}
+
+    def latest(self) -> Mapping[str, AiResult]:
+        return self._by_digest
+
+
+def recorded(results: Iterable[AiResult]) -> str:
+    entries = [asdict(result) | {"created_at": result.created_at.isoformat()} for result in results]
+    return json.dumps(entries, ensure_ascii=False, indent=1) + "\n"
 
 
 class Results:

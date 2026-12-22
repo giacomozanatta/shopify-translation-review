@@ -47,7 +47,7 @@ False alarms are counted per warning, not per translation. These two come from o
 caught or more false alarms are raised than in [evaluation/baseline.json](evaluation/baseline.json).
 
 The optional AI check catches both missed errors in the sample data, and all 10 errors of meaning in
-22 more invented translations. It adds 1 false alarm, for "similar colours" translated as "the same
+22 more invented translations. It adds 1 or 2 false alarms, for "similar colours" translated as "the same
 colour". 12 of the 22 translations, with 6 of the errors, were kept apart and not used while writing the
 instructions for the model.
 
@@ -55,9 +55,9 @@ instructions for the model.
 |--------------|--------|----------------------|--------------------------|--------------------|
 | Sample data, 39 | 17 | 15 | 17 | 0 |
 | Invented, 10 | 4 | 0 | 4 | 0 |
-| Invented and kept apart, 12 | 6 | 0 | 6 | 1 |
+| Invented and kept apart, 12 | 6 | 0 | 6 | 1 or 2 |
 
-These numbers come from one run on 22 December 2026 with `claude-sonnet-5-6`. The errors are few and
+These numbers come from two runs on 22 December 2026 with `claude-sonnet-5-6`. The errors are few and
 clear, and a model can answer differently each time, so a real catalogue will give other results.
 `uv run translation-review evaluate --ai` repeats the measurement in about three minutes and sends
 only the invented texts to Anthropic.
@@ -75,7 +75,8 @@ uv run translation-review demo
 The review page is then at <http://127.0.0.1:8000>, with the AI-made sample translations in order of
 risk. Each one can be approved, edited or rejected, and the page "History" can undo a decision.
 Items without warnings are closed lines that open to their text. The page "Missing" lists the texts
-that have no translation yet.
+that have no translation yet. The results of the AI check were recorded once, on the date shown with
+them, and the demo never calls the model.
 Decisions are kept in `var/demo.sqlite3` in the current folder. Deleting that file while the demo is
 stopped resets it.
 
@@ -165,14 +166,21 @@ is off by default, and it sends the product texts to Anthropic. It needs
 towards that account.
 
 ```sh
-uv run --env-file .env translation-review ai-check
 uv run --env-file .env translation-review serve --ai
 ```
 
-`ai-check` says how many translations it will send, then checks the whole list, two at a time. It never
-changes the store. Results are kept on this computer, and a translation is checked again only if its
-text, its original, the model or the instructions change. `serve --ai` shows the results on the review
-page.
+With `--ai`, the review page shows the results and offers the check. It never starts by itself. "Check
+with Claude" checks one translation, in about ten seconds. "Check all" checks the translations that the
+filters show, two at a time. It says how many calls it will make and asks for confirmation, then runs in
+the background with its progress and a button to stop it.
+
+```sh
+uv run --env-file .env translation-review ai-check
+```
+
+`ai-check` checks the whole list from the command line and never changes the store. Results are kept on
+this computer, and a translation is checked again only if its text, its original, the model or the
+instructions change.
 
 The model lists the facts of both texts with quotes, and says whether the meaning is preserved. The tool
 compares the facts itself and ignores any finding whose quote is not in the text. A different fact gives
@@ -193,7 +201,7 @@ and make decisions.
   content security policy blocks all scripts and external resources.
 - Decisions are written to a store only with `serve --write`. Otherwise they stay on this computer.
   Every decision stays in a local log whose entries are never changed or deleted.
-- Product texts leave this computer only with `ai-check`, which sends them to Anthropic. The model gets
+- Product texts leave this computer only when the AI check is run, which sends them to Anthropic. The model gets
   no tools and no store credentials, and its answers can only become warnings.
 - Only one store can be changed, by the commands that need `--write`. The access token is kept in
   memory, and neither it nor the client secret appears in errors or logs.

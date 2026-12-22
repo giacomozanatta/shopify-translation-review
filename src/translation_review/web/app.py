@@ -1,7 +1,8 @@
 import hmac
 import secrets
 from collections import Counter
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import asynccontextmanager
 from datetime import datetime
 from enum import Enum, StrEnum
 from hashlib import sha256
@@ -9,13 +10,15 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from translation_review.ai.check import AiResult
-from translation_review.ai.results import Results
+from translation_review.ai.check import AiResult, TextPair
+from translation_review.ai.results import SavedResults
+from translation_review.ai.run import Checker
 from translation_review.catalogue import (
     TRANSLATION_LANGUAGES,
     Field,
@@ -34,6 +37,7 @@ from translation_review.review import (
     missing,
     queue,
     review,
+    texts_of,
 )
 from translation_review.stores import StoreError
 from translation_review.web.changes import changes
@@ -90,9 +94,11 @@ class View(StrEnum):
     QUEUE = "queue"
     MISSING = "missing"
     HISTORY = "history"
+    CHECK = "check"
 
 
 _TITLES = {View.QUEUE: "To review", View.MISSING: "Missing", View.HISTORY: "History"}
+_CHECK_TITLE = "Check with Claude"
 
 
 class Mode(Enum):
@@ -108,15 +114,23 @@ def create_app(
     mode: Mode,
     store_name: str,
     sync: Callable[[], None] | None = None,
-    ai_results: Results | None = None,
+    ai_results: SavedResults | None = None,
+    checker: Checker | None = None,
 ) -> FastAPI:
     """The review page.
 
     With a sync function, which reads the store again, the page has a button for it.
-    With AI results, each item shows its own.
+    With AI results, each item shows its own. With a checker, the page can ask for new ones.
     """
+
+    @asynccontextmanager
+    async def stop_checks_at_the_end(app: FastAPI) -> AsyncIterator[None]:
+        yield
+        if checker is not None:
+            checker.stop()
+
     # The generated API pages load scripts from another site.
-    app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+    app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None, lifespan=stop_checks_at_the_end)
     csrf_token = secrets.token_urlsafe()
     templates = _templates()
 
@@ -147,8 +161,19 @@ def create_app(
                 "go back, reload it and try again.",
             )
 
-    # The routes are coroutines that never wait, so each request finishes before the next one
-    # starts and nothing changes between a check and the log entry that depends on it.
+    def unchecked(filters: Filters) -> list[TextPair]:
+        """The texts of the items these filters show that have no current result."""
+        if checker is None:
+            return []
+        shown = queue(decisions.catalogue(), checker.results.latest())
+        return [
+            texts_of(item.translation)
+            for item in shown
+            if filters.shows(item) and not checker.is_current(item.ai_result)
+        ]
+
+    # The routes that decide are coroutines that never wait, so each request finishes before the
+    # next one starts and nothing changes between a check and the log entry that depends on it.
     @app.get("/")
     async def show_page(
         request: Request,
@@ -159,9 +184,12 @@ def create_app(
         changed: str | None = None,
         confirm_reject: str | None = None,
         synced: bool = False,
+        checked: str | None = None,
     ) -> HTMLResponse:
+        if view is View.CHECK and checker is None:
+            raise HTTPException(404, "This page needs the option --ai.")
         local = decisions.view()
-        focused_key = changed or confirm_reject
+        focused_key = changed or confirm_reject or checked
         saved = NO_RESULTS if ai_results is None else ai_results.latest()
         focused = None if focused_key is None else _item(decisions, _parse_key(focused_key), saved)
         items = queue(local.catalogue, saved) if view is View.QUEUE else []
@@ -180,6 +208,10 @@ def create_app(
             "product_pages": local.catalogue.product_pages,
             "can_sync": sync is not None,
             "has_ai": ai_results is not None,
+            "checker": checker,
+            "run": None if checker is None else checker.run,
+            "calls": len(unchecked(filters)) if view is View.CHECK else 0,
+            "checked": checked is not None,
             "synced": synced,
             "view": view,
             "filters": filters,
@@ -251,6 +283,44 @@ def create_app(
         except UndoRefused:
             return _redirect(filters, refused=entry.id)
 
+    if checker is not None:
+
+        @app.post("/ai/check", dependencies=[Depends(require_token)])
+        async def check_item(
+            product_id: Annotated[str, Form()],
+            field: Annotated[Field, Form()],
+            locale: Annotated[Locale, Form()],
+            fingerprint: Annotated[str, Form()],
+            filters: Annotated[Filters, Depends(filters_from_form)],
+        ) -> RedirectResponse:
+            key = TranslationKey(product_id, field, locale)
+            try:
+                texts = texts_of(decisions.require_unchanged(key, fingerprint))
+            except TextChanged:
+                return _redirect(filters, changed=_format_key(key))
+            if not checker.is_current(checker.results.latest().get(texts.digest)):
+                # In a thread, so that other pages are answered in the meantime.
+                await run_in_threadpool(checker.check, texts)
+            return _redirect(filters, checked=_format_key(key))
+
+        @app.post("/ai/run", dependencies=[Depends(require_token)])
+        async def check_all(
+            calls: Annotated[int, Form()],
+            filters: Annotated[Filters, Depends(filters_from_form)],
+        ) -> RedirectResponse:
+            texts = unchecked(filters)
+            # Another number than the reviewer confirmed needs a new confirmation.
+            if texts and len(texts) == calls:
+                checker.start(texts)
+            return _redirect(filters, view=View.CHECK)
+
+        @app.post("/ai/stop", dependencies=[Depends(require_token)])
+        async def stop_checking(
+            filters: Annotated[Filters, Depends(filters_from_form)],
+        ) -> RedirectResponse:
+            checker.stop()
+            return _redirect(filters, view=View.CHECK)
+
     if sync is not None:
 
         @app.post("/sync", dependencies=[Depends(require_token)])
@@ -286,6 +356,7 @@ def _templates() -> Jinja2Templates:
         description=Field.DESCRIPTION,
         all_risks=list(Risk),
         titles=_TITLES,
+        check_title=_CHECK_TITLE,
     )
     return templates
 

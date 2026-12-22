@@ -14,7 +14,8 @@ from translation_review.ai.check import AiResult, TextPair, check_many
 from translation_review.ai.findings import findings
 from translation_review.ai.instructions import ANSWER_FORMAT, INSTRUCTIONS, MODEL, VERSION
 from translation_review.ai.model import ClaudeCommand, LanguageModel
-from translation_review.ai.results import Results
+from translation_review.ai.results import Results, recorded
+from translation_review.ai.run import Checker
 from translation_review.ai.scoring import details, load_cases, sample_cases, score, table
 from translation_review.config import (
     InvalidSettings,
@@ -27,7 +28,7 @@ from translation_review.decisions import Decisions, StoreDecisions
 from translation_review.evaluation import BaselineError, evaluate, read_baseline, report
 from translation_review.log import Log
 from translation_review.review import queue, texts_of
-from translation_review.sample_data import load_catalogue
+from translation_review.sample_data import load_ai_results, load_catalogue
 from translation_review.shopify.client import ShopifyClient, UnapprovedScopes
 from translation_review.shopify.languages import LanguageProblem, require_languages
 from translation_review.shopify.sample_loader import load_sample, reset_sample
@@ -71,7 +72,9 @@ def main(
         "--port", type=_port, default=8000, help="port of the review page (default: 8000)"
     )
     serve_parser.add_argument(
-        "--ai", action="store_true", help="show what ai-check found in each translation"
+        "--ai",
+        action="store_true",
+        help="show the AI check and offer to run it, which sends texts to Anthropic",
     )
     commands.add_parser(
         "ai-check",
@@ -92,6 +95,12 @@ def main(
         action="store_true",
         help="also measure the check of ai-check; sends the invented texts to Anthropic",
     )
+    evaluate_parser.add_argument(
+        "--record",
+        type=Path,
+        metavar="PATH",
+        help="with --ai, save the results on the sample data for the demo",
+    )
     verify_parser = commands.add_parser(
         "verify-store", help="check on a temporary product that the store works as expected"
     )
@@ -108,11 +117,13 @@ def main(
         help="change the store; without it, only show what would change",
     )
     arguments = parser.parse_args(argv)
+    if arguments.command == "evaluate" and arguments.record and not arguments.ai:
+        parser.error("--record needs --ai")
     model = model or ClaudeCommand(MODEL, INSTRUCTIONS, ANSWER_FORMAT)
     if arguments.command == "demo":
         return _demo(arguments.port, run_server)
     if arguments.command == "evaluate":
-        return _evaluate(arguments.baseline, model if arguments.ai else None)
+        return _evaluate(arguments.baseline, model if arguments.ai else None, arguments.record)
     if arguments.command in ("serve", "ai-check", "sample", "verify-store"):
         try:
             return _run_store_command(arguments, run_server, transport, model)
@@ -133,15 +144,18 @@ def _port(text: str) -> int:
 def _demo(port: int, run_server: ServerRunner) -> int:
     decisions = Decisions(SampleStore(load_catalogue()), Log(_DEMO_LOG))
     print(f"Open http://{_HOST}:{port} in a browser. Press Ctrl+C to stop.")
-    run_server(create_app(decisions, Mode.DEMO, "Sample store"), host=_HOST, port=port)
+    app = create_app(decisions, Mode.DEMO, "Sample store", ai_results=load_ai_results())
+    run_server(app, host=_HOST, port=port)
     return 0
 
 
-def _evaluate(baseline_path: Path | None, model: LanguageModel | None) -> int:
+def _evaluate(
+    baseline_path: Path | None, model: LanguageModel | None, record_path: Path | None
+) -> int:
     result = evaluate(load_catalogue())
     print(report(result))
     if model is not None:
-        _evaluate_model(model)
+        _evaluate_model(model, record_path)
     if baseline_path is None:
         return 0
     try:
@@ -159,7 +173,7 @@ def _evaluate(baseline_path: Path | None, model: LanguageModel | None) -> int:
     return 0
 
 
-def _evaluate_model(model: LanguageModel) -> None:
+def _evaluate_model(model: LanguageModel, record_path: Path | None) -> None:
     cases = {case.texts: case for case in sample_cases(load_catalogue()) + load_cases()}
     started = time.monotonic()
     results = {}
@@ -174,6 +188,9 @@ def _evaluate_model(model: LanguageModel) -> None:
         ],
         "Kept apart": [pair for pair in checked if pair[0].kept_apart],
     }
+    if record_path is not None:
+        results_to_keep = recorded(result for _, result in groups["Sample data"])
+        record_path.write_text(results_to_keep, encoding="utf-8")
     for title, group in groups.items():
         print(f"\n{title} ({len(group)} translations)\n{table(score(group))}")
         for line in details(group):
@@ -198,7 +215,7 @@ def _run_store_command(
         require_write_access(arguments.write, os.environ)
     client = ShopifyClient(settings, allow_writes=arguments.write, transport=transport)
     if arguments.command == "serve":
-        return _serve(client, settings.store, arguments, run_server)
+        return _serve(client, settings.store, arguments, run_server, model)
     if arguments.command == "verify-store":
         return 0 if verify_store(client, print) else 1
     act = load_sample if arguments.action == "load" else reset_sample
@@ -255,7 +272,11 @@ def _store_file(address: str) -> Path:
 
 
 def _serve(
-    client: ShopifyClient, address: str, arguments: argparse.Namespace, run_server: ServerRunner
+    client: ShopifyClient,
+    address: str,
+    arguments: argparse.Namespace,
+    run_server: ServerRunner,
+    model: LanguageModel,
 ) -> int:
     protected_names = _protected_names()
     require_languages(client, every=False)
@@ -276,7 +297,8 @@ def _serve(
         )
     print(f"Open http://{_HOST}:{arguments.port} in a browser. Press Ctrl+C to stop.")
     results = Results(_store_file(address)) if arguments.ai else None
-    app = create_app(decisions, mode, address, sync=store.sync, ai_results=results)
+    checker = None if results is None else Checker(model, results)
+    app = create_app(decisions, mode, address, sync=store.sync, ai_results=results, checker=checker)
     run_server(app, host=_HOST, port=arguments.port)
     return 0
 
