@@ -2,6 +2,7 @@
   color-scheme: light;
   --ink: #1c2126;
   --muted: #59636e;
+  --tag: #6b7580;
   --line: #ccd3da;
   --panel: #f3f5f7;
   --link: #0b57a4;
@@ -103,6 +104,10 @@ th:last-child {
 
 .text {
   white-space: pre-wrap;
+}
+
+.tag {
+  color: var(--tag);
 }
 
 mark {

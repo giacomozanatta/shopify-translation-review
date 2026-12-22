@@ -139,8 +139,9 @@ def test_item_shows_texts_language_field_origin_and_reason(client: TestClient) -
     for expected in ("Warm Coat", "Description", "Italian", "AI-made", "High"):
         assert expected in text
     assert '"2.2 lb" in the original became "2,2 kg"' in text
-    assert "&lt;p&gt;Weighs <mark>2.2 lb</mark>&lt;/p&gt;" in row
-    assert "&lt;p&gt;Pesa <mark>2,2 kg</mark>&lt;/p&gt;" in row
+    opening, closing = (f'<span class="tag">&lt;{tag}&gt;</span>' for tag in ("p", "/p"))
+    assert f"{opening}Weighs <mark>2.2 lb</mark>{closing}" in row
+    assert f"{opening}Pesa <mark>2,2 kg</mark>{closing}" in row
 
 
 def test_each_warning_shows_its_risk_level_as_a_word(every_level: Catalogue, log: Log) -> None:

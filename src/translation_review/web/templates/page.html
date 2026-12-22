@@ -1,7 +1,7 @@
 {% macro highlighted(text, warnings, side, language) %}
 <div class="text" lang="{{ language }}">
-{%- for piece, marked in text | segments(warnings | map(attribute=side) | sum(start=())) -%}
-{% if marked %}<mark>{{ piece }}</mark>{% else %}{{ piece }}{% endif %}
+{%- for piece, style in text | segments(warnings | map(attribute=side) | sum(start=())) -%}
+{% if style.value == "mark" %}<mark>{{ piece }}</mark>{% elif style.value == "tag" %}<span class="tag">{{ piece }}</span>{% else %}{{ piece }}{% endif %}
 {%- endfor -%}
 </div>
 {% endmacro %}
