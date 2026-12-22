@@ -16,6 +16,7 @@ Read from the process environment only; `uv run --env-file .env …` loads a loc
 | `SHOPIFY_CLIENT_ID` | store commands | `fake-client-id` |
 | `SHOPIFY_CLIENT_SECRET` | store commands | `fake-client-secret` |
 | `TRANSLATION_REVIEW_ALLOWED_STORE` | any `--write` | `example-store.myshopify.com` |
+| `TRANSLATION_REVIEW_PROTECTED_NAMES` | `serve`, optional | `Nordvik,Alpenglow,Tarnfell` |
 
 Missing variables for the command being run: exit 2 naming the variable. Every store command
 stops with exit 4 and an explanation if the store grants scopes beyond the three approved ones
@@ -33,10 +34,12 @@ Decisions go to `var/demo.sqlite3`. Never contacts a store; `--write` is not acc
 ### `translation-review serve [--port N] [--write]`
 
 Serves the review page on `127.0.0.1` reading from the configured store. Without `--write`,
-decisions are logged locally (`var/<store-handle>.sqlite3`) and nothing is written. With
+decisions are logged locally (`var/<store address>.sqlite3`) and nothing is written. With
 `--write`, each decision is logged as `STARTED`, written to the store, then logged as `WRITTEN`
 or `FAILED` (data-model.md). The page always shows which mode is active and any unconfirmed
-write.
+write. `--write` is not accepted until writing decisions is built. The store is read at the start and
+then at most every five minutes; a product is read again before each decision on it. Exits 3 if the
+main language is not English or neither Italian nor Dutch is enabled.
 
 ### `translation-review evaluate [--baseline PATH]`
 
