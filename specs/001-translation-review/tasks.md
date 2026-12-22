@@ -291,7 +291,7 @@ rejected translation joins it and leaves after an undo.
 - [X] T068 [US4] `src/translation_review/review.py`, `src/translation_review/catalogue.py`, `src/translation_review/sample_data/__init__.py` and `src/translation_review/shopify/store.py`
 - [X] T069 [US4] `src/translation_review/web/app.py`, `templates/page.html` and `static/page.css`
 - [X] T123 [US4] README, and screenshots for the project owner
-- [ ] T070 Run `scripts/check.sh`, push, confirm CI green, open the pull request once the owner agrees
+- [X] T070 Run `scripts/check.sh`, push, confirm CI green, open the pull request once the owner agrees
 
 **Checkpoint**: products without translations are visible, offline and with a store.
 
