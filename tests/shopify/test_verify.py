@@ -100,3 +100,4 @@ def test_product_left_behind_is_named() -> None:
     assert not passed
     assert "gid://shopify/Product/1" in output
     assert "by hand" in output
+    assert "translation-review-demo" in output
