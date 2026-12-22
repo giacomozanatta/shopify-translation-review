@@ -597,6 +597,37 @@ button.danger {
   font-size: 0.8125rem;
 }
 
+/* A draft stands apart from the texts of the store above it. */
+
+.draft {
+  border-top: 3px solid var(--link);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: #f7faff;
+}
+
+.draft > h4,
+.draft > p:not(.ai) {
+  padding: 0 1.25rem 0 var(--start);
+}
+
+.draft > h4 {
+  margin: 0;
+  padding-top: 0.75rem;
+  color: var(--link);
+}
+
+.draft > p.clean:not(.ai) {
+  padding-top: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--good);
+}
+
+.origin {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
 /* Checking all */
 
 .panel {

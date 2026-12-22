@@ -8,7 +8,6 @@ from fake_store import SECRET, STORE, FakeStore
 from fakes import FakeModel, answer, fact, failing
 from fastapi.testclient import TestClient
 
-from translation_review.ai.results import RecordedResults
 from translation_review.ai.scoring import sample_cases
 from translation_review.cli import main
 from translation_review.sample_data import load_catalogue
@@ -109,9 +108,9 @@ def test_recorded_results_of_the_sample_data_can_be_read_back(tmp_path: Path) ->
 
     assert main(["evaluate", "--ai", "--record", str(path)], model=FakeModel(swapped)) == 0
 
-    recorded = RecordedResults(path.read_text(encoding="utf-8")).latest()
+    recorded = {entry["texts_digest"] for entry in json.loads(path.read_text(encoding="utf-8"))}
     samples = sample_cases(load_catalogue())
-    assert {case.texts.digest for case in samples} == set(recorded)
+    assert {case.texts.digest for case in samples} == recorded
 
 
 def test_recording_needs_the_model() -> None:
@@ -130,6 +129,44 @@ def test_demo_shows_a_recorded_result_for_every_sample_translation(
 
     assert "AI check: shell, material" in page
     assert "AI check not run" not in page
+    assert model.asked == []
+
+
+def corrected(text: str) -> dict[str, Any]:
+    asked = json.loads(text)
+    if "problems" not in asked:
+        return answer()
+    return {"text": asked["original"], "change": "Rewritten."}
+
+
+def test_evaluation_of_corrections_reports_and_records_them(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "drafts.json"
+    model = FakeModel(corrected, cost=0.01)
+
+    assert main(["evaluate", "--fix", "--record", str(path)], model=model, writer=model) == 0
+
+    printed = capsys.readouterr().out
+    assert "17 planted errors" in printed
+    assert "words kept" in printed
+    recorded = json.loads(path.read_text(encoding="utf-8"))
+    count = len({case.texts.digest for case in sample_cases(load_catalogue()) if case.errors})
+    assert len(recorded["drafts"]) == len(recorded["results"]) == count
+
+
+def test_demo_shows_recorded_drafts_and_forgets_discarded_ones(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    server, model = Server(), FakeModel()
+
+    main(["demo"], run_server=server, model=model)
+    page = server.page.get("/").text
+
+    assert page.count("Draft by Claude") > 5
+    assert "Fix with Claude" not in page
+    assert "touchscreen" in page
     assert model.asked == []
 
 

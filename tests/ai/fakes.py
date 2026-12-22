@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from translation_review.ai.model import ModelError
+from translation_review.ai.model import ModelError, Reply
 
 
 def fact(part: str, subject: str, value: str, unit: str, quote: str) -> dict[str, str]:
@@ -30,13 +30,18 @@ class FakeModel:
 
     name = "fake-model"
 
-    def __init__(self, reply: Callable[[str], dict[str, Any]] = lambda text: answer()) -> None:
+    def __init__(
+        self,
+        reply: Callable[[str], dict[str, Any]] = lambda text: answer(),
+        cost: float | None = None,
+    ) -> None:
         self.reply = reply
+        self.cost = cost
         self.asked: list[str] = []
 
-    def answer(self, text: str) -> dict[str, Any]:
+    def answer(self, text: str) -> Reply:
         self.asked.append(text)
-        return self.reply(text)
+        return Reply(self.reply(text), self.cost)
 
 
 def failing(text: str) -> dict[str, Any]:

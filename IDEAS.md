@@ -9,8 +9,8 @@ by Shopify's own theme checker. Nothing in the theme is changed.
 
 ## Drafts by Claude
 
-The next specification, after the meaning check in [specs/002-ai-check](specs/002-ai-check/spec.md). Every
-action starts from a button, and nothing reaches the store until a person approves it.
+Being specified in [specs/003-ai-drafts](specs/003-ai-drafts/spec.md). Every action starts from a button,
+and nothing reaches the store until a person approves it.
 
 - "Fix with Claude" drafts a corrected translation of an item with warnings, changing as little as
   possible. "Translate with Claude" drafts a missing one. Both work on one item or on all that the

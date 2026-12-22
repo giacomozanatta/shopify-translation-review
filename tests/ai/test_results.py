@@ -1,10 +1,13 @@
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
+import pytest
 from fakes import FakeModel, answer, failing
 
 from translation_review.ai.check import TextPair, check
 from translation_review.ai.instructions import VERSION
-from translation_review.ai.results import Results
+from translation_review.ai.results import Results, average_cost
 
 PAIR = TextPair("Dry", "Asciutto", "en", "it")
 
@@ -47,3 +50,24 @@ def test_newest_answer_counts_and_a_failure_does_not_hide_it(tmp_path: Path) -> 
         results.add(result)
 
     assert results.latest() == {PAIR.digest: second}
+
+
+def test_file_made_before_the_cost_was_saved_still_works(tmp_path: Path) -> None:
+    path = tmp_path / "log.sqlite3"
+    Results(path).add(check(PAIR, FakeModel()))
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("ALTER TABLE ai_results DROP COLUMN cost")
+
+    results = Results(path)
+    [earlier] = results.latest().values()
+    results.add(check(PAIR, FakeModel(cost=0.02)))
+
+    assert earlier.cost is None
+    assert results.latest()[PAIR.digest].cost == 0.02
+
+
+def test_average_cost_leaves_out_unknown_ones() -> None:
+    known = [check(PAIR, FakeModel(cost=cost)) for cost in (0.01, None, 0.03)]
+
+    assert average_cost(known) == pytest.approx(0.02)
+    assert average_cost([known[1]]) is None

@@ -41,6 +41,8 @@ class AiResult:
     error: str | None
     seconds: float
     created_at: datetime
+    # Estimated by the command, in dollars. Unknown for results saved before it was recorded.
+    cost: float | None = None
 
     def is_current(self, model: str) -> bool:
         return self.answer is not None and (self.model, self.version) == (model, VERSION)
@@ -48,9 +50,10 @@ class AiResult:
 
 def check(pair: TextPair, model: LanguageModel) -> AiResult:
     started = time.monotonic()
-    answer, error = None, None
+    answer, error, cost = None, None, None
     try:
-        answer = model.answer(_readable(pair))
+        reply = model.answer(_readable(pair))
+        answer, cost = reply.content, reply.cost
         # An answer that cannot be used is a failure now, not when it is shown.
         findings(answer, pair.original, pair.translation)
     except ModelError as problem:
@@ -63,6 +66,7 @@ def check(pair: TextPair, model: LanguageModel) -> AiResult:
         error,
         round(time.monotonic() - started, 1),
         datetime.now(UTC).replace(microsecond=0),
+        cost,
     )
 
 

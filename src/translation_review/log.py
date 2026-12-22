@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS log_entries (
     created_at TEXT NOT NULL,
     original_digest TEXT,
     was_outdated INTEGER,
+    draft TEXT CHECK (draft IN ('UNCHANGED', 'CHANGED')),
     CHECK ((outcome_of IS NOT NULL) = (status IN ('WRITTEN', 'FAILED'))),
     CHECK ((undoes IS NOT NULL) = (action = 'UNDO')),
     CHECK ((error IS NOT NULL) = (status = 'FAILED'))
@@ -46,7 +47,7 @@ BEGIN SELECT RAISE(ABORT, 'log entries are never changed or deleted'); END;
 
 
 # Files made by earlier versions lack these columns.
-_ADDED_COLUMNS = {"original_digest": "TEXT", "was_outdated": "INTEGER"}
+_ADDED_COLUMNS = {"original_digest": "TEXT", "was_outdated": "INTEGER", "draft": "TEXT"}
 
 
 class Action(StrEnum):
@@ -54,6 +55,13 @@ class Action(StrEnum):
     EDIT = "EDIT"
     REJECT = "REJECT"
     UNDO = "UNDO"
+
+
+class DraftUse(StrEnum):
+    """Whether the reviewer changed the draft of a model before saving it."""
+
+    UNCHANGED = "UNCHANGED"
+    CHANGED = "CHANGED"
 
 
 class Status(StrEnum):
@@ -86,6 +94,7 @@ class Change:
     original_digest: str | None
     was_outdated: bool
     undoes: int | None = None
+    draft: DraftUse | None = None
 
 
 @dataclass(frozen=True)
@@ -167,8 +176,8 @@ class Log:
                 INSERT INTO log_entries (
                     status, outcome_of, product_id, field, locale, action, previous_value,
                     new_value, source_before, source_after, undoes, error, created_at,
-                    original_digest, was_outdated
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    original_digest, was_outdated, draft
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING *
                 """,
                 (
@@ -187,6 +196,7 @@ class Log:
                     created_at.isoformat(),
                     change.original_digest,
                     change.was_outdated,
+                    change.draft,
                 ),
             )
         return _entry(row)
@@ -305,6 +315,7 @@ def _entry(row: sqlite3.Row) -> LogEntry:
         original_digest=row["original_digest"],
         was_outdated=bool(row["was_outdated"]),
         undoes=row["undoes"],
+        draft=None if row["draft"] is None else DraftUse(row["draft"]),
     )
     return LogEntry(
         row["id"],

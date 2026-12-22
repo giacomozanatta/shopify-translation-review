@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from translation_review.ai.model import ClaudeCommand, ModelError
+from translation_review.ai.model import ClaudeCommand, ModelError, Reply
 
 ANSWER = {"meaning": "preserved"}
 
@@ -24,7 +24,13 @@ def printing(output: object, code: int = 0) -> str:
 def test_answer_is_the_structured_output(tmp_path: Path) -> None:
     body = printing({"is_error": False, "structured_output": ANSWER})
 
-    assert command(tmp_path, body).answer("text") == ANSWER
+    assert command(tmp_path, body).answer("text") == Reply(ANSWER, cost=None)
+
+
+def test_reported_cost_comes_with_the_answer(tmp_path: Path) -> None:
+    body = printing({"structured_output": ANSWER, "total_cost_usd": 0.0125})
+
+    assert command(tmp_path, body).answer("text") == Reply(ANSWER, cost=0.0125)
 
 
 def test_command_gets_the_text_and_nothing_else_of_the_user(
@@ -37,7 +43,7 @@ def test_command_gets_the_text_and_nothing_else_of_the_user(
         '"input": sys.stdin.read(), "folder": os.listdir("."), "names": list(os.environ)}}))'
     )
 
-    seen = command(tmp_path, body).answer("Però: 2 kg")
+    seen = command(tmp_path, body).answer("Però: 2 kg").content
 
     arguments = seen["arguments"]
     assert seen["input"] == "Però: 2 kg"

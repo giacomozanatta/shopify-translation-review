@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import sys
 import time
@@ -11,10 +12,19 @@ import uvicorn
 from fastapi import FastAPI
 
 from translation_review.ai.check import AiResult, TextPair, check_many
+from translation_review.ai.corrections import correct_samples, correction_report
+from translation_review.ai.drafts import Drafter, Drafts
 from translation_review.ai.findings import findings
-from translation_review.ai.instructions import ANSWER_FORMAT, INSTRUCTIONS, MODEL, VERSION
+from translation_review.ai.instructions import (
+    ANSWER_FORMAT,
+    DRAFT_FORMAT,
+    FIX_INSTRUCTIONS,
+    INSTRUCTIONS,
+    MODEL,
+    VERSION,
+)
 from translation_review.ai.model import ClaudeCommand, LanguageModel
-from translation_review.ai.results import Results, recorded
+from translation_review.ai.results import Results
 from translation_review.ai.run import Checker
 from translation_review.ai.scoring import details, load_cases, sample_cases, score, table
 from translation_review.config import (
@@ -28,7 +38,7 @@ from translation_review.decisions import Decisions, StoreDecisions
 from translation_review.evaluation import BaselineError, evaluate, read_baseline, report
 from translation_review.log import Log
 from translation_review.review import queue, texts_of
-from translation_review.sample_data import load_ai_results, load_catalogue
+from translation_review.sample_data import as_record, load_ai_results, load_catalogue, load_drafts
 from translation_review.shopify.client import ShopifyClient, UnapprovedScopes
 from translation_review.shopify.languages import LanguageProblem, require_languages
 from translation_review.shopify.sample_loader import load_sample, reset_sample
@@ -52,6 +62,7 @@ def main(
     run_server: ServerRunner = uvicorn.run,
     transport: httpx.BaseTransport | None = None,
     model: LanguageModel | None = None,
+    writer: LanguageModel | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(
         prog="translation-review",
@@ -99,7 +110,13 @@ def main(
         "--record",
         type=Path,
         metavar="PATH",
-        help="with --ai, save the results on the sample data for the demo",
+        help="with --ai or --fix, save the results on the sample data for the demo",
+    )
+    evaluate_parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="only measure the corrections that Claude drafts for the planted errors; "
+        "sends the invented texts to Anthropic",
     )
     verify_parser = commands.add_parser(
         "verify-store", help="check on a temporary product that the store works as expected"
@@ -117,16 +134,19 @@ def main(
         help="change the store; without it, only show what would change",
     )
     arguments = parser.parse_args(argv)
-    if arguments.command == "evaluate" and arguments.record and not arguments.ai:
-        parser.error("--record needs --ai")
+    if arguments.command == "evaluate" and arguments.record and arguments.ai == arguments.fix:
+        parser.error("--record needs either --ai or --fix")
     model = model or ClaudeCommand(MODEL, INSTRUCTIONS, ANSWER_FORMAT)
+    writer = writer or ClaudeCommand(MODEL, FIX_INSTRUCTIONS, DRAFT_FORMAT)
     if arguments.command == "demo":
         return _demo(arguments.port, run_server)
+    if arguments.command == "evaluate" and arguments.fix:
+        return _evaluate_corrections(writer, model, arguments.record)
     if arguments.command == "evaluate":
         return _evaluate(arguments.baseline, model if arguments.ai else None, arguments.record)
     if arguments.command in ("serve", "ai-check", "sample", "verify-store"):
         try:
-            return _run_store_command(arguments, run_server, transport, model)
+            return _run_store_command(arguments, run_server, transport, model, writer)
         except (InvalidSettings, WriteRefused, StoreError) as error:
             print(error, file=sys.stderr)
             return _exit_code(error)
@@ -144,7 +164,11 @@ def _port(text: str) -> int:
 def _demo(port: int, run_server: ServerRunner) -> int:
     decisions = Decisions(SampleStore(load_catalogue()), Log(_DEMO_LOG))
     print(f"Open http://{_HOST}:{port} in a browser. Press Ctrl+C to stop.")
-    app = create_app(decisions, Mode.DEMO, "Sample store", ai_results=load_ai_results())
+    drafts = Drafts(_DEMO_LOG)
+    drafts.add_new(load_drafts())
+    app = create_app(
+        decisions, Mode.DEMO, "Sample store", ai_results=load_ai_results(), drafts=drafts
+    )
     run_server(app, host=_HOST, port=port)
     return 0
 
@@ -189,8 +213,7 @@ def _evaluate_model(model: LanguageModel, record_path: Path | None) -> None:
         "Kept apart": [pair for pair in checked if pair[0].kept_apart],
     }
     if record_path is not None:
-        results_to_keep = recorded(result for _, result in groups["Sample data"])
-        record_path.write_text(results_to_keep, encoding="utf-8")
+        _record(record_path, [as_record(result) for _, result in groups["Sample data"]])
     for title, group in groups.items():
         print(f"\n{title} ({len(group)} translations)\n{table(score(group))}")
         for line in details(group):
@@ -201,11 +224,30 @@ def _evaluate_model(model: LanguageModel, record_path: Path | None) -> None:
     )
 
 
+def _evaluate_corrections(
+    writer: LanguageModel, reader: LanguageModel, record_path: Path | None
+) -> int:
+    corrections = correct_samples(load_catalogue(), load_ai_results().latest(), writer, reader)
+    print(correction_report(corrections))
+    if record_path is not None:
+        content = {
+            "drafts": [as_record(correction.draft) for correction in corrections],
+            "results": [as_record(c.result) for c in corrections if c.result is not None],
+        }
+        _record(record_path, content)
+    return 0
+
+
+def _record(path: Path, content: object) -> None:
+    path.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 def _run_store_command(
     arguments: argparse.Namespace,
     run_server: ServerRunner,
     transport: httpx.BaseTransport | None,
     model: LanguageModel,
+    writer: LanguageModel,
 ) -> int:
     settings = read_store_settings(os.environ)
     if arguments.command == "ai-check":
@@ -215,7 +257,7 @@ def _run_store_command(
         require_write_access(arguments.write, os.environ)
     client = ShopifyClient(settings, allow_writes=arguments.write, transport=transport)
     if arguments.command == "serve":
-        return _serve(client, settings.store, arguments, run_server, model)
+        return _serve(client, settings.store, arguments, run_server, model, writer)
     if arguments.command == "verify-store":
         return 0 if verify_store(client, print) else 1
     act = load_sample if arguments.action == "load" else reset_sample
@@ -277,6 +319,7 @@ def _serve(
     arguments: argparse.Namespace,
     run_server: ServerRunner,
     model: LanguageModel,
+    writer: LanguageModel,
 ) -> int:
     protected_names = _protected_names()
     require_languages(client, every=False)
@@ -296,9 +339,21 @@ def _serve(
             "written to the store."
         )
     print(f"Open http://{_HOST}:{arguments.port} in a browser. Press Ctrl+C to stop.")
-    results = Results(_store_file(address)) if arguments.ai else None
-    checker = None if results is None else Checker(model, results)
-    app = create_app(decisions, mode, address, sync=store.sync, ai_results=results, checker=checker)
+    if arguments.ai:
+        results, drafts = Results(_store_file(address)), Drafts(_store_file(address))
+        checker = Checker(model, results)
+        app = create_app(
+            decisions,
+            mode,
+            address,
+            store.sync,
+            ai_results=results,
+            checker=checker,
+            drafts=drafts,
+            drafter=Drafter(writer, drafts, checker),
+        )
+    else:
+        app = create_app(decisions, mode, address, store.sync)
     run_server(app, host=_HOST, port=arguments.port)
     return 0
 
