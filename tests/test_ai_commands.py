@@ -8,7 +8,10 @@ from fake_store import SECRET, STORE, FakeStore
 from fakes import FakeModel, answer, fact, failing
 from fastapi.testclient import TestClient
 
+from translation_review.ai.results import RecordedResults
+from translation_review.ai.scoring import sample_cases
 from translation_review.cli import main
+from translation_review.sample_data import load_catalogue
 
 
 class Server:
@@ -99,6 +102,40 @@ def test_evaluation_with_the_model_reports_both_groups(
     assert printed.count("Rules and AI check") == 3
     assert "Kept apart" in printed
     assert "fake-model" in printed
+
+
+def test_recorded_results_of_the_sample_data_can_be_read_back(tmp_path: Path) -> None:
+    path = tmp_path / "recorded.json"
+
+    assert main(["evaluate", "--ai", "--record", str(path)], model=FakeModel(swapped)) == 0
+
+    recorded = RecordedResults(path.read_text(encoding="utf-8")).latest()
+    samples = sample_cases(load_catalogue())
+    assert {case.texts.digest for case in samples} == set(recorded)
+
+
+def test_recording_needs_the_model() -> None:
+    with pytest.raises(SystemExit):
+        main(["evaluate", "--record", "recorded.json"])
+
+
+def test_demo_shows_a_recorded_result_for_every_sample_translation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    server, model = Server(), FakeModel()
+
+    main(["demo"], run_server=server, model=model)
+    page = server.page.get("/").text
+
+    assert "AI check: shell, material" in page
+    assert "AI check not run" not in page
+    assert model.asked == []
+
+
+def test_live_page_offers_the_check_only_when_started_with_it(store: FakeStore) -> None:
+    assert "Check with Claude" in page_of(store, "--ai")
+    assert "Check with Claude" not in page_of(store)
 
 
 def test_evaluation_without_the_option_calls_no_model(

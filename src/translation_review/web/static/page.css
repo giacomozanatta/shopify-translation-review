@@ -521,6 +521,7 @@ textarea {
 }
 
 button,
+.toolbar .button,
 .edit > summary {
   display: inline-block;
   padding: 0.25rem 0.875rem;
@@ -536,6 +537,7 @@ button,
 }
 
 button:hover,
+.toolbar .button:hover,
 .edit > summary:hover {
   background: var(--hover);
 }
@@ -574,6 +576,53 @@ button.danger {
 
 .message.problem + .item {
   margin-bottom: 1.5rem;
+}
+
+.running {
+  border-color: #b8d0ea;
+  background: var(--link-soft);
+}
+
+.running a {
+  margin-left: 0.5rem;
+}
+
+/* At the other end of the row, because it decides nothing. */
+.ask {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Checking all */
+
+.panel {
+  max-width: 44rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.panel p + p {
+  margin-top: 0.5rem;
+}
+
+.panel progress {
+  width: 100%;
+  margin-top: 0.75rem;
+  accent-color: var(--link);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+  margin-top: 1rem;
 }
 
 /* History */

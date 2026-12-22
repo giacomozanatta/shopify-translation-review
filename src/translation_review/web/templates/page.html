@@ -42,6 +42,17 @@
 <input type="hidden" name="fingerprint" value="{{ item.fingerprint }}">
 {% endmacro %}
 
+{% macro stop_form() %}
+{% if run.state.name == "STOPPING" %}
+<span>Stopping</span>
+{% else %}
+<form method="post" action="/ai/stop" autocomplete="off">
+{{ page_fields() }}
+<button>Stop</button>
+</form>
+{% endif %}
+{% endmacro %}
+
 {% macro undo_form(line) %}
 <form method="post" action="/undo" autocomplete="off">
 {{ page_fields() }}
@@ -144,6 +155,13 @@ AI check not run: {{ result.error }}
 {{ form_fields(item) }}
 <button name="action" value="reject" class="danger" aria-label="Reject {{ name }}">Reject</button>
 </form>
+{% if checker and not checker.is_current(item.ai_result) %}
+<form method="post" action="/ai/check" autocomplete="off" class="ask">
+{{ form_fields(item) }}
+<span>Sends the text to Anthropic</span>
+<button aria-label="Check {{ name }} with Claude">Check with Claude</button>
+</form>
+{% endif %}
 {% endif %}
 </div>
 </details>
@@ -209,7 +227,10 @@ AI check not run: {{ result.error }}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ titles[view] }} · Translation Review</title>
+{% if view == "check" and run and run.is_active %}
+<meta http-equiv="refresh" content="3">
+{% endif %}
+<title>{{ titles.get(view, check_title) }} · Translation Review</title>
 <link rel="stylesheet" href="/page.css?v={{ stylesheet_version }}">
 </head>
 <body>
@@ -232,6 +253,12 @@ AI check not run: {{ result.error }}
 </div>
 </header>
 <main>
+{% if run and run.is_active and view != "check" %}
+<div class="message running" role="status">
+<p><strong>Checking with Claude:</strong> {{ run.done }} of {{ run.total }} <a href="{{ filters.url(view="check") }}">Progress</a></p>
+{{ stop_form() }}
+</div>
+{% endif %}
 {% if synced %}
 <div class="message" role="status"><p>Synced with the store</p></div>
 {% endif %}
@@ -262,6 +289,14 @@ Only decisions saved locally can be undone.
 {% elif changed %}
 <div class="message problem" role="status"><p><strong>Not saved:</strong> the text changed in the meantime.</p></div>
 {{ item_panel(focused, focused=true) }}
+{% elif checked %}
+{% set about = focused.translation %}
+{% if focused.ai_result and focused.ai_result.answer %}
+<div class="message" role="status"><p><strong>Checked with Claude:</strong> {{ about.text.product_title }}, {{ languages[about.locale] }} {{ fields[about.text.field] | lower }}</p></div>
+{% else %}
+<div class="message problem" role="status"><p><strong>Not checked:</strong> {{ about.text.product_title }}, {{ languages[about.locale] }} {{ fields[about.text.field] | lower }}</p></div>
+{% endif %}
+{{ item_panel(focused, focused=true) }}
 {% elif confirming %}
 <div class="message problem" role="status"><p><strong>Reject this translation?</strong>
 {% if mode == "Live" %}
@@ -271,7 +306,7 @@ Automatic translation may add it again. To prevent that, edit it instead.</p></d
 {{ item_panel(focused, focused=true, confirming=true) }}
 {% endif %}
 
-<h2>{{ titles[view] }}</h2>
+<h2>{{ titles.get(view, check_title) }}</h2>
 {% if view == "queue" %}
 <p class="notice">Automatic checks can miss errors. Read before approving.</p>
 <div class="toolbar">
@@ -281,6 +316,9 @@ Automatic translation may add it again. To prevent that, edit it instead.</p></d
 <a href="{{ filters.toggled(risk).url() }}"{% if filters.shows_risk(risk) %} aria-current="true"{% endif %}>{{ risk | capitalize }} <span class="count">{{ risks[risk] }}</span></a>
 {% endfor %}
 </nav>
+{% if checker %}
+<a class="button" href="{{ filters.url(view="check") }}">Check all</a>
+{% endif %}
 </div>
 {% for item in items %}
 {{ item_panel(item) }}
@@ -291,6 +329,43 @@ Automatic translation may add it again. To prevent that, edit it instead.</p></d
 <p class="empty">Nothing to review</p>
 {% endif %}
 {% endfor %}
+{% elif view == "check" %}
+<div class="panel">
+{% if run %}
+<p>
+{% if run.is_active %}
+<strong>{{ run.done }} of {{ run.total }}</strong> done{% if run.failed %}, {{ run.failed }} failed{% endif %}
+
+{% else %}
+<strong>{{ run.state.name | capitalize }}:</strong> {{ run.done - run.failed }} checked, {{ run.failed }} failed, {{ run.left }} left
+{% endif %}
+</p>
+{% if run.error %}
+<p class="failed">Last failure: {{ run.error }}</p>
+{% endif %}
+{% endif %}
+{% if run and run.is_active %}
+<progress max="{{ run.total }}" value="{{ run.done }}" aria-label="Checked translations"></progress>
+<div class="buttons">
+{{ stop_form() }}
+<a href="{{ filters.url() }}">Back to the list</a>
+</div>
+{% elif calls %}
+<p>This makes {{ calls }} call{% if calls > 1 %}s{% endif %} to Claude, one for each translation in the filtered list that has no current result.
+The texts are sent to Anthropic. You can go on reviewing in the meantime.</p>
+<div class="buttons">
+<form method="post" action="/ai/run" autocomplete="off">
+{{ page_fields() }}
+<input type="hidden" name="calls" value="{{ calls }}">
+<button class="main">Start</button>
+</form>
+<a href="{{ filters.url() }}">Back to the list</a>
+</div>
+{% else %}
+<p>Everything shown has a result.</p>
+<div class="buttons"><a href="{{ filters.url() }}">Back to the list</a></div>
+{% endif %}
+</div>
 {% elif view == "missing" %}
 <div class="toolbar">
 {{ language_tabs() }}

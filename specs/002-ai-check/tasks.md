@@ -14,11 +14,11 @@ Tests come first in each part and are seen failing. No test calls a model.
 - [x] T008 `cli.py`, `web/app.py` and `templates/page.html`: saved results on the page
 - [x] T009 [US2] `sample_data/ai_cases.json`: wrong words of the sample errors, invented cases, some kept apart
 - [x] T010 [US2] Try the instructions on the cases that are not kept apart (no change was needed), then run `evaluate --ai` once and put the numbers in the README
-- [ ] T011 Stop: the project owner reads the numbers and decides on part 2
+- [x] T011 Stop: the project owner reads the numbers and decides on part 2
 
 ## Part 2: Page (second pull request)
 
-- [ ] T012 [US1] "Check with Claude" on each item
-- [ ] T013 [US3] "Check all": confirmation, progress, stop
-- [ ] T014 [US1] Recorded results in the demo
+- [x] T012 [US1] "Check with Claude" on each item
+- [x] T013 [US3] "Check all": confirmation, progress, stop
+- [x] T014 [US1] Recorded results in the demo
 - [ ] T015 README, `quickstart.md` walked through, screenshots for the project owner
