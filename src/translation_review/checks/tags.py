@@ -75,6 +75,11 @@ class VisibleText:
         return Span(self.offsets[start][0], self.offsets[end - 1][1], self.text[start:end])
 
 
+def is_inline(name: str) -> bool:
+    """Whether a tag stands within a line of text, instead of separating blocks of text."""
+    return name in _INLINE_TAGS
+
+
 def tokenize(raw: str) -> list[Token]:
     """Split markup into tokens that cover all of it, reporting broken tags as they are."""
     tokens: list[Token] = []
@@ -138,5 +143,5 @@ def _visible_pieces(raw: str) -> Iterator[tuple[str, tuple[int, int]]]:
                 for character in unescape(piece[0]):
                     # A line break in the source is only a space to the reader.
                     yield " " if character == "\n" else character, piece.span()
-        elif isinstance(token, StartTag | EndTag) and token.name not in _INLINE_TAGS:
+        elif isinstance(token, StartTag | EndTag) and not is_inline(token.name):
             yield "\n", (token.start, token.end)

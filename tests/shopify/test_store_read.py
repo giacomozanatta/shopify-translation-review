@@ -68,6 +68,11 @@ def with_products(*titles: str) -> FakeStore:
     return fake
 
 
+def reads(fake: FakeStore) -> int:
+    """How many times product texts were read."""
+    return sum("translatableResource" in document for document in fake.documents)
+
+
 def titles(store: ShopifyStore) -> list[str]:
     return [text.value for text in store.catalogue().texts]
 
@@ -81,7 +86,7 @@ def test_store_is_read_once_and_again_after_five_minutes() -> None:
 
     clock[0] = 299
     assert titles(store) == ["Coat"]
-    assert len(fake.requests) == 1
+    assert reads(fake) == 1
 
     clock[0] = 300
     assert titles(store) == ["New coat"]
@@ -97,7 +102,7 @@ def test_refresh_reads_only_that_product_and_keeps_the_order() -> None:
     store.refresh("gid://shopify/Product/2")
 
     assert titles(store) == ["Coat", "Boots 2", "Scarf"]
-    assert len(fake.requests) == 2
+    assert reads(fake) == 2
 
 
 def test_refresh_drops_a_product_deleted_from_the_store() -> None:
@@ -125,7 +130,7 @@ def test_sync_reads_the_whole_store_at_once_and_restarts_the_five_minutes() -> N
     assert titles(store) == ["New coat", "Boots"]
     clock[0] = 499
     store.catalogue()
-    assert len(fake.requests) == 2
+    assert reads(fake) == 2
     assert fake.mutations == []
 
 
@@ -139,3 +144,62 @@ def test_failed_sync_keeps_what_was_read_before() -> None:
         store.sync()
 
     assert titles(store) == ["Coat"]
+
+
+def published(fake: FakeStore, url: str | None) -> dict[tuple[str, Locale], str]:
+    fake.products["gid://shopify/Product/1"]["onlineStoreUrl"] = url
+    return dict(ShopifyStore(fake.client(), ()).catalogue().product_pages)
+
+
+def test_published_product_has_a_page_in_each_published_language() -> None:
+    fake = with_products("Coat", "Boots")
+
+    assert published(fake, "https://example.com/products/coat") == {
+        ("gid://shopify/Product/1", Locale.IT): "https://example.com/it/products/coat",
+        ("gid://shopify/Product/1", Locale.NL): "https://example.com/nl/products/coat",
+    }
+
+
+PREVIEW = "https://example.com/products/coat?key=1"
+
+
+@pytest.mark.parametrize(
+    ("status", "published_at", "is_shown"),
+    [
+        ("ACTIVE", "2026-01-01T00:00:00Z", True),
+        ("ACTIVE", "2999-01-01T00:00:00Z", False),
+        ("ACTIVE", None, False),
+        ("DRAFT", "2026-01-01T00:00:00Z", False),
+    ],
+)
+def test_store_behind_a_password_gives_the_page_of_published_products_as_a_preview(
+    status: str, published_at: str | None, is_shown: bool
+) -> None:
+    fake = with_products("Coat")
+    fake.products["gid://shopify/Product/1"] |= {
+        "status": status,
+        "publishedAt": published_at,
+        "onlineStorePreviewUrl": PREVIEW,
+    }
+
+    pages = published(fake, None)
+
+    assert pages.get(("gid://shopify/Product/1", Locale.IT)) == (
+        "https://example.com/it/products/coat" if is_shown else None
+    )
+
+
+def test_language_that_customers_cannot_see_has_no_pages() -> None:
+    fake = with_products("Coat")
+    fake.unpublished = {"nl"}
+
+    assert published(fake, "https://example.com/products/coat") == {
+        ("gid://shopify/Product/1", Locale.IT): "https://example.com/it/products/coat"
+    }
+
+
+@pytest.mark.parametrize(
+    "url", [None, "javascript:alert(1)", "http://example.com/products/coat", "https://example.com/"]
+)
+def test_unpublished_product_or_unexpected_address_has_no_page(url: str | None) -> None:
+    assert published(with_products("Coat"), url) == {}

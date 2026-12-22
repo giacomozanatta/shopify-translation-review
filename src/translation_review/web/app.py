@@ -2,7 +2,9 @@ import hmac
 import secrets
 from collections import Counter
 from collections.abc import Awaitable, Callable
-from enum import StrEnum
+from datetime import datetime
+from enum import Enum, StrEnum
+from hashlib import sha256
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -13,10 +15,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from translation_review.catalogue import Field, Locale, Source, TranslationKey
+from translation_review.checks.warnings import WarningKind
 from translation_review.decisions import Decisions, TextChanged, UndoRefused
-from translation_review.log import Status
+from translation_review.log import Action, Status
 from translation_review.review import LogLine, ReviewItem, log_lines, queue, review
 from translation_review.stores import StoreError
+from translation_review.web.changes import changes
 from translation_review.web.filters import (
     Filters,
     Risk,
@@ -25,8 +29,10 @@ from translation_review.web.filters import (
     risks_of,
 )
 from translation_review.web.highlights import segments
+from translation_review.web.preview import points_inside_tags, preview
 
 _HERE = Path(__file__).parent
+_STYLESHEET = _HERE / "static" / "page.css"
 _SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; style-src 'self'; form-action 'self'; "
@@ -39,24 +45,48 @@ _FIELDS = {Field.TITLE: "Title", Field.DESCRIPTION: "Description"}
 _LANGUAGES = {Locale.EN: "English", Locale.IT: "Italian", Locale.NL: "Dutch"}
 _ORIGINS = {
     Source.AUTO_TRANSLATED: "AI-made",
-    Source.MANUAL: "human-reviewed",
-    Source.UNKNOWN: "unknown",
+    Source.MANUAL: "Human-reviewed",
+    Source.UNKNOWN: "Unknown origin",
 }
 _STATUSES = {
-    Status.LOCAL: "Saved on this computer",
-    Status.STARTED: "Write started",
+    Status.LOCAL: "Saved locally",
+    Status.STARTED: "Unconfirmed",
     Status.WRITTEN: "Written to the store",
-    Status.FAILED: "Write failed",
+    Status.FAILED: "Failed",
 }
+_DONE = {
+    Action.APPROVE: "Approved",
+    Action.EDIT: "Edited",
+    Action.REJECT: "Rejected",
+    Action.UNDO: "Undone",
+}
+_ABOUT_HTML = frozenset(
+    {
+        WarningKind.UNSAFE_MARKUP,
+        WarningKind.MALFORMED_MARKUP,
+        WarningKind.BLOCK_STRUCTURE,
+        WarningKind.INLINE_STRUCTURE,
+    }
+)
 
 
 class View(StrEnum):
     QUEUE = "queue"
-    LOG = "log"
+    HISTORY = "history"
 
 
-def create_app(decisions: Decisions, mode: str, sync: Callable[[], None] | None = None) -> FastAPI:
-    """The review page. The mode tells the reviewer what happens to their decisions.
+class Mode(Enum):
+    """What happens to the reviewer's decisions, as the page names it."""
+
+    DEMO = "Demo"
+    TEST = "Test mode"
+    LIVE = "Live"
+
+
+def create_app(
+    decisions: Decisions, mode: Mode, store_name: str, sync: Callable[[], None] | None = None
+) -> FastAPI:
+    """The review page.
 
     With a sync function, which reads the store again, the page has a button for it.
     """
@@ -115,7 +145,9 @@ def create_app(decisions: Decisions, mode: str, sync: Callable[[], None] | None 
         unconfirmed = decisions.log.unconfirmed()
         context = {
             "csrf_token": csrf_token,
-            "mode": mode,
+            "mode": mode.value,
+            "store_name": store_name,
+            "product_pages": local.catalogue.product_pages,
             "can_sync": sync is not None,
             "synced": synced,
             "view": view,
@@ -174,7 +206,7 @@ def create_app(decisions: Decisions, mode: str, sync: Callable[[], None] | None 
     ) -> RedirectResponse:
         entry = decisions.log.entry(entry_id)
         if entry is None:
-            raise HTTPException(404, "There is no such decision in the log.")
+            raise HTTPException(404, "There is no such decision.")
         try:
             return _redirect(filters, notice=decisions.undo(entry).id)
         except UndoRefused:
@@ -192,7 +224,7 @@ def create_app(decisions: Decisions, mode: str, sync: Callable[[], None] | None 
 
     @app.get("/page.css")
     async def stylesheet() -> FileResponse:
-        return FileResponse(_HERE / "static" / "page.css", media_type="text/css")
+        return FileResponse(_STYLESHEET, media_type="text/css")
 
     return app
 
@@ -200,15 +232,37 @@ def create_app(decisions: Decisions, mode: str, sync: Callable[[], None] | None 
 def _templates() -> Jinja2Templates:
     templates = Jinja2Templates(directory=_HERE / "templates")
     templates.env.trim_blocks = templates.env.lstrip_blocks = True
-    templates.env.filters["segments"] = segments
+    templates.env.filters.update(
+        segments=segments, preview=preview, changes=changes, local_time=_local_time
+    )
+    templates.env.tests["html_first"] = _is_html_first
     templates.env.globals.update(
         fields=_FIELDS,
         languages=_LANGUAGES,
         origins=_ORIGINS,
         statuses=_STATUSES,
+        stylesheet_version=sha256(_STYLESHEET.read_bytes()).hexdigest()[:12],
+        done=_DONE,
+        description=Field.DESCRIPTION,
         all_risks=list(Risk),
     )
     return templates
+
+
+def _is_html_first(item: ReviewItem) -> bool:
+    """Whether a warning is about something that only the HTML shows."""
+    return any(
+        warning.kind in _ABOUT_HTML
+        or points_inside_tags(item.translation.text.value, warning.original_spans)
+        or points_inside_tags(item.translation.value, warning.translation_spans)
+        for warning in item.warnings
+    )
+
+
+def _local_time(moment: datetime) -> str:
+    """The time on this computer, which is also the reviewer's."""
+    local = moment.astimezone()
+    return f"{local.day} {local:%b %Y, %H:%M}"
 
 
 def _item(decisions: Decisions, key: TranslationKey) -> ReviewItem | None:
@@ -224,7 +278,7 @@ def _line(lines: list[LogLine], entry_id: int | None) -> LogLine | None:
     for line in lines:
         if line.entry.id == entry_id:
             return line
-    raise HTTPException(404, "There is no such decision in the log.")
+    raise HTTPException(404, "There is no such decision.")
 
 
 def _edited_text(value: str) -> str:

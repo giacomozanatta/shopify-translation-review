@@ -44,7 +44,7 @@ loopback only; Admin API 2027-01 is a release candidate
 | Principle | How the plan complies |
 |-----------|----------------------|
 | I. Publishing safety | `.gitignore` already committed; `.env.example` with fake values only; `example-store.myshopify.com` everywhere; fictional sample brands; the same pinned gitleaks on full history in CI and in `scripts/check.sh` |
-| II. Store safety | Dry run default; `--write` plus `SHOPIFY_STORE == TRANSLATION_REVIEW_ALLOWED_STORE` checked in one guard used by every write path; store HTML shown only as escaped text; strict CSP; decisions only from a POST with CSRF token; bind 127.0.0.1 plus Host check; only three scopes, checked at runtime; no secrets in errors or logs |
+| II. Store safety | Dry run default; `--write` plus `SHOPIFY_STORE == TRANSLATION_REVIEW_ALLOWED_STORE` checked in one guard used by every write path; store HTML never sent as markup, and formatted only with elements the app creates; strict CSP; decisions only from a POST with CSRF token; bind 127.0.0.1 plus Host check; only three scopes, checked at runtime; no secrets in errors or logs |
 | III. Reviewable code | Small modules per check (structure below); no spec or task references in code; errors raised as `StoreError`/`SampleDataError` and shown, never swallowed |
 | IV. Test-first | Each pull request starts with failing tests written from its acceptance scenarios; store tests use recorded responses; the evaluation guards against tests that pass with broken checks |
 | V. Simplicity | Five runtime dependencies, each justified; one store interface only because two implementations exist (sample, Shopify); no plugin system for extractors, just a shared `Quantity` type |
@@ -243,6 +243,16 @@ lines below only name the sections a pull request adds or changes.
 - Done when: on the development store, each action and its undo is visible in the Shopify admin,
   a change made in the admin while the page is open blocks the decision, and a write interrupted
   after the store call (simulated in tests) shows as unconfirmed on the next start.
+
+### Clearer page
+
+- For content editors: formatted texts with the source on demand, closed lines for items without
+  warnings, one-line messages, a history with one line per decision, a mode badge and "View in store".
+  `web/preview.py` (tree from the tokenizer), `web/changes.py` (what an edit changed), template and
+  stylesheet. No new dependency: the tokenizer already splits markup, and nothing from the store is
+  passed through, so no HTML sanitizer is needed.
+- Starts with the change to the constitution (1.1.0) and to FR-015, FR-016, FR-025 and FR-027.
+- The checks and the evaluation do not change.
 
 ### Language model check
 

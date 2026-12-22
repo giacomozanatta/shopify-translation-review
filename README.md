@@ -57,7 +57,8 @@ uv run translation-review demo
 ```
 
 The review page is then at <http://127.0.0.1:8000>, with the AI-made sample translations in order of
-risk. Each one can be approved, edited or rejected, and the log on the page can undo a decision.
+risk. Each one can be approved, edited or rejected, and the page "History" can undo a decision.
+Items without warnings are closed lines that open to their text.
 Decisions are kept in `var/demo.sqlite3` in the current folder. Deleting that file while the demo is
 stopped resets it.
 
@@ -92,12 +93,16 @@ uv run --env-file .env translation-review serve
 `verify-store` checks on a temporary product that the store keeps the source of a translation and
 marks it as outdated when the original changes. `sample load` creates the sample products as drafts,
 and `sample reset --write` deletes them. `serve` changes the store only with `--write`. When a page
-is loaded, it reads the store again if the last read is more than five minutes old. The button "Sync
-with the store" reads it at once. A product is also read again before each decision on it.
+is loaded, it reads the store again if the last read is more than five minutes old. The button "Sync"
+reads it at once. A product is also read again before each decision on it.
+
+The eye icon next to a product name opens its page in the store, in the language of the translation.
+It is there only for products and languages that are published. If the store is behind a password
+page, the browser asks for the password first.
 
 A decision counts only for the original and the translation it was made on. If either changes in the
-store, the translation returns to the queue with its current text and warnings, and the decision
-stays in the log. An outdated translation is always listed, whoever made it. One that the store marks
+store, the translation returns to the list with its current text and warnings, and the decision
+stays in the history. An outdated translation is always listed, whoever made it. One that the store marks
 as `MANUAL` and up to date is not, because a person has reviewed it.
 
 Writing decisions to the store takes one more option:
@@ -114,7 +119,7 @@ the store.
 
 Commands that change the store need `--write`, and `TRANSLATION_REVIEW_ALLOWED_STORE` must name the
 same store as `SHOPIFY_STORE`. Without `--write`, `sample load` and `sample reset` only show what
-they would do, and `serve` shows what each decision would write.
+they would do, and `serve` keeps each decision on this computer.
 
 ## Checks
 
@@ -144,10 +149,11 @@ and make decisions.
   any host name except 127.0.0.1 and localhost.
 - Other websites cannot make decisions through the browser: every form carries a token that changes
   each time the tool starts.
-- Product texts cannot run code: they are shown as plain text, with their tags visible, and the
+- Product texts cannot run code: their formatting is rebuilt from a fixed list of the page's own
+  elements, without links, images or attributes, and their HTML is shown only as plain text. The
   content security policy blocks all scripts and external resources.
-- Decisions are written to a store only with `serve --write`. Otherwise the page shows what would be
-  written. Every decision stays in a local log whose entries are never changed or deleted.
+- Decisions are written to a store only with `serve --write`. Otherwise they stay on this computer.
+  Every decision stays in a local log whose entries are never changed or deleted.
 - Only one store can be changed, by the commands that need `--write`. The access token is kept in
   memory, and neither it nor the client secret appears in errors or logs.
 
@@ -157,6 +163,8 @@ The checks compare values and markup and do not understand the text. A translati
 can still be wrong. The rules are frozen: new failures are added to the sample data instead of new
 special cases.
 
+- "View in store" expects each language under its own path, such as `/it/`. In a store that gives a
+  language its own domain, the link does not work.
 - Translations of unknown origin are read from a store but listed only when they are outdated.
 - Shopify marks every translation it receives as up to date. After an undo of a decision on an
   outdated translation, only this tool still shows it as outdated.

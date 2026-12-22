@@ -28,12 +28,16 @@ def throttled(available: float = 0) -> httpx.Response:
     return httpx.Response(200, json={"errors": [error], "extensions": cost(available)})
 
 
+_PUBLICATION = ("publishedAt", "onlineStoreUrl", "onlineStorePreviewUrl")
+
+
 class FakeStore(httpx.MockTransport):
     def __init__(self) -> None:
         super().__init__(self._answer)
         self.scopes = SCOPES
         self.source_values = ["AUTO_TRANSLATED", "MANUAL", "UNKNOWN"]
         self.locales = ["en", "it", "nl"]
+        self.unpublished: set[str] = set()
         self.stored_as: Callable[[str], str] = lambda description: description
         self.token_response: httpx.Response | None = None
         self.answers: list[httpx.Response | Exception] = []
@@ -83,7 +87,11 @@ class FakeStore(httpx.MockTransport):
         return {
             "__type": lambda _: {"enumValues": [{"name": name} for name in self.source_values]},
             "shopLocales": lambda _: [
-                {"locale": locale, "primary": number == 0}
+                {
+                    "locale": locale,
+                    "primary": number == 0,
+                    "published": locale not in self.unpublished,
+                }
                 for number, locale in enumerate(self.locales)
             ],
             "productCreate": self._create,
@@ -133,7 +141,10 @@ class FakeStore(httpx.MockTransport):
         return {"userErrors": []}
 
     def _find(self, variables: dict[str, Any]) -> dict[str, Any]:
-        found = [{key: p[key] for key in ("id", "handle", "tags")} for p in self.products.values()]
+        found = [
+            {key: product.get(key) for key in ("id", "handle", "tags", "status", *_PUBLICATION)}
+            for product in self.products.values()
+        ]
         return self._page(found, variables)
 
     def _read_all(self, variables: dict[str, Any]) -> dict[str, Any]:

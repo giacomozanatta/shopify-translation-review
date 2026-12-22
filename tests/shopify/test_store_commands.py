@@ -141,7 +141,7 @@ def test_serve_shows_the_store_and_never_changes_it(
 ) -> None:
     store, client = served
     page = client.get("/").text
-    assert "Dry run" in page
+    assert "Test mode" in page
     assert STORE in page
     assert "is missing or changed in the translation" in page
     before = page.count("<article")
@@ -254,7 +254,8 @@ def test_approved_translation_returns_when_its_original_changes_until_approved_a
 
     client = serve(store, "--write")
     page = client.get("/").text
-    assert f"Writing to {STORE}" in page
+    assert "Live" in page
+    assert STORE in page
     item = item_named(page, name)
     assert item is not None
     after = client.post("/decisions", data=hidden_fields(item) | {"action": "approve"})
@@ -266,7 +267,7 @@ def test_approved_translation_returns_when_its_original_changes_until_approved_a
     after = client.post("/sync", data=hidden_fields(page.partition('action="/sync"')[2]))
     item = item_named(after.text, f"{name} II")
     assert item is not None
-    assert "human-reviewed" in item
+    assert "Human-reviewed" in item
     assert "changed after" in item
 
     after = client.post("/decisions", data=hidden_fields(item) | {"action": "approve"})

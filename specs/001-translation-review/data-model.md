@@ -62,6 +62,7 @@ form. Compared on submit to detect a change since display (FR-024).
 Product texts, translations and the protected-name list, as read at one moment. Offline it comes
 from `sample_data/products.json`; online from the store, with the protected names from
 `protected-names.txt` (FR-010). An original that is empty in the store is left out.
+Online it also holds the address of each published product in each published language (FR-040).
 
 ## Checks
 

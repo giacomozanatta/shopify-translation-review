@@ -1,6 +1,7 @@
 """GraphQL documents, named after the operation they call."""
 
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from typing import Any
 
 from translation_review.shopify.client import ShopifyClient
@@ -12,6 +13,17 @@ query { __type(name: "TranslationSource") { enumValues { name } } }
 """
 _LOCALES = """
 query { shopLocales { locale primary } }
+"""
+_PUBLISHED_LOCALES = """
+query { shopLocales { locale published } }
+"""
+_ONLINE_PAGES = """
+query ($after: String) {
+  products(first: 250, after: $after) {
+    nodes { id status publishedAt onlineStoreUrl onlineStorePreviewUrl }
+    pageInfo { hasNextPage endCursor }
+  }
+}
 """
 _CREATE_PRODUCT = """
 mutation ($product: ProductCreateInput!) {
@@ -82,6 +94,34 @@ def shop_locales(client: ShopifyClient) -> dict[str, bool]:
     """The enabled locales, each with whether it is the store's main language."""
     locales = client.query("shopLocales", _LOCALES)["shopLocales"]
     return {locale["locale"]: locale["primary"] for locale in locales}
+
+
+def published_locales(client: ShopifyClient) -> set[str]:
+    """The locales that customers can see."""
+    locales = client.query("shopLocales", _PUBLISHED_LOCALES)["shopLocales"]
+    return {locale["locale"] for locale in locales if locale["published"]}
+
+
+def online_pages(client: ShopifyClient) -> dict[str, str]:
+    """The address of each product that is published in the online store, by product id."""
+    pages = {}
+    for product in client.pages("products", _ONLINE_PAGES):
+        address = product["onlineStoreUrl"]
+        # A store behind a password page gives only the preview address, even of published products.
+        if not address and _is_published(product):
+            address = product["onlineStorePreviewUrl"]
+        if address:
+            pages[product["id"]] = address
+    return pages
+
+
+def _is_published(product: dict[str, Any]) -> bool:
+    published_at = product["publishedAt"]
+    return (
+        product["status"] == "ACTIVE"
+        and published_at is not None
+        and datetime.fromisoformat(published_at) <= datetime.now(UTC)
+    )
 
 
 def create_product(client: ShopifyClient, product: dict[str, Any]) -> str:

@@ -25,9 +25,9 @@ Open `http://127.0.0.1:8000`. Expected:
   item is near the top with its reason highlighted.
 - The correct "2.2 lb" → "1 kg" and the reordered translation show "No warnings found".
 - The word "correct" appears nowhere; the limits statement is visible.
-- Approve, edit and reject (after the reject warning) each show what would be written; undo
+- Approve, edit and reject (after the reject warning) are each named in one line with an undo; undo
   restores the previous text and source; stopping and restarting keeps all of it.
-- The unknown, missing, outdated and log views list the sample entries described in
+- The unknown, missing, outdated and history views list the sample entries described in
   [contracts/sample-data.md](contracts/sample-data.md).
 
 ## 2. Local security
@@ -43,8 +43,8 @@ curl -sI http://127.0.0.1:8000/ | grep -i content-security-policy
 # content-security-policy: default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-The sample translations with an added link and an added `<script>` appear as escaped source text
-with a high-severity markup warning; nothing is rendered.
+The sample translations with an added link and an added `<script>` open as escaped source text with
+a high-severity markup warning. With "Show HTML" off, the link is plain text and the script is absent.
 
 The server is not reachable from another machine on the network.
 

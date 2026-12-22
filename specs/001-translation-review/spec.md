@@ -41,14 +41,25 @@ detect appears above every item with no warnings, each with its reason.
 4. **Given** a translation with no warnings, **When** it is displayed, **Then** it reads
    "No warnings found" and the word "correct" appears nowhere on the page.
 5. **Given** store text that contains HTML or script markup, **When** it is displayed,
-   **Then** it is shown as escaped literal text, never rendered as a preview and never
-   interpreted by the page.
+   **Then** its formatting is shown only with the page's own elements, its source is shown as
+   escaped literal text, and neither is interpreted by the page.
 6. **Given** a translation that adds a `<script>` tag or a link the original does not have,
    **When** the reviewer opens the queue, **Then** the item shows a high-severity markup warning
    saying what was added and where.
 7. **Given** a translation where a `<b>` element moved within the sentence but is still there,
    and `</p>` end tags are left out, **When** the reviewer opens the queue, **Then** no markup
    warning is shown for it.
+8. **Given** a description with headings, lists and bold text, **When** the reviewer opens the
+   queue, **Then** it is shown formatted, without tags, with the highlights of its warnings; "Show
+   HTML" shows its source instead.
+9. **Given** a translation with a warning about its HTML, **When** the reviewer opens the queue,
+   **Then** that item shows its source from the start.
+10. **Given** items with and without warnings, **When** the reviewer opens the queue, **Then** those
+    with warnings are open, and each of the others is one closed line that opens to its text and
+    buttons.
+11. **Given** a store product that is published, **When** the reviewer uses "View in store", **Then**
+    the product page opens in the item's language in a new tab. The link is absent for a product
+    or language that is not published, and in the offline demo.
 
 ---
 
@@ -56,8 +67,8 @@ detect appears above every item with no warnings, each with its reason.
 
 For each item the reviewer chooses approve, edit (changing the text, then saving) or reject.
 Approved and edited translations are recorded as human-reviewed. Rejected translations are
-removed. By default nothing is written to the store: the decision is saved locally and the page
-shows exactly what would have been written. Every decision goes into a log that is never edited,
+removed. By default nothing is written to the store: the decision is saved locally and the history
+shows what would have been written. Every decision goes into a log that is never edited,
 and any decision can be undone as long as nothing else has changed the text since.
 
 **Why this priority**: Finding the mistake is only useful if the reviewer can act on it in the
@@ -70,20 +81,20 @@ what would be written; then undo the edit and confirm the previous text and sour
 **Acceptance Scenarios**:
 
 1. **Given** the default mode, **When** the reviewer approves an item, **Then** the decision is
-   saved locally, the item is marked human-reviewed and leaves the queue, and the page shows the
-   change that would be written to the store.
+   saved locally, the item is marked human-reviewed and leaves the queue, and the page names the
+   decision in one line with an undo.
 2. **Given** the default mode, **When** the reviewer edits and saves an item, **Then** the edited
-   text is saved locally as human-reviewed and the page shows the text that would be written.
+   text is saved locally as human-reviewed and the history shows what changed.
 3. **Given** the reviewer chooses reject, **When** the page asks for confirmation, **Then** it
    warns that automatic translation may add the text again and suggests editing instead.
-4. **Given** the default mode, **When** the reviewer confirms a reject, **Then** the page shows
-   that the translation would be removed, and the text is then listed as missing a translation.
+4. **Given** the default mode, **When** the reviewer confirms a reject, **Then** the page names
+   the decision in one line with an undo, and the text is then listed as missing a translation.
 5. **Given** the original or the translation changed in the store after the item was displayed,
    **When** the reviewer submits a decision, **Then** nothing is written or recorded, the
    reviewer is told the text changed, and the new version is shown with fresh warnings.
 6. **Given** writing is enabled and the target is the allowed store, **When** the reviewer
-   approves, edits or rejects, **Then** the store is updated accordingly and the page confirms
-   what was written.
+   approves, edits or rejects, **Then** the store is updated accordingly and the page names
+   the decision in one line with an undo.
 7. **Given** an edit whose text and source have not changed since, **When** the reviewer undoes
    it, **Then** the previous text and its previous source are restored and the undo is added to
    the log as a new entry.
@@ -283,13 +294,14 @@ false alarms.
   last.
 - **FR-015**: Each item MUST show original, translation, language, field and every warning with
   its reason. Original and translation are shown side by side with the differences the warnings
-  point at highlighted; each risk level is shown in words as well as colour, never by colour
+  point at highlighted. Items with warnings are open; each item without warnings is one closed line.
+  Approve is the main button, followed by edit and reject. Each risk level is shown in words as well as colour, never by colour
   alone; keyboard focus is always visible. Each item names both languages ("English → Italian"), and
   the queue can be limited to one translation language and to chosen risk levels: an item
   is listed under the level of each of its warnings.
 - **FR-016**: The page MUST NEVER describe a translation as correct; an item without warnings
-  reads "No warnings found". The page MUST state that the checks compare quantities, not what
-  they refer to, and do not judge meaning.
+  reads "No warnings found". The list of items to review MUST carry one notice: "Automatic checks can
+  miss errors. Read before approving." What the checks cannot detect is explained in the README.
 - **FR-017**: The queue MUST show AI-made translations, and outdated translations of every origin
   with the outdated warning and their origin. It MUST offer an unknown-origin filter.
   Human-reviewed translations that are not outdated MUST NOT appear in the queue.
@@ -333,14 +345,26 @@ false alarms.
   then shows the same view and filters. It changes nothing in the store or the log. The offline demo
   has no such button.
 
+- **FR-039**: The history MUST list each decision on one line: action, product, language, field, local
+  time, status and, where possible, undo. Its details are shown on demand: only what changed for a
+  changed text, otherwise the text itself.
+- **FR-040**: For a product published in the store, each item MUST link to the product page in the
+  item's language, in a new tab. The link is left out when the product or the language is not
+  published, and in the offline demo.
+
 **Store safety**
 
-- **FR-025**: By default (dry run) the tool MUST NOT write to any store; after each decision it
-  MUST show what would have been written.
+- **FR-025**: By default (dry run) the tool MUST NOT write to any store. Every page MUST show, as a
+  badge next to the store's name, whether the tool runs as a demo, in test mode (dry run) or live. After each
+  decision the page names it in one line with its undo, without repeating the text; the history
+  shows the text that was, or would have been, written.
 - **FR-026**: Writing MUST require an explicit flag and MUST be refused unless the target store is
   the single allowed store in the configuration.
-- **FR-027**: All store content MUST be treated as untrusted and shown only as escaped text,
-  never as a rendered preview.
+- **FR-027**: All store content MUST be treated as untrusted and shown only as escaped text.
+  Descriptions are shown formatted with a fixed list of elements that the tool creates itself:
+  paragraphs, headings, lists, tables, line breaks, bold and italic. No attribute, script, style,
+  image or link from the store may reach them. The source of each description MUST be available as
+  escaped text, and is shown first when a warning is about the HTML.
 - **FR-028**: The review page MUST be reachable only from the computer running it.
 
 **Sample data and evaluation**

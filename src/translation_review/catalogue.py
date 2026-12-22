@@ -58,10 +58,12 @@ class Translation:
 class Catalogue:
     """Product texts and translations as read at one moment.
 
-    Labels are the errors known to be in a translation; only the sample data has them.
+    Labels are the errors known to be in a translation; only the sample data has them. Product pages
+    are the addresses that customers can open, by product and language.
     """
 
     texts: tuple[ProductText, ...]
     translations: tuple[Translation, ...]
     protected_names: tuple[str, ...]
     labels: Mapping[TranslationKey, tuple[str, ...]] = field(default_factory=dict)
+    product_pages: Mapping[tuple[str, Locale], str] = field(default_factory=dict)
