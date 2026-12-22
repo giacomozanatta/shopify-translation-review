@@ -10,6 +10,17 @@ them starts with the likely mistakes. It supports English to Italian and Dutch.
 This is a prototype. It runs locally, has no login, and has been tested only with sample data
 on a development store.
 
+## Demo
+
+The Dutch text of a jacket says that it can go in the dryer, and the original says the opposite. The
+AI check finds the error, Claude drafts a correction, and the store shows it once the draft is
+approved. The waits are shortened.
+
+![A wrong Dutch care instruction is found, corrected, approved and shown in the store](docs/demo-dutch.gif)
+
+The same demo is available as a video [in Dutch](docs/demo-dutch.mp4) and, with swapped materials
+in a translation, [in Italian](docs/demo-italian.mp4).
+
 ## Background
 
 Shopify translates product texts automatically. Some results are wrong, such as "2.2 lb" turned
