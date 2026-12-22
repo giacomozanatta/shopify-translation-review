@@ -1,6 +1,12 @@
 import pytest
 
-from translation_review.config import WriteRefused, require_write_access
+from translation_review.config import (
+    InvalidSettings,
+    StoreSettings,
+    WriteRefused,
+    read_store_settings,
+    require_write_access,
+)
 
 STORE = "example-store.myshopify.com"
 ALLOWED = {"SHOPIFY_STORE": STORE, "TRANSLATION_REVIEW_ALLOWED_STORE": STORE}
@@ -36,3 +42,42 @@ def test_writing_is_refused_for_any_other_store(store: str | None) -> None:
 
     with pytest.raises(WriteRefused, match="SHOPIFY_STORE"):
         require_write_access(True, environment)
+
+
+SETTINGS = {
+    "SHOPIFY_STORE": STORE,
+    "SHOPIFY_CLIENT_ID": "fake-client-id",
+    "SHOPIFY_CLIENT_SECRET": "fake-client-secret",
+}
+
+
+def test_store_settings_are_read_from_the_environment() -> None:
+    assert read_store_settings(SETTINGS) == StoreSettings(
+        STORE, "fake-client-id", "fake-client-secret"
+    )
+
+
+@pytest.mark.parametrize("name", list(SETTINGS))
+@pytest.mark.parametrize("value", [None, ""])
+def test_missing_setting_is_named(name: str, value: str | None) -> None:
+    environment = {key: setting for key, setting in SETTINGS.items() if key != name}
+    if value is not None:
+        environment[name] = value
+
+    with pytest.raises(InvalidSettings, match=name):
+        read_store_settings(environment)
+
+
+@pytest.mark.parametrize(
+    "store",
+    [
+        "https://example-store.myshopify.com",
+        "example.com",
+        "attacker.example/.myshopify.com",
+        "example-store.myshopify.com.attacker.example",
+        "example-store.myshopify.com\n",
+    ],
+)
+def test_credentials_are_only_for_a_shopify_store_address(store: str) -> None:
+    with pytest.raises(InvalidSettings, match="SHOPIFY_STORE"):
+        read_store_settings(SETTINGS | {"SHOPIFY_STORE": store})

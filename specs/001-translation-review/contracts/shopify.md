@@ -15,13 +15,14 @@ from those pages. Source enum literals come from `STORE_SOURCE_VALUES` (research
 | `products(query: "tag:\"translation-review-demo\"")` | Find demo products (exact tag re-checked) | `sample load`, `sample reset` | [query](https://shopify.dev/docs/api/admin-graphql/2027-01/queries/products) |
 | `productCreate`, `productUpdate`, `productDelete` | Create, update, delete demo products | `sample load`, `sample reset`, `verify-store` | [create](https://shopify.dev/docs/api/admin-graphql/2027-01/mutations/productCreate) · [update](https://shopify.dev/docs/api/admin-graphql/latest/mutations/productUpdate) · [delete](https://shopify.dev/docs/api/admin-graphql/latest/mutations/productDelete) |
 | `__type(name: "TranslationSource")` | Read the source enum values | `verify-store` | [introspection](https://shopify.dev/docs/api/admin-graphql) |
-| `currentAppInstallation { accessScopes { handle } }` | Check granted scopes (FR-035) | all store commands | [client credentials grant](https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens/client-credentials-grant) |
+| `scope` in the access token response | Check granted scopes (FR-035) | all store commands | [client credentials grant](https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens/client-credentials-grant) |
 
 ## Client behaviour
 
 - Pages of 50 via `first`/`after` until `pageInfo.hasNextPage` is false.
 - `THROTTLED`: wait as `throttleStatus` requires (at least 1 s), retry queries up to 5 times.
-- Mutations are never retried automatically.
+- Mutations are never retried automatically, and are refused unless the client was made for writing.
+- `SHOPIFY_STORE` must be a `myshopify.com` address, since the client secret is sent to it.
 - Any top-level `errors`, non-200 status or non-empty `userErrors` raises `StoreError` carrying
   the operation name and the code, field and message; the decision's `STARTED` entry gets a
   `FAILED` outcome.
