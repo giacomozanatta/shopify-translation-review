@@ -11,13 +11,12 @@ from fastapi import FastAPI
 
 from translation_review.config import (
     InvalidSettings,
-    StoreSettings,
     WriteRefused,
     read_protected_names,
     read_store_settings,
     require_write_access,
 )
-from translation_review.decisions import Decisions
+from translation_review.decisions import Decisions, StoreDecisions
 from translation_review.evaluation import BaselineError, evaluate, read_baseline, report
 from translation_review.log import Log
 from translation_review.sample_data import load_catalogue
@@ -57,8 +56,11 @@ def main(
     demo_parser.add_argument(
         "--port", type=_port, default=8000, help="port of the review page (default: 8000)"
     )
-    serve_parser = commands.add_parser(
-        "serve", help="review the translations of a store, without changing it"
+    serve_parser = commands.add_parser("serve", help="review the translations of a store")
+    serve_parser.add_argument(
+        "--write",
+        action="store_true",
+        help="write each decision to the store; without it, only show what would be written",
     )
     serve_parser.add_argument(
         "--port", type=_port, default=8000, help="port of the review page (default: 8000)"
@@ -140,11 +142,11 @@ def _run_store_command(
     arguments: argparse.Namespace, run_server: ServerRunner, transport: httpx.BaseTransport | None
 ) -> int:
     settings = read_store_settings(os.environ)
-    if arguments.command == "serve":
-        return _serve(settings, arguments.port, run_server, transport)
     if arguments.write or arguments.command == "verify-store":
         require_write_access(arguments.write, os.environ)
     client = ShopifyClient(settings, allow_writes=arguments.write, transport=transport)
+    if arguments.command == "serve":
+        return _serve(client, settings.store, arguments, run_server)
     if arguments.command == "verify-store":
         return 0 if verify_store(client, print) else 1
     act = load_sample if arguments.action == "load" else reset_sample
@@ -155,24 +157,26 @@ def _run_store_command(
 
 
 def _serve(
-    settings: StoreSettings,
-    port: int,
-    run_server: ServerRunner,
-    transport: httpx.BaseTransport | None,
+    client: ShopifyClient, address: str, arguments: argparse.Namespace, run_server: ServerRunner
 ) -> int:
     protected_names = _protected_names()
-    client = ShopifyClient(settings, transport=transport)
     require_languages(client, every=False)
     store = ShopifyStore(client, protected_names)
-    print(f"Reading {settings.store}")
+    print(f"Reading {address}")
     store.catalogue()
-    decisions = Decisions(store, Log(Path("var") / f"{settings.store}.sqlite3"))
-    mode = (
-        f"Dry run on {settings.store}. Decisions are saved on this computer and nothing is "
-        "written to the store."
-    )
-    print(f"Open http://{_HOST}:{port} in a browser. Press Ctrl+C to stop.")
-    run_server(create_app(decisions, mode, sync=store.sync), host=_HOST, port=port)
+    log = Log(Path("var") / f"{address}.sqlite3")
+    if arguments.write:
+        decisions: Decisions = StoreDecisions(store, log)
+        mode = f"Writing to {address}. Each decision changes the store."
+    else:
+        decisions = Decisions(store, log)
+        mode = (
+            f"Dry run on {address}. Decisions are saved on this computer and nothing is "
+            "written to the store."
+        )
+    print(mode)
+    print(f"Open http://{_HOST}:{arguments.port} in a browser. Press Ctrl+C to stop.")
+    run_server(create_app(decisions, mode, sync=store.sync), host=_HOST, port=arguments.port)
     return 0
 
 

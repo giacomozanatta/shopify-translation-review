@@ -7,9 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
 
-from conftest import NO_WARNINGS, WITH_SCRIPT, WRONG_WEIGHT, find
-from translation_review.catalogue import Catalogue, TranslationKey
-from translation_review.decisions import Decisions
+from conftest import NO_WARNINGS, WITH_SCRIPT, WRONG_WEIGHT, EditableStore, find
+from translation_review.catalogue import Catalogue, Source, TranslationKey
+from translation_review.decisions import Decisions, StoreDecisions
 from translation_review.log import Action, Log
 from translation_review.review import fingerprint
 from translation_review.stores import SampleStore, StoreError
@@ -653,3 +653,110 @@ def test_failed_sync_shows_the_store_problem(decisions: Decisions) -> None:
 def test_sync_is_not_offered_without_a_store(client: TestClient) -> None:
     assert "/sync" not in client.get("/").text
     assert client.post("/sync", data={"csrf_token": token(client)}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("action", "said"),
+    [
+        ("approve", "this was written: <p>Pesa 2,2 kg</p> Origin: human-reviewed"),
+        ("edit", "this was written: <p>Pesa 1 kg</p> Origin: human-reviewed"),
+        ("reject", "was removed from the store"),
+    ],
+)
+def test_page_confirms_what_was_written_and_offers_undo(
+    writing: StoreDecisions, log: Log, action: str, said: str
+) -> None:
+    client = open_page(writing)
+    data = form(client, writing, WRONG_WEIGHT)
+    data |= {"action": action, "value": "<p>Pesa 1 kg</p>", "confirmed": "1"}
+
+    response = client.post("/decisions", data=data)
+
+    written = log.entries()[-1]
+    assert response.url.params["notice"] == str(written.id)
+    notice = response.text.partition("<article")[0]
+    assert said in words(notice)
+    assert "Nothing was written" not in words(notice)
+    assert f'name="entry_id" value="{written.id}"' in notice
+
+    undone = client.post(
+        "/undo", data={"csrf_token": data["csrf_token"], "entry_id": str(written.id)}
+    )
+    assert "this was written: <p>Pesa 2,2 kg</p> Origin: AI-made" in words(undone.text)
+
+
+def test_log_shows_a_written_decision_once(writing: StoreDecisions) -> None:
+    client = open_page(writing)
+    data = form(client, writing, WRONG_WEIGHT)
+    entry = writing.approve(WRONG_WEIGHT, data["fingerprint"])
+
+    [row] = rows(client.get("/?view=log"))
+
+    assert "Written to the store" in row
+    assert f'name="entry_id" value="{entry.id}"' in row
+
+
+def test_store_error_during_a_write_is_named_and_logged_as_failed(
+    writing: StoreDecisions, editable: EditableStore, log: Log
+) -> None:
+    def refuse() -> None:
+        raise StoreError("translationsRegister: Access denied (ACCESS_DENIED)")
+
+    editable.on_write = refuse
+    client = open_page(writing)
+    data = form(client, writing, WRONG_WEIGHT) | {"action": "approve"}
+
+    response = client.post("/decisions", data=data)
+
+    assert response.status_code == 502
+    assert "translationsRegister: Access denied (ACCESS_DENIED)" in response.text
+    [row] = rows(client.get("/?view=log"))
+    assert "Write failed: translationsRegister: Access denied (ACCESS_DENIED)" in words(row)
+    assert "/undo" not in row
+
+
+def test_unconfirmed_write_is_listed_on_every_page_load_when_writing(
+    writing: StoreDecisions, editable: EditableStore, log: Log
+) -> None:
+    def interrupt() -> None:
+        raise KeyboardInterrupt
+
+    editable.on_write = interrupt
+    client = open_page(writing)
+    with pytest.raises(KeyboardInterrupt):
+        writing.approve(WRONG_WEIGHT, form(client, writing, WRONG_WEIGHT)["fingerprint"])
+
+    restarted = open_page(StoreDecisions(editable, log))
+    for path in ("/", "/", "/?view=log"):
+        assert "Unconfirmed write" in words(restarted.get(path).text)
+
+
+def test_undo_of_a_dry_run_decision_when_writing_gives_the_reason(
+    writing: StoreDecisions, editable: EditableStore, log: Log
+) -> None:
+    dry_run = Decisions(editable, log)
+    client = open_page(writing)
+    data = form(client, writing, WRONG_WEIGHT)
+    entry = dry_run.approve(WRONG_WEIGHT, data["fingerprint"])
+
+    response = client.post(
+        "/undo", data={"csrf_token": data["csrf_token"], "entry_id": str(entry.id)}
+    )
+
+    assert "Only decisions written to the store can be undone here" in words(response.text)
+    assert editable.writes == []
+
+
+def test_outdated_reviewed_translation_shows_its_origin_and_warning(
+    catalogue: Catalogue, log: Log
+) -> None:
+    translations = tuple(
+        replace(t, source=Source.MANUAL) if t.outdated else t for t in catalogue.translations
+    )
+    client = open_page(Decisions(SampleStore(replace(catalogue, translations=translations)), log))
+
+    listed = [words(item) for item in items(client.get("/?language=it")) if "Boots" in item]
+
+    assert len(listed) == 1
+    assert "human-reviewed" in listed[0]
+    assert "changed after" in listed[0]

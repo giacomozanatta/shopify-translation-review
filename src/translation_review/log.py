@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS log_entries (
     error TEXT,
     created_at TEXT NOT NULL,
     original_digest TEXT,
+    was_outdated INTEGER,
     CHECK ((outcome_of IS NOT NULL) = (status IN ('WRITTEN', 'FAILED'))),
     CHECK ((undoes IS NOT NULL) = (action = 'UNDO')),
     CHECK ((error IS NOT NULL) = (status = 'FAILED'))
@@ -42,6 +43,10 @@ BEGIN SELECT RAISE(ABORT, 'log entries are never changed'); END;
 CREATE TRIGGER IF NOT EXISTS log_entries_refuse_delete BEFORE DELETE ON log_entries
 BEGIN SELECT RAISE(ABORT, 'log entries are never changed or deleted'); END;
 """
+
+
+# Files made by earlier versions lack these columns.
+_ADDED_COLUMNS = {"original_digest": "TEXT", "was_outdated": "INTEGER"}
 
 
 class Action(StrEnum):
@@ -71,7 +76,7 @@ class Change:
     """What a decision does to one translation. None stands for no translation.
 
     The digest identifies the original that the reviewer saw. Entries made before it was recorded
-    have none.
+    have none. The outdated mark is that of the translation before the decision.
     """
 
     key: TranslationKey
@@ -79,6 +84,7 @@ class Change:
     before: Version | None
     after: Version | None
     original_digest: str | None
+    was_outdated: bool
     undoes: int | None = None
 
 
@@ -93,8 +99,8 @@ class LogEntry:
 
 
 @dataclass(frozen=True)
-class LocalView:
-    """The catalogue as it would be if the local decisions that still count had been written."""
+class LogView:
+    """The catalogue as the decisions in the log leave it, and those that can be undone."""
 
     catalogue: Catalogue
     undoable: frozenset[int]
@@ -112,10 +118,10 @@ class Log:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as connection:
             connection.executescript(_SCHEMA)
-            columns = [row["name"] for row in connection.execute("PRAGMA table_info(log_entries)")]
-            # Files made by earlier versions lack this column.
-            if "original_digest" not in columns:
-                connection.execute("ALTER TABLE log_entries ADD COLUMN original_digest TEXT")
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(log_entries)")}
+            for name, kind in _ADDED_COLUMNS.items():
+                if name not in columns:
+                    connection.execute(f"ALTER TABLE log_entries ADD COLUMN {name} {kind}")
 
     def record_local(self, change: Change) -> LogEntry:
         return self._append(Status.LOCAL, change)
@@ -161,8 +167,8 @@ class Log:
                 INSERT INTO log_entries (
                     status, outcome_of, product_id, field, locale, action, previous_value,
                     new_value, source_before, source_after, undoes, error, created_at,
-                    original_digest
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    original_digest, was_outdated
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING *
                 """,
                 (
@@ -180,6 +186,7 @@ class Log:
                     error,
                     created_at.isoformat(),
                     change.original_digest,
+                    change.was_outdated,
                 ),
             )
         return _entry(row)
@@ -192,13 +199,33 @@ class Log:
             yield connection
 
 
-def replay(catalogue: Catalogue, log: Log) -> LocalView:
-    """Apply each local decision whose original and translation are still what the reviewer saw."""
-    texts = {(text.product_id, text.field): text for text in catalogue.texts}
-    translations = {translation.key: translation for translation in catalogue.translations}
-    # What each decision that counts replaced, by the number of its entry.
-    replaced: dict[int, Translation | None] = {}
+def written_view(catalogue: Catalogue, log: Log) -> LogView:
+    """What the store holds. Local decisions change nothing here."""
     entries = log.entries()
+    catalogue = _keep_undone_outdated(catalogue, entries)
+    texts = _by_place(catalogue)
+    translations = {translation.key: translation for translation in catalogue.translations}
+    by_id = {entry.id: entry for entry in entries}
+    undoable = frozenset(
+        entry.id
+        for entry in entries
+        if entry.status is Status.WRITTEN
+        and (text := texts.get((entry.change.key.product_id, entry.change.key.field)))
+        and entry.change.original_digest == text.digest
+        and _written_result(entry, text, by_id) == translations.get(entry.change.key)
+    )
+    return LogView(catalogue, undoable)
+
+
+def replay(catalogue: Catalogue, log: Log) -> LogView:
+    """Apply each local decision whose original and translation are still what the reviewer saw."""
+    entries = log.entries()
+    catalogue = _keep_undone_outdated(catalogue, entries)
+    texts = _by_place(catalogue)
+    translations = {translation.key: translation for translation in catalogue.translations}
+    # What each decision that counts replaced, and what it left, by the number of its entry.
+    replaced: dict[int, Translation | None] = {}
+    results: dict[int, Translation | None] = {}
     for entry in entries:
         change = entry.change
         text = texts.get((change.key.product_id, change.key.field))
@@ -209,24 +236,55 @@ def replay(catalogue: Catalogue, log: Log) -> LocalView:
         if change.undoes is not None and change.undoes not in replaced:
             continue
         replaced[entry.id] = current
-        if change.undoes is not None:
-            result = replaced[change.undoes]
-        elif change.after is not None:
-            # A decision is about the current original, so its translation is not outdated.
-            after = change.after
-            result = Translation(text, change.key.locale, after.value, after.source, outdated=False)
-        else:
-            result = None
+        result = (
+            _result(change, text, outdated=False)
+            if change.undoes is None
+            else replaced[change.undoes]
+        )
+        results[entry.id] = result
         translations.pop(change.key, None)
         if result is not None:
             translations[change.key] = result
     undoable = frozenset(
         entry.id
         for entry in entries
-        if entry.id in replaced
-        and entry.change.after == version_of(translations.get(entry.change.key))
+        if entry.id in results and results[entry.id] == translations.get(entry.change.key)
     )
-    return LocalView(replace(catalogue, translations=tuple(translations.values())), undoable)
+    return LogView(replace(catalogue, translations=tuple(translations.values())), undoable)
+
+
+def _keep_undone_outdated(catalogue: Catalogue, entries: list[LogEntry]) -> Catalogue:
+    """Mark again as outdated what an undo brought back, because the store marks it up to date."""
+    by_id = {entry.id: entry for entry in entries}
+    latest = {entry.change.key: entry for entry in entries if entry.status is Status.WRITTEN}
+
+    def as_left(translation: Translation) -> Translation:
+        entry = latest.get(translation.key)
+        if entry is None or entry.change.original_digest != translation.text.digest:
+            return translation
+        outdated = replace(translation, outdated=True)
+        is_result = _written_result(entry, translation.text, by_id) == outdated
+        return outdated if is_result else translation
+
+    return replace(catalogue, translations=tuple(map(as_left, catalogue.translations)))
+
+
+def _written_result(
+    entry: LogEntry, text: ProductText, by_id: dict[int, LogEntry]
+) -> Translation | None:
+    undoes = entry.change.undoes
+    return _result(entry.change, text, undoes is not None and by_id[undoes].change.was_outdated)
+
+
+def _result(change: Change, text: ProductText, outdated: bool) -> Translation | None:
+    """What a decision leaves. One that is not an undo is about the current original."""
+    if change.after is None:
+        return None
+    return Translation(text, change.key.locale, change.after.value, change.after.source, outdated)
+
+
+def _by_place(catalogue: Catalogue) -> dict[tuple[str, Field], ProductText]:
+    return {(text.product_id, text.field): text for text in catalogue.texts}
 
 
 def _still_counts(entry: LogEntry, text: ProductText, current: Translation | None) -> bool:
@@ -245,6 +303,7 @@ def _entry(row: sqlite3.Row) -> LogEntry:
         before=_version(row["previous_value"], row["source_before"]),
         after=_version(row["new_value"], row["source_after"]),
         original_digest=row["original_digest"],
+        was_outdated=bool(row["was_outdated"]),
         undoes=row["undoes"],
     )
     return LogEntry(

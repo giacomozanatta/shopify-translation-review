@@ -8,7 +8,7 @@ them starts with the likely mistakes. It supports English to Italian and Dutch.
 ## Status
 
 This is a prototype. It runs locally, has no login, and has been tested only with sample data
-on a development store. It reads a store but does not write decisions to it yet.
+on a development store.
 
 ## Background
 
@@ -63,8 +63,8 @@ stopped resets it.
 
 ## Connecting a store
 
-The review page can show the translations of a Shopify store in place of the sample data. It reads
-the store and keeps every decision on this computer.
+The review page can show the translations of a Shopify store in place of the sample data. It keeps
+every decision on this computer, and writes it to the store only when started with `--write`.
 
 It requires Shopify Admin API 2027-01 or later. This version adds the `source` field, which records
 whether a translation was automatic or reviewed by a person. Earlier versions store every write as
@@ -91,18 +91,30 @@ uv run --env-file .env translation-review serve
 
 `verify-store` checks on a temporary product that the store keeps the source of a translation and
 marks it as outdated when the original changes. `sample load` creates the sample products as drafts,
-and `sample reset --write` deletes them. `serve` never changes the store. When a page is loaded, it
-reads the store again if the last read is more than five minutes old. The button "Sync with the
-store" reads it at once. A product is also read again before each decision on it.
+and `sample reset --write` deletes them. `serve` changes the store only with `--write`. When a page
+is loaded, it reads the store again if the last read is more than five minutes old. The button "Sync
+with the store" reads it at once. A product is also read again before each decision on it.
 
 A decision counts only for the original and the translation it was made on. If either changes in the
 store, the translation returns to the queue with its current text and warnings, and the decision
-stays in the log. A new translation that the store marks as `MANUAL` is not listed, because a person
-made it.
+stays in the log. An outdated translation is always listed, whoever made it. One that the store marks
+as `MANUAL` and up to date is not, because a person has reviewed it.
+
+Writing decisions to the store takes one more option:
+
+```sh
+uv run --env-file .env translation-review serve --write
+```
+
+Approve and edit save the translation in the store as `MANUAL`, and reject removes it. Undo writes
+the previous text and source back, if nothing has changed since. Decisions made without `--write`
+are not sent to the store and hide nothing in this mode. The log records each write before and after
+it is made. If the tool stops in between, the page shows the write as unconfirmed, to be checked in
+the store.
 
 Commands that change the store need `--write`, and `TRANSLATION_REVIEW_ALLOWED_STORE` must name the
 same store as `SHOPIFY_STORE`. Without `--write`, `sample load` and `sample reset` only show what
-they would do.
+they would do, and `serve` shows what each decision would write.
 
 ## Checks
 
@@ -134,8 +146,8 @@ and make decisions.
   each time the tool starts.
 - Product texts cannot run code: they are shown as plain text, with their tags visible, and the
   content security policy blocks all scripts and external resources.
-- Decisions are not written to a store. The page shows what would be written, and decisions stay in
-  a local log whose entries are never changed or deleted.
+- Decisions are written to a store only with `serve --write`. Otherwise the page shows what would be
+  written. Every decision stays in a local log whose entries are never changed or deleted.
 - Only one store can be changed, by the commands that need `--write`. The access token is kept in
   memory, and neither it nor the client secret appears in errors or logs.
 
@@ -145,7 +157,9 @@ The checks compare values and markup and do not understand the text. A translati
 can still be wrong. The rules are frozen: new failures are added to the sample data instead of new
 special cases.
 
-- Translations of unknown origin are read from a store but not listed.
+- Translations of unknown origin are read from a store but listed only when they are outdated.
+- Shopify marks every translation it receives as up to date. After an undo of a decision on an
+  outdated translation, only this tool still shows it as outdated.
 - What a quantity refers to is not checked: "80% wool, 20% cotton" translated as "20% wool, 80%
   cotton" gives no warning.
 - Repeated equal values are not counted: "2 pockets, 2 zips" against "2 pockets" gives no warning.

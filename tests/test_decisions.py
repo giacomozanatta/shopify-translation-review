@@ -2,12 +2,12 @@ from dataclasses import replace
 
 import pytest
 
-from conftest import NO_WARNINGS, OUTDATED, WRONG_WEIGHT, find
+from conftest import NO_WARNINGS, OUTDATED, WRONG_WEIGHT, EditableStore, find
 from translation_review.catalogue import Catalogue, Source, Translation, TranslationKey
-from translation_review.decisions import Decisions, TextChanged, UndoRefused
+from translation_review.decisions import Decisions, StoreDecisions, TextChanged, UndoRefused
 from translation_review.log import Action, Change, Log, LogEntry, Status, Version
 from translation_review.review import fingerprint, queue
-from translation_review.stores import SampleStore
+from translation_review.stores import SampleStore, StoreError
 
 AUTOMATIC = Version("<p>Pesa 2,2 kg</p>", Source.AUTO_TRANSLATED)
 
@@ -440,10 +440,201 @@ def test_decision_without_a_known_original_stays_in_the_log_but_hides_nothing(
 ) -> None:
     after = Version(AUTOMATIC.value, Source.MANUAL)
     entry = log.record_local(
-        Change(WRONG_WEIGHT, Action.APPROVE, AUTOMATIC, after, original_digest=None)
+        Change(
+            WRONG_WEIGHT, Action.APPROVE, AUTOMATIC, after, original_digest=None, was_outdated=False
+        )
     )
 
     assert in_queue(decisions) is not None
     assert log.entries() == [entry]
     with pytest.raises(UndoRefused):
         decisions.undo(entry)
+
+
+def test_undone_approval_of_an_outdated_reviewed_translation_offers_undo_only_once(
+    catalogue: Catalogue, log: Log
+) -> None:
+    reviewed = with_translation(catalogue, OUTDATED, "<p>Asciutti</p>", Source.MANUAL)
+    decisions = Decisions(SampleStore(reviewed), log)
+    approved = approve(decisions, OUTDATED)
+    assert OUTDATED not in {item.translation.key for item in queue(decisions.catalogue())}
+
+    undone = decisions.undo(approved)
+
+    assert find(decisions.catalogue(), OUTDATED) == find(reviewed, OUTDATED)
+    assert decisions.view().undoable == {undone.id}
+
+
+@pytest.mark.parametrize(
+    ("action", "written"),
+    [
+        ("approve", Version(AUTOMATIC.value, Source.MANUAL)),
+        ("edit", Version("<p>Pesa 1 kg</p>", Source.MANUAL)),
+        ("reject", None),
+    ],
+)
+def test_written_decision_changes_the_store_and_is_logged_before_and_after(
+    writing: StoreDecisions,
+    editable: EditableStore,
+    log: Log,
+    action: str,
+    written: Version | None,
+) -> None:
+    seen_during_write: list[LogEntry] = []
+    editable.on_write = lambda: seen_during_write.extend(log.entries())
+
+    entry = decide(writing, action)
+
+    assert editable.writes == [(WRONG_WEIGHT, written)]
+    [started] = seen_during_write
+    assert started.status is Status.STARTED
+    assert (entry.status, entry.outcome_of) == (Status.WRITTEN, started.id)
+    assert started.change == entry.change
+    assert (entry.change.before, entry.change.after) == (AUTOMATIC, written)
+    assert log.entries() == [started, entry]
+    assert in_queue(writing) is None
+
+
+def test_refused_write_is_logged_as_failed_and_leaves_the_item_in_the_queue(
+    writing: StoreDecisions, editable: EditableStore, log: Log
+) -> None:
+    def refuse() -> None:
+        raise StoreError("translationsRegister: value: Refused by the store")
+
+    editable.on_write = refuse
+
+    with pytest.raises(StoreError, match="Refused by the store"):
+        approve(writing, WRONG_WEIGHT)
+
+    started, failed = log.entries()
+    assert (failed.status, failed.outcome_of) == (Status.FAILED, started.id)
+    assert failed.error == "translationsRegister: value: Refused by the store"
+    assert log.unconfirmed() == []
+    assert in_queue(writing) is not None
+    with pytest.raises(UndoRefused):
+        writing.undo(failed)
+
+
+def test_write_interrupted_before_its_outcome_stays_unconfirmed_and_cannot_be_undone(
+    writing: StoreDecisions, editable: EditableStore, log: Log
+) -> None:
+    def interrupt() -> None:
+        # The write reached the store, but the program stops before it knows.
+        editable.live = with_translation(
+            editable.live, WRONG_WEIGHT, AUTOMATIC.value, Source.MANUAL
+        )
+        raise KeyboardInterrupt
+
+    editable.on_write = interrupt
+    with pytest.raises(KeyboardInterrupt):
+        approve(writing, WRONG_WEIGHT)
+
+    editable.on_write = lambda: None
+    restarted = StoreDecisions(editable, log)
+    [started] = log.unconfirmed()
+    assert log.entries() == [started]
+    with pytest.raises(UndoRefused):
+        restarted.undo(started)
+
+
+@pytest.mark.parametrize("action", ["approve", "edit", "reject"])
+def test_undo_writes_the_previous_text_and_source_to_the_store(
+    writing: StoreDecisions, editable: EditableStore, action: str
+) -> None:
+    before = find(editable.live, WRONG_WEIGHT)
+    entry = decide(writing, action)
+
+    undone = writing.undo(entry)
+
+    assert (undone.status, undone.change.undoes) == (Status.WRITTEN, entry.id)
+    assert editable.writes[-1] == (WRONG_WEIGHT, AUTOMATIC)
+    assert find(editable.live, WRONG_WEIGHT) == before
+    assert in_queue(writing) is not None
+
+    writing.undo(undone)
+    assert editable.writes[-1] == (WRONG_WEIGHT, entry.change.after)
+
+
+@pytest.mark.parametrize("change", ["original", "translation", "source"])
+def test_written_decision_or_undo_is_refused_when_the_store_changed(
+    writing: StoreDecisions, editable: EditableStore, log: Log, change: str
+) -> None:
+    entry = decide(writing, "edit")
+    seen = shown(writing, WRONG_WEIGHT)
+    if change == "original":
+        editable.live = with_original(editable.live, WRONG_WEIGHT, "<p>Weighs 3 lb</p>")
+    elif change == "translation":
+        editable.live = with_translation(
+            editable.live, WRONG_WEIGHT, "<p>Pesa 3 kg</p>", Source.MANUAL
+        )
+    else:
+        editable.live = with_translation(editable.live, WRONG_WEIGHT, "<p>Pesa 1 kg</p>")
+    entries, writes = log.entries(), list(editable.writes)
+
+    with pytest.raises(TextChanged):
+        writing.approve(WRONG_WEIGHT, seen)
+    with pytest.raises(UndoRefused):
+        writing.undo(entry)
+
+    assert (log.entries(), editable.writes) == (entries, writes)
+
+
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_dry_run_decisions_hide_nothing_and_cannot_be_undone_when_writing(
+    editable: EditableStore, log: Log, action: str
+) -> None:
+    dry_run = Decisions(editable, log)
+    entry = decide(dry_run, action)
+    assert in_queue(dry_run) is None
+
+    writing = StoreDecisions(editable, log)
+
+    assert in_queue(writing) is not None
+    assert writing.catalogue() == editable.live
+    with pytest.raises(UndoRefused):
+        writing.undo(entry)
+    assert editable.writes == []
+
+
+def test_dry_run_cannot_undo_a_written_decision(
+    writing: StoreDecisions, editable: EditableStore, log: Log
+) -> None:
+    entry = decide(writing, "approve")
+
+    with pytest.raises(UndoRefused):
+        Decisions(editable, log).undo(entry)
+
+
+@pytest.mark.parametrize("source", list(Source))
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_undo_keeps_an_outdated_translation_in_the_queue_until_it_is_decided_again(
+    catalogue: Catalogue, log: Log, action: str, source: Source
+) -> None:
+    editable = EditableStore(with_translation(catalogue, OUTDATED, "<p>Asciutti</p>", source))
+    writing = StoreDecisions(editable, log)
+    before = find(writing.catalogue(), OUTDATED)
+    decide_outdated = writing.approve if action == "approve" else writing.reject
+
+    writing.undo(decide_outdated(OUTDATED, shown(writing, OUTDATED)))
+
+    for mode in (writing, StoreDecisions(editable, log), Decisions(editable, log)):
+        assert find(mode.catalogue(), OUTDATED) == before
+        assert OUTDATED in {item.translation.key for item in queue(mode.catalogue())}
+
+    approve(writing, OUTDATED)
+    assert OUTDATED not in {item.translation.key for item in queue(writing.catalogue())}
+
+
+def test_mark_kept_by_an_undo_ends_when_the_translation_changes_in_the_store(
+    catalogue: Catalogue, log: Log
+) -> None:
+    editable = EditableStore(catalogue)
+    writing = StoreDecisions(editable, log)
+    writing.undo(approve(writing, OUTDATED))
+
+    editable.live = with_translation(editable.live, OUTDATED, "<p>Asciutti e caldi</p>")
+    editable.refresh("boots")
+
+    current = find(writing.catalogue(), OUTDATED)
+    assert current is not None
+    assert not current.outdated

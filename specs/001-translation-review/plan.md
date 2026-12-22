@@ -235,6 +235,8 @@ lines below only name the sections a pull request adds or changes.
   change check against a fresh read (FR-024); `STARTED` before each store call and `WRITTEN` or
   `FAILED` after; unconfirmed writes shown on the page; undo limited to `WRITTEN` entries; local
   decisions are not replayed (FR-037).
+- Outdated translations of every origin enter the queue (FR-017), so an approved translation comes
+  back when its original changes.
 - README: writing added to Connecting a store.
 - Covers story 2 scenarios 5, 6 and 9 against the store; FR-022, FR-023, FR-025, FR-026 for the
   store.

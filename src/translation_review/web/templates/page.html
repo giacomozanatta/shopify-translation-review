@@ -139,12 +139,22 @@ check it in the store.</p>
 {% if notice %}
 {% set change = notice.entry.change %}
 <section class="message" role="status">
+{% if notice.entry.status == "WRITTEN" %}
+<h2>Decision {{ notice.entry.id }} written to the store</h2>
+{% if change.after %}
+<p>For {{ line_name(notice) }}, this was written:</p>
+{{ version(change.after, change.key.locale) }}
+{% else %}
+<p>The translation for {{ line_name(notice) }} was removed from the store.</p>
+{% endif %}
+{% else %}
 <h2>Decision {{ notice.entry.id }} saved on this computer</h2>
 {% if change.after %}
 <p>Nothing was written to a store. For {{ line_name(notice) }}, this would be written:</p>
 {{ version(change.after, change.key.locale) }}
 {% else %}
 <p>Nothing was written to a store. The translation for {{ line_name(notice) }} would be removed.</p>
+{% endif %}
 {% endif %}
 {% if notice.can_be_undone %}
 {{ undo_form(notice) }}
@@ -155,8 +165,10 @@ check it in the store.</p>
 {% if refused %}
 <section class="message problem" role="status">
 <h2>Decision {{ refused.entry.id }} was not undone</h2>
-{% if refused.entry.status == "LOCAL" %}
+{% if refused.entry.status == undoable_status %}
 <p>The original, the translation or its origin has changed since that decision on {{ line_name(refused) }}.</p>
+{% elif undoable_status == "WRITTEN" %}
+<p>Only decisions written to the store can be undone here.</p>
 {% else %}
 <p>Only decisions saved on this computer, and not written to a store, can be undone here.</p>
 {% endif %}
@@ -183,7 +195,7 @@ prevent that, edit the translation instead.</p>
 {{ item_panel(focused, confirming=true) }}
 {% endif %}
 
-<h2>{% if view == "queue" %}AI-made translations, riskiest first{% else %}Decisions, newest first{% endif %}</h2>
+<h2>{% if view == "queue" %}Translations to review, riskiest first{% else %}Decisions, newest first{% endif %}</h2>
 <p class="limits">The checks compare quantities, not what they refer to, and do not judge meaning. A translation
 without warnings can still be wrong.</p>
 {% if view == "queue" %}
@@ -206,7 +218,7 @@ without warnings can still be wrong.</p>
 {% if waiting and not focused %}
 <p class="empty">No translations match these filters.</p>
 {% elif not waiting %}
-<p class="empty">No AI-made translations are left to review.</p>
+<p class="empty">No translations are left to review.</p>
 {% endif %}
 {% endfor %}
 {% elif lines %}

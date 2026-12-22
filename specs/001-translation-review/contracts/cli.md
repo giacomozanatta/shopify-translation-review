@@ -36,7 +36,7 @@ Serves the review page on `127.0.0.1` reading from the configured store. Without
 decisions are logged locally (`var/<store address>.sqlite3`) and nothing is written. With
 `--write`, each decision is logged as `STARTED`, written to the store, then logged as `WRITTEN`
 or `FAILED` (data-model.md). The page always shows which mode is active and any unconfirmed
-write. `--write` is not accepted until writing decisions is built. The store is read at the start and
+write. The store is read at the start and
 then at most every five minutes, or when the reviewer presses the sync button; a product is read again before each decision on it. Exits 3 if the
 main language is not English or neither Italian nor Dutch is enabled.
 

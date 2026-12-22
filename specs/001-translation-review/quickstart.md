@@ -80,7 +80,9 @@ Expected:
   unchanged.
 - `serve --write`: approve, edit, reject and undo appear in the Shopify admin; editing the
   translation in the admin while the page is open makes the next decision on it stop with the
-  "text changed" message.
+  "text changed" message. Decisions made before in dry run hide nothing. After an approve, changing
+  the original in the admin and pressing "Sync with the store" brings the item back, human-reviewed
+  and outdated; approving it again clears it.
 - Any `--write` with `SHOPIFY_STORE` different from `TRANSLATION_REVIEW_ALLOWED_STORE` is refused
   before any request is sent.
 - `sample reset --write` deletes only products tagged `translation-review-demo`.

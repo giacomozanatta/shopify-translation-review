@@ -6,7 +6,7 @@ from hashlib import sha256
 from translation_review.catalogue import Catalogue, Field, Source, Translation
 from translation_review.checks import check_translation
 from translation_review.checks.warnings import Warning
-from translation_review.log import LocalView, Log, LogEntry
+from translation_review.log import Log, LogEntry, LogView
 
 _FIELD_ORDER = {field: order for order, field in enumerate(Field)}
 
@@ -33,21 +33,29 @@ def review(translation: Translation, protected_names: Sequence[str]) -> ReviewIt
 
 def fingerprint(translation: Translation) -> str:
     """Identifies what the reviewer saw, to notice a change before a decision is recorded."""
-    seen = [translation.text.value, translation.value, translation.source]
+    seen = [
+        translation.text.value,
+        translation.value,
+        translation.source,
+        translation.outdated,
+    ]
     return sha256(json.dumps(seen).encode()).hexdigest()
 
 
 def queue(catalogue: Catalogue) -> list[ReviewItem]:
-    """The AI-made translations, riskiest first."""
+    """The translations no person has reviewed for the current original, riskiest first.
+
+    Those of unknown origin are left out unless they are outdated.
+    """
     items = [
         review(translation, catalogue.protected_names)
         for translation in catalogue.translations
-        if translation.source is Source.AUTO_TRANSLATED
+        if translation.source is Source.AUTO_TRANSLATED or translation.outdated
     ]
     return sorted(items, key=_risk_order)
 
 
-def log_lines(view: LocalView, log: Log) -> list[LogLine]:
+def log_lines(view: LogView, log: Log) -> list[LogLine]:
     """Every decision, newest first."""
     titles = {text.product_id: text.product_title for text in view.catalogue.texts}
     return [
