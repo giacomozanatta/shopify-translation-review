@@ -86,11 +86,12 @@ scripts/gitleaks.env        gitleaks version and checksum, the only place they a
 scripts/install-gitleaks.sh download, verify and install that version (Linux x64)
 .github/workflows/ci.yml
 evaluation/baseline.json
+protected-names.txt         names to keep in a store's translations, one per line
 
 src/translation_review/
 ├── __init__.py
 ├── cli.py                  argparse entry point, one function per command
-├── config.py               environment variables, write guard
+├── config.py               environment variables, protected names, write guard
 ├── catalogue.py            Source, Field, Locale, ProductText, Translation, Catalogue
 ├── sample_data/
 │   ├── __init__.py         load and validate products.json into a Catalogue
@@ -218,6 +219,8 @@ lines below only name the sections a pull request adds or changes.
   owner also checks the values by hand. **Stop condition** below.
 - Then `ShopifyStore` read side, `serve` (dry run only), `sample load` (draft products, read-back
   of descriptions), `sample reset`.
+- Local decisions count only for the original and translation the reviewer saw (FR-036); protected
+  names come from `protected-names.txt` (FR-010).
 - Granted-scope check (FR-035, R3) and the secrets test: no token, secret or header in any error,
   page or log (FR-034, R13).
 - Covers FR-002, FR-031, FR-034, FR-035; story 1 against a store; SC-008.
@@ -230,7 +233,8 @@ lines below only name the sections a pull request adds or changes.
 
 - `ShopifyStore` write side, `serve --write`; approve, edit, reject, undo through the store; the
   change check against a fresh read (FR-024); `STARTED` before each store call and `WRITTEN` or
-  `FAILED` after; unconfirmed writes shown on the page; undo limited to `WRITTEN` entries.
+  `FAILED` after; unconfirmed writes shown on the page; undo limited to `WRITTEN` entries; local
+  decisions are not replayed (FR-037).
 - README: writing added to Connecting a store.
 - Covers story 2 scenarios 5, 6 and 9 against the store; FR-022, FR-023, FR-025, FR-026 for the
   store.

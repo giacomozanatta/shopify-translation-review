@@ -78,8 +78,10 @@ at the time of writing. It is set in
    stops if the app has any scope beyond these.
 2. In the store's settings, enable Italian and Dutch. The main language must be English.
 3. Copy `.env.example` to `.env` and fill it in. Git ignores this file.
-   `TRANSLATION_REVIEW_PROTECTED_NAMES` lists the brand and product names to keep, separated by
-   commas.
+4. List the brand and product names that must stay unchanged in
+   [protected-names.txt](protected-names.txt), one per line. It starts with the names of the sample
+   products. Empty lines and lines starting with `#` are ignored. Without this file, `serve` works
+   but does not check names.
 
 ```sh
 uv run --env-file .env translation-review verify-store --write
@@ -91,6 +93,10 @@ uv run --env-file .env translation-review serve
 marks it as outdated when the original changes. `sample load` creates the sample products as drafts,
 and `sample reset --write` deletes them. `serve` never changes the store. It reads the store again
 every five minutes, and reads a product again before each decision on it.
+
+A decision counts only for the original and the translation it was made on. If either changes in the
+store, the translation returns to the queue with its current text and warnings, and the decision
+stays in the log.
 
 Commands that change the store need `--write`, and `TRANSLATION_REVIEW_ALLOWED_STORE` must name the
 same store as `SHOPIFY_STORE`. Without `--write`, `sample load` and `sample reset` only show what
@@ -106,7 +112,7 @@ Each check compares the original and the translation, and gives a reason in plai
 - Ambiguous numbers: "1.500 kg" is one and a half kilos in English and 1500 kilos in Italian and
   Dutch, so the same digits on both sides give a warning.
 - Sizes: letter sizes from XXS to 3XL, and sizes marked US, UK, EU or IT, must stay the same.
-- Names: brand and product names on a fixed list must appear unchanged.
+- Names: brand and product names on a list must appear unchanged.
 - Placeholders: every `{{ size }}` or `{count}` must be kept as written.
 - Unsafe markup: a script, a link or code that runs on an event must not be added, and link targets
   must not change.
@@ -138,8 +144,6 @@ can still be wrong. The rules are frozen: new failures are added to the sample d
 special cases.
 
 - Translations of unknown origin are read from a store but not listed.
-- After a local decision, a later change to the same translation in the store is not shown, because
-  the page shows the local decision.
 - What a quantity refers to is not checked: "80% wool, 20% cotton" translated as "20% wool, 80%
   cotton" gives no warning.
 - Repeated equal values are not counted: "2 pockets, 2 zips" against "2 pockets" gives no warning.

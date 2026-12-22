@@ -16,7 +16,6 @@ Read from the process environment only; `uv run --env-file .env …` loads a loc
 | `SHOPIFY_CLIENT_ID` | store commands | `fake-client-id` |
 | `SHOPIFY_CLIENT_SECRET` | store commands | `fake-client-secret` |
 | `TRANSLATION_REVIEW_ALLOWED_STORE` | any `--write` | `example-store.myshopify.com` |
-| `TRANSLATION_REVIEW_PROTECTED_NAMES` | `serve`, optional | `Nordvik,Alpenglow,Tarnfell` |
 
 Missing variables for the command being run: exit 2 naming the variable. Every store command
 stops with exit 4 and an explanation if the store grants scopes beyond the three approved ones
@@ -40,6 +39,13 @@ or `FAILED` (data-model.md). The page always shows which mode is active and any 
 write. `--write` is not accepted until writing decisions is built. The store is read at the start and
 then at most every five minutes; a product is read again before each decision on it. Exits 3 if the
 main language is not English or neither Italian nor Dutch is enabled.
+
+The protected names are read at the start from `protected-names.txt` in the current folder, UTF-8,
+one per line; empty lines and lines starting with `#` are ignored. If the file is missing, `serve`
+prints once that names are not checked and continues. If it is not UTF-8, it exits 2.
+
+Local decisions count only while the original and the translation are what the reviewer saw, and
+never hide items with `--write` (data-model.md, Effective state in dry run).
 
 ### `translation-review evaluate [--baseline PATH]`
 

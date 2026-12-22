@@ -193,6 +193,8 @@ products.
 - [X] T086 [US1] `serve [--port N]` (dry run) in `src/translation_review/cli.py` with `var/<store-handle>.sqlite3`, showing `replay(store catalogue, log)`
 - [X] T087 [US1] README: Connecting a store and Status as in readme-guide.md, plus what the guide does not list: translations of unknown origin are not listed yet, the dev store is created from the Dev Dashboard, Italian and Dutch are enabled, `.env` comes from `.env.example`
 - [ ] T088 [US1] On the development store: `sample load --write`, `serve`, compare with the demo queue, `sample reset --write`; note the results in the pull request
+- [X] T104 [US2] `src/translation_review/log.py`: `original_digest` column, added to existing files when they are opened; `replay` skips decisions whose original or translation changed (FR-036). Tests in `tests/test_log.py`, `tests/test_decisions.py` and `tests/test_web.py`: approve, edit and reject, each followed by a change of the original and of the translation; undo
+- [X] T105 [US1] Protected names from `protected-names.txt` in `src/translation_review/config.py` and `src/translation_review/cli.py`; the environment variable for them is removed. Tests in `tests/test_config.py` and `tests/shopify/test_store_commands.py`
 - [X] T089 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: the tool reads a real store safely.
@@ -209,13 +211,13 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 ### Tests (write first, see them fail)
 
 - [ ] T090 [P] [US2] `tests/shopify/test_store_write.py`: approve and edit re-read the product and register `MANUAL` with the fresh digest; reject calls `translationsRemove`; undo registers the previous value and source, or removes when there was none; `userErrors` raise `StoreError`
-- [ ] T091 [P] [US2] `tests/test_decisions.py` (writing): a `STARTED` entry is committed before the store call; success adds `WRITTEN`, a `StoreError` adds `FAILED` with the error; an exception raised after the store call and before the outcome leaves an unconfirmed `STARTED` entry shown on the next start; undo accepts only `WRITTEN` entries; the change check uses a fresh read of the store
+- [ ] T091 [P] [US2] `tests/test_decisions.py` (writing): a `STARTED` entry is committed before the store call; success adds `WRITTEN`, a `StoreError` adds `FAILED` with the error; an exception raised after the store call and before the outcome leaves an unconfirmed `STARTED` entry shown on the next start; undo accepts only `WRITTEN` entries; a `LOCAL` approve or reject in the same log hides no item (FR-037); the change check uses a fresh read of the store
 - [ ] T092 [P] [US2] `tests/test_web.py`: in writing mode a store error returns 502 naming the error without request data; unconfirmed writes are listed on every page load
 
 ### Implementation
 
 - [ ] T093 [US2] Extend the `TranslationStore` protocol in `src/translation_review/stores.py` with register and remove, and implement them in `src/translation_review/shopify/store.py`
-- [ ] T094 [US2] Writing mode in `src/translation_review/decisions.py`: `STARTED`, store call, `WRITTEN` or `FAILED`; undo limited to `WRITTEN`
+- [ ] T094 [US2] Writing mode in `src/translation_review/decisions.py`: `STARTED`, store call, `WRITTEN` or `FAILED`; undo limited to `WRITTEN`; the store catalogue is shown without replaying `LOCAL` entries (FR-037)
 - [ ] T095 [US2] `serve --write` in `src/translation_review/cli.py` behind the write guard; the page shows the writing mode
 - [ ] T096 [US2] On the development store with `serve --write`: approve, edit, reject and undo, check each in the Shopify admin; edit a translation in the admin while the page is open and confirm the decision stops; note the results in the pull request
 - [ ] T097 Run `scripts/check.sh`, push, confirm CI green, open the pull request

@@ -66,7 +66,7 @@ is `303` to `/?confirm_reject=<key>`.
 Form fields: `csrf_token`, `entry_id`, and optionally `language` and `risk`, as above.
 
 - The entry is not `LOCAL` (dry run) or `WRITTEN` (writing), or the current state differs from
-  its state after (FR-023): `303` to `/?refused=<entry id>`; nothing is logged or written.
+  its state after, or the original changed (FR-023): `303` to `/?refused=<entry id>`; nothing is logged or written.
 - Otherwise the previous text and source are restored and the UNDO is logged as any decision
   (`LOCAL`, or `STARTED` then `WRITTEN` or `FAILED`): `303` to `/?notice=<new entry id>`.
 
