@@ -260,7 +260,7 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 - [X] T116 [US1] Product addresses in `src/translation_review/shopify/` and `src/translation_review/catalogue.py`
 - [X] T117 [US1] [US2] `src/translation_review/web/app.py`, `templates/page.html`, `static/page.css`, `src/translation_review/cli.py`
 - [X] T118 README, screenshots for the project owner
-- [ ] T119 Run `scripts/check.sh`, push, confirm CI green, open the pull request once the owner agrees
+- [X] T119 Run `scripts/check.sh`, push, confirm CI green, open the pull request once the owner agrees
 
 ---
 
