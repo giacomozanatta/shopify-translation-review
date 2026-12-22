@@ -44,12 +44,12 @@ loopback only; Admin API 2027-01 is a release candidate
 | Principle | How the plan complies |
 |-----------|----------------------|
 | I. Publishing safety | `.gitignore` already committed; `.env.example` with fake values only; `example-store.myshopify.com` everywhere; fictional sample brands; the same pinned gitleaks on full history in CI and in `scripts/check.sh` |
-| II. Store safety | Dry run default; `--write` plus `SHOPIFY_STORE == TRANSLATION_REVIEW_ALLOWED_STORE` checked in one guard used by every write path; store HTML shown only as escaped text; strict CSP; decisions only from a POST with CSRF token; bind 127.0.0.1 plus Host check; only three scopes, checked at runtime; no secrets in errors or logs |
+| II. Store safety | Dry run default; `--write` plus `SHOPIFY_STORE == TRANSLATION_REVIEW_ALLOWED_STORE` checked in one guard used by every write path; store HTML never sent as markup, and previewed only with elements the app creates; strict CSP; decisions only from a POST with CSRF token; bind 127.0.0.1 plus Host check; only three scopes, checked at runtime; no secrets in errors or logs |
 | III. Reviewable code | Small modules per check (structure below); no spec or task references in code; errors raised as `StoreError`/`SampleDataError` and shown, never swallowed |
 | IV. Test-first | Each pull request starts with failing tests written from its acceptance scenarios; store tests use recorded responses; the evaluation guards against tests that pass with broken checks |
 | V. Simplicity | Five runtime dependencies, each justified; one store interface only because two implementations exist (sample, Shopify); no plugin system for extractors, just a shared `Quantity` type |
 | Dependencies and external APIs | Every API fact linked in research.md; open doc conflicts settled by `verify-store`, not assumed; `uv.lock` committed; pip-audit run as a pinned tool, not a dependency |
-| Workflow | Seven pull requests below, each working and publishable on its own |
+| Workflow | Eight pull requests below, each working and publishable on its own |
 
 No violations; Complexity Tracking is empty.
 
@@ -144,9 +144,9 @@ separate subpackages, as asked, so the page can later be served inside the Shopi
 touching the checks. The web layer depends on `review` and `decisions`, never on `shopify`
 directly; the CLI wires the store in.
 
-## Delivery: seven pull requests
+## Delivery: eight pull requests
 
-Order: 1, 2a, 2b, 3, 5, 6, then the language model check, then 4. The numbers are names, kept so that
+Order: 1, 2a, 2b, 3, 3b, 5, 6, then the language model check, then 4. The numbers are names, kept so that
 earlier references stay valid. PR 5 and PR 6 use nothing from PR 4 except the log view, where past
 decisions are undone; PR 3 needs it too, for undo after a restart, so it is part of PR 3. Until PR 4,
 translations of unknown origin are read but not listed, and the README says so once a store can be
@@ -210,6 +210,20 @@ lines below only name the sections a pull request adds or changes.
   using this computer can use the page, local use only).
 - Done when: from a fresh clone, `uv run translation-review demo` opens the queue; approve, edit,
   reject (with warning) and undo work and survive a restart.
+
+### PR 3b: Language columns and preview
+
+- One row per text with a column per language, checkboxes to hide a column, and an optional preview
+  below each source text. `review.py` (rows), `web/preview.py` (tree from the tokenizer), `web/filters.py`,
+  template and stylesheet. No new dependency: the tokenizer already splits markup, and nothing from the
+  store is passed through, so no HTML sanitizer is needed.
+- Starts with the change to the constitution (1.1.0) and to FR-014, FR-015, FR-017 and FR-027, reviewed
+  by the project owner before any code.
+- Before PR 5, because it changes how the queue is organised, which is simpler with sample data only.
+- README: Quick start and Security updated.
+- Done when: the sample's Italian and Dutch translations share rows, hiding English leaves the warnings
+  unchanged, each translation is decided on its own, and the sample's added link and `<script>` have no
+  effect in the preview.
 
 ### PR 5: Shopify read and sample data loading
 

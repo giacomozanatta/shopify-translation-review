@@ -24,6 +24,8 @@ Open `http://127.0.0.1:8000`. Expected:
 - The queue lists AI-made sample translations, riskiest first; the swapped "2.2 lb" → "2.2 kg"
   item is near the top with its reason highlighted.
 - The correct "2.2 lb" → "1 kg" and the reordered translation show "No warnings found".
+- Italian and Dutch translations of a text share a row; hiding English leaves their warnings
+  unchanged.
 - The word "correct" appears nowhere; the limits statement is visible.
 - Approve, edit and reject (after the reject warning) each show what would be written; undo
   restores the previous text and source; stopping and restarting keeps all of it.
@@ -44,7 +46,8 @@ curl -sI http://127.0.0.1:8000/ | grep -i content-security-policy
 ```
 
 The sample translations with an added link and an added `<script>` appear as escaped source text
-with a high-severity markup warning; nothing is rendered.
+with a high-severity markup warning. With the preview on, the link is plain text and the script is
+absent.
 
 The server is not reachable from another machine on the network.
 

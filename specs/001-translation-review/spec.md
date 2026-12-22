@@ -41,14 +41,21 @@ detect appears above every item with no warnings, each with its reason.
 4. **Given** a translation with no warnings, **When** it is displayed, **Then** it reads
    "No warnings found" and the word "correct" appears nowhere on the page.
 5. **Given** store text that contains HTML or script markup, **When** it is displayed,
-   **Then** it is shown as escaped literal text, never rendered as a preview and never
-   interpreted by the page.
+   **Then** its source is shown as escaped literal text and never interpreted by the page.
 6. **Given** a translation that adds a `<script>` tag or a link the original does not have,
    **When** the reviewer opens the queue, **Then** the item shows a high-severity markup warning
    saying what was added and where.
 7. **Given** a translation where a `<b>` element moved within the sentence but is still there,
    and `</p>` end tags are left out, **When** the reviewer opens the queue, **Then** no markup
    warning is shown for it.
+8. **Given** a text with an Italian and a Dutch translation, **When** the reviewer opens the
+   queue, **Then** English, Italian and Dutch are side by side in one row, and each translation
+   has its own warnings and its own approve, edit and reject.
+9. **Given** the reviewer hides English, **When** the queue is shown, **Then** Italian and Dutch are
+   side by side, still with the warnings from comparing each with the English original.
+10. **Given** a translation that adds a script, a link, an image or an event attribute, **When** the
+    reviewer turns the preview on, **Then** the preview has no script, image, attribute or working
+    link, and the source with its warnings stays visible above it.
 
 ---
 
@@ -268,18 +275,23 @@ false alarms.
 
 - **FR-014**: The queue MUST list translations in risk order: highest warning severity first,
   then number of warnings, then a fixed order (product, field, language), with no-warning items
-  last.
+  last. Translations of the same text share one row, which takes the place of the riskiest of them
+  among the languages shown.
 - **FR-015**: Each item MUST show original, translation, language, field and every warning with
   its reason. Original and translation are shown side by side with the differences the warnings
   point at highlighted; each risk level is shown in words as well as colour, never by colour
-  alone; keyboard focus is always visible. Each item names both languages ("English → Italian"), and
-  the queue can be limited to one translation language and to chosen risk levels: an item
-  is listed under the level of each of its warnings.
+  alone; keyboard focus is always visible. Each language is a
+  named column that can be hidden, English included, as long as one translation language is left;
+  hiding a language never changes the warnings. The queue can be limited to chosen risk levels: a
+  row is shown when a translation in it, in a language shown, has a warning of a chosen level, and is
+  then shown whole.
 - **FR-016**: The page MUST NEVER describe a translation as correct; an item without warnings
   reads "No warnings found". The page MUST state that the checks compare quantities, not what
   they refer to, and do not judge meaning.
 - **FR-017**: The queue MUST show AI-made translations by default and offer an unknown-origin
-  filter; human-reviewed translations MUST NOT appear in the queue.
+  filter; human-reviewed translations MUST NOT be offered for review in the queue. When another
+  translation of the same text is in a row, a translation that is human-reviewed, of unknown origin
+  or missing is shown there for comparison, with its origin and without warnings or buttons.
 - **FR-018**: Separate lists MUST show texts with no translation per language, and outdated
   translations of every origin, human-reviewed included.
 
@@ -312,8 +324,11 @@ false alarms.
   MUST show what would have been written.
 - **FR-026**: Writing MUST require an explicit flag and MUST be refused unless the target store is
   the single allowed store in the configuration.
-- **FR-027**: All store content MUST be treated as untrusted and shown only as escaped text,
-  never as a rendered preview.
+- **FR-027**: All store content MUST be treated as untrusted and shown only as escaped text.
+  On request, a preview MAY be added below the source, never instead of it. It MUST be built from a
+  fixed list of formatting elements that the tool creates itself: paragraphs, headings, lists, tables,
+  line breaks, bold and italic. No attribute, script, style, image or working link from the store may
+  reach it. It MUST say that it is simplified and can differ from the store.
 - **FR-028**: The review page MUST be reachable only from the computer running it.
 
 **Sample data and evaluation**

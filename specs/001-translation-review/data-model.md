@@ -126,6 +126,13 @@ amount; temperature by at most 1 °C; percentages and plain numbers exactly equa
 Sort key (FR-014): highest severity descending, warning count descending, then `position`,
 `field`, `locale`. Items without warnings last.
 
+### ReviewRow
+
+One product text with its cells, one per translation language shown. A cell is a `ReviewItem` when
+its translation is `AUTO_TRANSLATED`, otherwise the `Translation` for comparison, or nothing when it
+is missing. A row exists when at least one cell is a `ReviewItem`. It is ordered by the sort key of
+its first `ReviewItem` in risk order.
+
 Views: `queue` (source `AUTO_TRANSLATED`), `unknown` (source `UNKNOWN`), `missing` (no
 translation), `outdated` (any source, `outdated = true`). `MANUAL` never appears in `queue` or
 `unknown`

@@ -13,7 +13,7 @@ description: "Task list for Translation Review"
 first and must be seen failing before the implementation tasks start. No test uses the network,
 a store or a key.
 
-**Organization**: Phases follow the seven pull requests in plan.md, in the order set there; each phase ends
+**Organization**: Phases follow the eight pull requests in plan.md, in the order set there; each phase ends
 with the project working and publishable. Story labels map tasks to the user stories in spec.md.
 Checks serve the queue (US1); the evaluation is US6.
 
@@ -162,6 +162,33 @@ approve, edit, reject (after the warning) and undo work and survive a restart.
 
 ---
 
+## Phase 4b: Language columns and preview (PR 3b)
+
+**Goal**: US1 scenarios 8 to 10.
+
+**Independent test**: in the demo, compare Italian and Dutch with English hidden, decide on one of
+them, and turn the preview on for the texts with an added link and script.
+
+- [ ] T104 The project owner reviews the change to the constitution, `spec.md`, `data-model.md`, `plan.md` and `contracts/http.md`
+
+### Tests (write first, see them fail)
+
+- [ ] T105 [P] [US1] `tests/test_review.py`: translations of one text share a row; a row takes the place of its riskiest translation among the languages shown; a text with no AI-made translation in a language shown has no row; human-reviewed, unknown and missing translations are in the row but not for review; hiding a language leaves the warnings of the others unchanged
+- [ ] T106 [P] [US1] `tests/test_preview.py`: only the listed elements appear; attributes, scripts, styles, images and link targets never do, including event attributes, `javascript:` links, `svg`, `iframe`, comments and mixed-case tags; text and entities are escaped exactly once; unclosed, stray and malformed tags cannot close or open an element outside the preview; deeply nested markup is handled without an error
+- [ ] T107 [P] [US1] `tests/test_web.py`: columns follow the `language` choice; `en` alone is refused; the last translation language cannot be hidden; each translation has its own forms and fingerprint, and a decision on one leaves the other in the queue; risk levels filter and count by the columns shown; the source and warnings stay visible with the preview on; the chosen view is kept after every action
+
+### Implementation
+
+- [ ] T108 [US1] Rows in `src/translation_review/review.py`
+- [ ] T109 [US1] `src/translation_review/web/preview.py`: tree of listed elements from the tokenizer
+- [ ] T110 [US1] Columns, preview and their choices in `src/translation_review/web/filters.py`, `app.py`, `templates/page.html` and `static/page.css`
+- [ ] T111 [US1] README: Quick start and Security, and `quickstart.md`
+- [ ] T112 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+
+**Checkpoint**: all languages of a text are reviewed together.
+
+---
+
 ## Phase 6: Shopify read and sample data loading (PR 5)
 
 **Goal**: US1 against the development store, in dry run, and the sample data in the store.
@@ -264,12 +291,12 @@ the sample's missing and outdated entries.
 
 ## Dependencies and execution order
 
-- Phases run in the order 1, 2, 3, 4, 6, 7, 8, then the language model check, then 5; each is one
+- Phases run in the order 1, 2, 3, 4, 4b, 6, 7, 8, then the language model check, then 5; each is one
   pull request merged after review before the next starts.
 - Phase 2 needs Phase 1 (project and CI). Phase 3 needs Phase 2 (tags tokenizer, warning types,
   sample loader, evaluation). Phase 4 needs Phase 3 (complete checks). Phase 5 needs Phase 4
   (review, web). Phase 6 needs Phase 4 (log, decisions, web) and T082 passing before T083 starts.
-  Phase 7 needs Phase 6.
+  Phase 7 needs Phase 6. Phase 4b needs Phase 4, and T104 approved before T105 starts.
 - Inside a phase: tests before implementation; models before services; services before web
   and CLI.
 
