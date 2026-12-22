@@ -241,6 +241,29 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 
 ---
 
+## Phase 9: Clearer page
+
+**Goal**: a page for content editors (FR-015, FR-016, FR-025, FR-027, FR-039, FR-040).
+
+- [X] T110 Constitution 1.1.0, `spec.md`, `plan.md`, `data-model.md`, `quickstart.md` and the contracts
+
+### Tests (write first, see them fail)
+
+- [ ] T111 [P] [US1] `tests/test_preview.py`: only the listed elements appear; attributes, scripts, styles, images and link targets never do; text and entities are escaped exactly once; unclosed, stray, malformed and deeply nested tags stay inside the preview; highlights are kept
+- [ ] T112 [P] [US2] `tests/test_changes.py`: only the changed words, with a few words around them
+- [ ] T113 [P] [US1] `tests/shopify/test_store_read.py`: product addresses per language, absent for unpublished products and languages and for anything but `https`
+- [ ] T114 [P] [US1] [US2] `tests/test_web.py`: open and closed items, "Show HTML", order of buttons, "View in store", one-line messages, history, badge, notice
+
+### Implementation
+
+- [ ] T115 [US1] `src/translation_review/web/preview.py` and `src/translation_review/web/changes.py`
+- [ ] T116 [US1] Product addresses in `src/translation_review/shopify/` and `src/translation_review/catalogue.py`
+- [ ] T117 [US1] [US2] `src/translation_review/web/app.py`, `templates/page.html`, `static/page.css`, `src/translation_review/cli.py`
+- [ ] T118 README, screenshots for the project owner
+- [ ] T119 Run `scripts/check.sh`, push, confirm CI green, open the pull request once the owner agrees
+
+---
+
 ## Language model check (after PR 6)
 
 A separate feature: its specification, plan and tasks are written after PR 6 is merged.

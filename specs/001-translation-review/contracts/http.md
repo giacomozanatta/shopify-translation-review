@@ -13,11 +13,19 @@ One server-rendered HTML page with several views. No JavaScript is required.
   without a session, a token that other origins cannot read is enough (OWASP synchronizer token
   pattern).
 - Templates are rendered with autoescape on; store text is never marked safe and store HTML is
-  shown only as escaped source text, never as a rendered preview (FR-027). Highlights are built by
-  splitting the text into escaped segments, not by inserting markup into it.
+  never sent as markup (FR-027). Highlights are built by splitting the text into escaped segments, not
+  by inserting markup into it.
+- The formatted text is a tree built from the tokenizer's output. Its nodes are escaped text, a
+  highlight, or one of `p`, `ul`, `ol`, `li`, `table`, `tr`, `th`, `td`, `br`, `b`, `strong`, `em`, `i`. The template
+  writes each element from this list, without attributes from the store, and always closes it. A
+  heading is written as `p` with a class, so that it stays out of the page's own outline. Any other tag
+  is left out and its text kept; the content of `script` and `style` is left out; a malformed tag
+  appears as text; a link keeps only its text.
+- The only link to another site is "View in store". Its address comes from the store, is used only
+  when it starts with `https://`, and opens with `rel="noopener noreferrer"`.
 - Every response carries `Content-Security-Policy: default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, plus
   `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` (FR-033). The page has no
-  scripts and no images, no `style` attributes and no `<style>` elements; its only resource is the
+  scripts and no image files (its one icon is inline SVG), no `style` attributes and no `<style>` elements; its only resource is the
   local stylesheet below.
 - Error pages show the error code and message from the store, never request headers or tokens
   (FR-034).
@@ -30,19 +38,22 @@ Query parameters, all optional:
 
 | Parameter | Values | Effect |
 |-----------|--------|--------|
-| `view` | `queue` (default), `unknown`, `missing`, `outdated`, `log` | Which list is shown |
+| `view` | `queue` (default), `unknown`, `missing`, `outdated`, `history` | Which list is shown |
 | `language` | `it`, `nl` | Limits the queue to translations into that language; all when absent |
 | `risk` | `high`, `medium`, `low`, `none`, repeatable | Limits the queue to items with a warning of one of these severities, or without warnings for `none`; all when absent |
-| `notice` | log entry id | Shows what that entry wrote or would have written |
+| `notice` | log entry id | Names that decision in one line, with its undo |
 | `changed` | translation key | Shows the "text changed in the store" message for that item |
 | `refused` | log entry id | Shows why an undo of that entry was refused |
-| `synced` | `1` | Says that the store was read again |
+| `synced` | `1` | Says that the store was read |
 | `confirm_reject` | translation key | Shows the reject warning (FR-021) and a confirm button |
 
-The page always shows the mode (offline demo, dry run, or writing to the store), the limits
-statement (FR-016), every unconfirmed write (a `STARTED` entry without outcome, FR-022) with a
-prompt to check it in the store, and, per item, original, translation, language, field, origin,
-warnings with reasons and highlighted spans, or "No warnings found".
+The page always shows a badge for the mode ("Demo", "Dry run" or "Live") with the store's name, and
+every unconfirmed write (a `STARTED` entry without outcome, FR-022) with a prompt to check it in the
+store. The queue, called "To review", carries the notice of FR-016 and, per item, original,
+translation, language, field, origin, warnings with reasons and highlighted spans, or "No warnings
+found". A checkbox on each description, "Show HTML", swaps the formatted text for its source without a
+request; it starts checked when a warning is about the HTML (`UNSAFE_MARKUP`, `MALFORMED_MARKUP`,
+`BLOCK_STRUCTURE`, `INLINE_STRUCTURE`). The history lists each decision on one line (FR-039).
 
 Response: `200 text/html`.
 
@@ -82,7 +93,7 @@ read, returns a `502` page naming the error and keeps what was read before.
 ### `GET /page.css`
 
 The single stylesheet, from `web/static/page.css`, as `text/css`. Small and framework-free: one
-panel per item, original and translation side by side, the log as a table, risk level as a text label with a matching
+panel per item, original and translation side by side, the history as one line per decision, risk level as a text label with a matching
 colour (never colour alone), highlighted differences, a visible focus outline (FR-015).
 
 ### Other
