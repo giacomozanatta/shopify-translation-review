@@ -2,6 +2,7 @@ from translation_review.catalogue import Catalogue, Source, Translation, Transla
 from translation_review.log import (
     Action,
     Change,
+    DraftUse,
     Log,
     LogEntry,
     LogView,
@@ -46,9 +47,11 @@ class Decisions:
         current = self.require_unchanged(key, seen)
         return self._record(current, Action.APPROVE, Version(current.value, Source.MANUAL))
 
-    def edit(self, key: TranslationKey, seen: str, value: str) -> LogEntry:
+    def edit(
+        self, key: TranslationKey, seen: str, value: str, draft: DraftUse | None = None
+    ) -> LogEntry:
         current = self.require_unchanged(key, seen)
-        return self._record(current, Action.EDIT, Version(value, Source.MANUAL))
+        return self._record(current, Action.EDIT, Version(value, Source.MANUAL), draft)
 
     def reject(self, key: TranslationKey, seen: str) -> LogEntry:
         return self._record(self.require_unchanged(key, seen), Action.REJECT, None)
@@ -79,7 +82,13 @@ class Decisions:
             raise TextChanged
         return current
 
-    def _record(self, current: Translation, action: Action, after: Version | None) -> LogEntry:
+    def _record(
+        self,
+        current: Translation,
+        action: Action,
+        after: Version | None,
+        draft: DraftUse | None = None,
+    ) -> LogEntry:
         return self._carry_out(
             Change(
                 current.key,
@@ -88,6 +97,7 @@ class Decisions:
                 after,
                 current.text.digest,
                 current.outdated,
+                draft=draft,
             )
         )
 

@@ -17,7 +17,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from translation_review.ai.check import AiResult, TextPair
-from translation_review.ai.results import SavedResults
+from translation_review.ai.drafts import Draft, Drafter, Drafts
+from translation_review.ai.results import SavedResults, average_cost
 from translation_review.ai.run import Checker
 from translation_review.catalogue import (
     TRANSLATION_LANGUAGES,
@@ -28,7 +29,7 @@ from translation_review.catalogue import (
 )
 from translation_review.checks.warnings import WarningKind
 from translation_review.decisions import Decisions, TextChanged, UndoRefused
-from translation_review.log import Action, Status
+from translation_review.log import Action, DraftUse, Status
 from translation_review.review import (
     NO_RESULTS,
     LogLine,
@@ -37,8 +38,10 @@ from translation_review.review import (
     missing,
     queue,
     review,
+    review_draft,
     texts_of,
 )
+from translation_review.sample_data import load_ai_results
 from translation_review.stores import StoreError
 from translation_review.web.changes import changes
 from translation_review.web.filters import (
@@ -116,11 +119,14 @@ def create_app(
     sync: Callable[[], None] | None = None,
     ai_results: SavedResults | None = None,
     checker: Checker | None = None,
+    drafts: Drafts | None = None,
+    drafter: Drafter | None = None,
 ) -> FastAPI:
     """The review page.
 
     With a sync function, which reads the store again, the page has a button for it.
     With AI results, each item shows its own. With a checker, the page can ask for new ones.
+    Drafts are shown and decided on; with a drafter, the page can ask for new ones.
     """
 
     @asynccontextmanager
@@ -185,13 +191,27 @@ def create_app(
         confirm_reject: str | None = None,
         synced: bool = False,
         checked: str | None = None,
+        drafted: str | None = None,
+        discarded: str | None = None,
     ) -> HTMLResponse:
         if view is View.CHECK and checker is None:
             raise HTTPException(404, "This page needs the option --ai.")
         local = decisions.view()
-        focused_key = changed or confirm_reject or checked
+        focused_key = changed or confirm_reject or checked or drafted or discarded
         saved = NO_RESULTS if ai_results is None else ai_results.latest()
         focused = None if focused_key is None else _item(decisions, _parse_key(focused_key), saved)
+        written = {} if drafts is None else drafts.latest()
+
+        def draft_of(item: ReviewItem) -> tuple[Draft, ReviewItem | None] | None:
+            """The draft for an item, and what the checks say about it."""
+            draft = written.get(texts_of(item.translation).digest)
+            if draft is None:
+                return None
+            if draft.text is None or draft.text == item.translation.value:
+                return draft, None
+            names = local.catalogue.protected_names
+            return draft, review_draft(item.translation, draft.text, names, saved)
+
         items = queue(local.catalogue, saved) if view is View.QUEUE else []
         absent = missing(local.catalogue) if view is View.MISSING else []
         locales = Counter(
@@ -211,7 +231,13 @@ def create_app(
             "checker": checker,
             "run": None if checker is None else checker.run,
             "calls": len(unchecked(filters)) if view is View.CHECK else 0,
+            "cost_of_a_check": average_cost(saved.values())
+            or average_cost(load_ai_results().latest().values()),
             "checked": checked is not None,
+            "drafted": drafted is not None,
+            "discarded": discarded is not None,
+            "draft_of": draft_of,
+            "drafter": drafter,
             "synced": synced,
             "view": view,
             "filters": filters,
@@ -321,6 +347,58 @@ def create_app(
             checker.stop()
             return _redirect(filters, view=View.CHECK)
 
+    if drafter is not None:
+
+        @app.post("/ai/fix", dependencies=[Depends(require_token)])
+        async def fix_item(
+            product_id: Annotated[str, Form()],
+            field: Annotated[Field, Form()],
+            locale: Annotated[Locale, Form()],
+            fingerprint: Annotated[str, Form()],
+            filters: Annotated[Filters, Depends(filters_from_form)],
+        ) -> RedirectResponse:
+            key = TranslationKey(product_id, field, locale)
+            try:
+                translation = decisions.require_unchanged(key, fingerprint)
+            except TextChanged:
+                return _redirect(filters, changed=_format_key(key))
+            names = decisions.catalogue().protected_names
+            saved = NO_RESULTS if ai_results is None else ai_results.latest()
+            item = review(translation, names, saved)
+            if item.warnings:
+                await run_in_threadpool(drafter.fix, item, names)
+            return _redirect(filters, drafted=_format_key(key))
+
+    if drafts is not None:
+
+        @app.post("/ai/draft", dependencies=[Depends(require_token)])
+        async def decide_on_draft(
+            product_id: Annotated[str, Form()],
+            field: Annotated[Field, Form()],
+            locale: Annotated[Locale, Form()],
+            fingerprint: Annotated[str, Form()],
+            draft_id: Annotated[int, Form()],
+            action: Annotated[Literal["approve", "edit", "discard"], Form()],
+            filters: Annotated[Filters, Depends(filters_from_form)],
+            value: Annotated[str, Form()] = "",
+        ) -> RedirectResponse:
+            key = TranslationKey(product_id, field, locale)
+            try:
+                translation = decisions.require_unchanged(key, fingerprint)
+                draft = drafts.latest().get(texts_of(translation).digest)
+                if draft is None or draft.id != draft_id or draft.text is None:
+                    raise TextChanged
+                if action == "discard":
+                    drafts.dismiss(draft)
+                    return _redirect(filters, discarded=_format_key(key))
+                text = draft.text if action == "approve" else _edited_text(value)
+                use = DraftUse.UNCHANGED if text == draft.text else DraftUse.CHANGED
+                entry = decisions.edit(key, fingerprint, text, use)
+            except TextChanged:
+                return _redirect(filters, changed=_format_key(key))
+            drafts.dismiss(draft)
+            return _redirect(filters, notice=entry.id)
+
     if sync is not None:
 
         @app.post("/sync", dependencies=[Depends(require_token)])
@@ -342,7 +420,11 @@ def _templates() -> Jinja2Templates:
     templates = Jinja2Templates(directory=_HERE / "templates")
     templates.env.trim_blocks = templates.env.lstrip_blocks = True
     templates.env.filters.update(
-        segments=segments, preview=preview, changes=changes, local_time=_local_time
+        segments=segments,
+        preview=preview,
+        changes=changes,
+        local_time=_local_time,
+        dollars=_dollars,
     )
     templates.env.tests["html_first"] = _is_html_first
     templates.env.globals.update(
@@ -369,6 +451,10 @@ def _is_html_first(item: ReviewItem) -> bool:
         or points_inside_tags(item.translation.value, warning.translation_spans)
         for warning in item.warnings
     )
+
+
+def _dollars(cost: float) -> str:
+    return "less than $0.01" if cost < 0.01 else f"about ${cost:.2f}"
 
 
 def _local_time(moment: datetime) -> str:

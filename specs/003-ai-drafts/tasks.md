@@ -4,11 +4,11 @@ Tests come first in each part and are seen failing. No test calls a model.
 
 ## Part 1: Fix one translation (first pull request)
 
-- [ ] T001 [US1] Tests: `tests/ai/test_drafts.py`, `tests/ai/test_model.py` (cost), `tests/test_log.py`, `tests/test_ai_page.py`, `tests/test_ai_commands.py`
-- [ ] T002 [US1] Cost of a call, saved with each result and shown before "Check all"
-- [ ] T003 [US1] Drafts: instructions, model call, table
-- [ ] T004 [US1] Page: "Fix with Claude", the draft, approve, edit, discard; history
-- [ ] T005 [US1] `evaluate --fix`, its numbers in the README, recorded drafts in the demo
+- [x] T001 [US1] Tests: `tests/ai/test_drafts.py`, `tests/ai/test_model.py` (cost), `tests/test_log.py`, `tests/test_ai_page.py`, `tests/test_ai_commands.py`
+- [x] T002 [US1] Cost of a call, saved with each result and shown before "Check all"
+- [x] T003 [US1] Drafts: instructions, model call, table
+- [x] T004 [US1] Page: "Fix with Claude", the draft, approve, edit, discard; history
+- [x] T005 [US1] `evaluate --fix`, its numbers in the README, recorded drafts in the demo
 
 ## Part 2: Translate one, draft many
 

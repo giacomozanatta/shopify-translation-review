@@ -1,9 +1,13 @@
 import json
 from collections.abc import Collection, Iterable, Iterator
+from dataclasses import asdict
+from datetime import datetime
 from hashlib import sha256
 from importlib.resources import files
 from typing import Any
 
+from translation_review.ai.check import AiResult
+from translation_review.ai.drafts import Draft
 from translation_review.ai.results import RecordedResults
 from translation_review.catalogue import (
     Catalogue,
@@ -28,14 +32,29 @@ class SampleDataError(Exception):
 
 
 def load_catalogue(apply_updates: bool = True) -> Catalogue:
-    content = files(__package__).joinpath("products.json").read_text(encoding="utf-8")
-    return parse_catalogue(json.loads(content), apply_updates)
+    return parse_catalogue(_read("products.json"), apply_updates)
 
 
 def load_ai_results() -> RecordedResults:
-    """What the AI check found in the sample translations when it was last recorded."""
-    content = files(__package__).joinpath("ai_results.json").read_text(encoding="utf-8")
-    return RecordedResults(content)
+    """What the AI check found in the sample translations, and in the drafts that correct them."""
+    entries = _read("ai_results.json") + _read("ai_drafts.json")["results"]
+    return RecordedResults(AiResult(**_with_date(entry)) for entry in entries)
+
+
+def load_drafts() -> list[Draft]:
+    return [Draft(**_with_date(entry)) for entry in _read("ai_drafts.json")["drafts"]]
+
+
+def as_record(entry: AiResult | Draft) -> dict[str, Any]:
+    return asdict(entry) | {"created_at": entry.created_at.isoformat()}
+
+
+def _with_date(entry: dict[str, Any]) -> dict[str, Any]:
+    return entry | {"created_at": datetime.fromisoformat(entry["created_at"])}
+
+
+def _read(name: str) -> Any:  # noqa: ANN401
+    return json.loads(files(__package__).joinpath(name).read_text(encoding="utf-8"))
 
 
 def parse_catalogue(data: dict[str, Any], apply_updates: bool = True) -> Catalogue:

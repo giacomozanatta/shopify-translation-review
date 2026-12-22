@@ -8,7 +8,7 @@ import pytest
 
 from conftest import WRONG_WEIGHT
 from translation_review.catalogue import Source
-from translation_review.log import Action, Change, Log, Status, Version
+from translation_review.log import Action, Change, DraftUse, Log, Status, Version
 
 EDIT = Change(
     WRONG_WEIGHT,
@@ -93,6 +93,7 @@ def test_local_entry_is_stored_with_every_detail(tmp_path: Path) -> None:
         "source_after": "MANUAL",
         "original_digest": "digest of the original",
         "was_outdated": 1,
+        "draft": None,
         "undoes": None,
         "error": None,
     }
@@ -161,3 +162,16 @@ def test_a_started_write_has_only_one_outcome(log: Log) -> None:
 
     with pytest.raises(sqlite3.IntegrityError):
         log.record_failed(started, "too late")
+
+
+def test_use_of_a_draft_is_kept_with_the_decision_and_its_outcome(tmp_path: Path) -> None:
+    log = Log(tmp_path / "log.sqlite3")
+    started = log.record_started(replace(EDIT, draft=DraftUse.CHANGED))
+    log.record_written(started)
+    log.record_local(EDIT)
+
+    assert [entry.change.draft for entry in log.entries()] == [
+        DraftUse.CHANGED,
+        DraftUse.CHANGED,
+        None,
+    ]

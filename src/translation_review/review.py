@@ -1,6 +1,6 @@
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from types import MappingProxyType
 
@@ -58,6 +58,17 @@ def review(
         warnings += findings(ai_result.answer, translation.text.value, translation.value)
     by_severity = sorted(warnings, key=lambda warning: warning.kind.severity, reverse=True)
     return ReviewItem(translation, tuple(by_severity), fingerprint(translation), ai_result)
+
+
+def review_draft(
+    translation: Translation,
+    text: str,
+    protected_names: Sequence[str],
+    ai_results: Mapping[str, AiResult],
+) -> ReviewItem:
+    """Check a new text as if it were already the translation of the current original."""
+    drafted = replace(translation, value=text, outdated=False)
+    return review(drafted, protected_names, ai_results)
 
 
 def texts_of(translation: Translation) -> TextPair:

@@ -62,6 +62,11 @@ clear, and a model can answer differently each time, so a real catalogue will gi
 `uv run translation-review evaluate --ai` repeats the measurement in about three minutes and sends
 only the invented texts to Anthropic.
 
+Claude can also draft corrections. In one run on the 10 sample translations with errors, 15 of the 17
+errors were gone, and 95% of the words stayed as they were. The other two were corrected as well, but the
+AI check raised a false alarm on that draft, so they are not counted. That is also the only new high
+warning. `uv run translation-review evaluate --fix` repeats this in about a minute.
+
 ## Quick start
 
 One command starts the demo from a clone of this repository. It needs
@@ -75,8 +80,8 @@ uv run translation-review demo
 The review page is then at <http://127.0.0.1:8000>, with the AI-made sample translations in order of
 risk. Each one can be approved, edited or rejected, and the page "History" can undo a decision.
 Items without warnings are closed lines that open to their text. The page "Missing" lists the texts
-that have no translation yet. The results of the AI check were recorded once, on the date shown with
-them, and the demo never calls the model.
+that have no translation yet. The results of the AI check and the drafts by Claude were recorded once,
+on the date shown with them, and the demo never calls the model.
 Decisions are kept in `var/demo.sqlite3` in the current folder. Deleting that file while the demo is
 stopped resets it.
 
@@ -178,6 +183,9 @@ the background with its progress and a button to stop it.
 uv run --env-file .env translation-review ai-check
 ```
 
+The page shows an estimated cost for each result and before "Check all". Claude Code computes it from list
+prices, so it is not a bill. With a Claude subscription, use counts towards the plan.
+
 `ai-check` checks the whole list from the command line and never changes the store. Results are kept on
 this computer, and a translation is checked again only if its text, its original, the model or the
 instructions change.
@@ -186,6 +194,18 @@ The model lists the facts of both texts with quotes, and says whether the meanin
 compares the facts itself and ignores any finding whose quote is not in the text. A different fact gives
 a high warning, a changed meaning a medium one, and an unsure answer a low one. The AI check only adds
 warnings: it cannot remove one, or approve, edit or reject a translation.
+
+### Corrections by Claude
+
+"Fix with Claude" drafts a correction of a translation with warnings. It is on the page only with `serve
+--ai`. The model gets both texts, the warnings and the protected names, and is told to change nothing
+else. The draft is then checked like any other translation, by the rules and by the AI check, which
+takes about 15 seconds in all.
+
+The draft appears below the current translation, with its changes marked and its remaining warnings. It
+can be approved, edited or discarded. Until then it stays on this computer. An approved draft is saved
+like an edit, and the history says that Claude drafted it. If the original or the translation changes
+first, the draft is no longer shown.
 
 ## Security
 
@@ -202,7 +222,8 @@ and make decisions.
 - Decisions are written to a store only with `serve --write`. Otherwise they stay on this computer.
   Every decision stays in a local log whose entries are never changed or deleted.
 - Product texts leave this computer only when the AI check is run, which sends them to Anthropic. The model gets
-  no tools and no store credentials, and its answers can only become warnings.
+  no tools and no store credentials, and its answers can only become warnings, or
+  drafts that a person has to approve.
 - Only one store can be changed, by the commands that need `--write`. The access token is kept in
   memory, and neither it nor the client secret appears in errors or logs.
 

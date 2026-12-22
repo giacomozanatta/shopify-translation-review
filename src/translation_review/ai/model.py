@@ -3,6 +3,7 @@ import os
 import subprocess
 import tempfile
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 _TIME_LIMIT_SECONDS = 60
@@ -12,11 +13,19 @@ class ModelError(Exception):
     """Why there is no usable answer, in words for the reviewer."""
 
 
+@dataclass(frozen=True)
+class Reply:
+    """An answer, with its estimated cost in dollars if known."""
+
+    content: dict[str, Any]
+    cost: float | None
+
+
 class LanguageModel(Protocol):
     @property
     def name(self) -> str: ...
 
-    def answer(self, text: str) -> dict[str, Any]: ...
+    def answer(self, text: str) -> Reply: ...
 
 
 class ClaudeCommand:
@@ -38,7 +47,7 @@ class ClaudeCommand:
             *("--tools", "", "--strict-mcp-config", "--safe-mode", "--no-session-persistence"),
         ]
 
-    def answer(self, text: str) -> dict[str, Any]:
+    def answer(self, text: str) -> Reply:
         with tempfile.TemporaryDirectory() as empty_folder:
             try:
                 process = subprocess.run(  # noqa: S603
@@ -56,7 +65,7 @@ class ClaudeCommand:
                 raise ModelError(f"Claude Code cannot be started: {error.strerror}") from error
             except subprocess.TimeoutExpired:
                 raise ModelError(f"no answer within {self._time_limit:g} seconds") from None
-        return _structured_output(process.stdout)
+        return _reply(process.stdout)
 
 
 def _environment() -> dict[str, str]:
@@ -68,7 +77,7 @@ def _environment() -> dict[str, str]:
     }
 
 
-def _structured_output(printed: str) -> dict[str, Any]:
+def _reply(printed: str) -> Reply:
     try:
         output = json.loads(printed)
     except ValueError:
@@ -77,6 +86,7 @@ def _structured_output(printed: str) -> dict[str, Any]:
         case {"is_error": True, "result": str(reason)}:
             raise ModelError(reason)
         case {"structured_output": dict(answer)}:
-            return answer
+            cost = output.get("total_cost_usd")
+            return Reply(answer, float(cost) if isinstance(cost, int | float) else None)
         case _:
             raise ModelError("no answer in the expected format")

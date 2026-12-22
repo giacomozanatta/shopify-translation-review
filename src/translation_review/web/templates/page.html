@@ -76,9 +76,76 @@ AI check not run
 AI check not run: {{ result.error }}
 {% else %}
 {% if item.warnings | selectattr("kind", "in", ai_kinds) | list %}AI check{% else %}AI check: nothing found{% endif %}
- · {{ result.model }} · instructions {{ result.version }} · {{ result.created_at | local_time }}
+ · {{ result.model }} · instructions {{ result.version }} · {{ result.created_at | local_time }}{% if result.cost %} · {{ result.cost | dollars }}{% endif %}
+
 {% endif %}
 </p>
+{% endmacro %}
+
+{% macro warning_list(warnings) %}
+<ul class="warnings">
+{% for warning in warnings %}
+{% set level = warning.kind.severity.name | capitalize %}
+<li><span class="risk {{ level | lower }}">{{ level }}</span> <span>{{ warning.reason }}</span></li>
+{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro draft_fields(item, draft) %}
+{{ form_fields(item) }}
+<input type="hidden" name="draft_id" value="{{ draft.id }}">
+{% endmacro %}
+
+{% macro draft_panel(item, draft, drafted, name) %}
+{% set translation = drafted.translation %}
+{% set text = translation.text %}
+<section class="draft" aria-label="Draft of {{ name }}">
+<h4>Draft by Claude</h4>
+<p>{{ draft.change }}</p>
+<p class="origin">{{ draft.model }} · instructions {{ draft.version }} · {{ draft.created_at | local_time }}{% if draft.cost %} · {{ draft.cost | dollars }}{% endif %}</p>
+{% if drafted.warnings %}
+{{ warning_list(drafted.warnings) }}
+{% else %}
+<p class="clean">No warnings found</p>
+{% endif %}
+{{ ai_line(drafted) }}
+<div class="sides">
+<section>
+<h4>Changes</h4>
+<div class="text" lang="{{ translation.locale }}">
+{%- for piece, part in text.field | changes(item.translation.value, translation.value) -%}
+{% if part.value == "removed" %}<del>{{ piece }}</del>{% elif part.value == "added" %}<ins>{{ piece }}</ins>{% elif part.value == "gap" %}…{% else %}{{ piece }}{% endif %}{{ " " }}
+{%- endfor -%}
+</div>
+</section>
+<section>
+<h4>New text</h4>
+{{ item_text(text.field, translation.value, drafted.warnings, "translation_spans", translation.locale) }}
+</section>
+{% if text.field == description %}
+<label class="show-html"><input type="checkbox" autocomplete="off"{% if drafted is html_first %} checked{% endif %}> Show HTML</label>
+{% endif %}
+</div>
+<div class="actions">
+<form method="post" action="/ai/draft" autocomplete="off">
+{{ draft_fields(item, draft) }}
+<button name="action" value="approve" class="main" aria-label="Approve draft of {{ name }}">Approve draft</button>
+</form>
+<details class="edit">
+<summary aria-label="Edit draft of {{ name }}">Edit draft</summary>
+<form method="post" action="/ai/draft" autocomplete="off">
+{{ draft_fields(item, draft) }}
+<textarea name="value" rows="{{ 12 if text.field == description else 2 }}" required lang="{{ translation.locale }}" aria-label="New text for {{ name }}">
+{{ translation.value }}</textarea>
+<button name="action" value="edit" class="main">Save</button>
+</form>
+</details>
+<form method="post" action="/ai/draft" autocomplete="off">
+{{ draft_fields(item, draft) }}
+<button name="action" value="discard" aria-label="Discard draft of {{ name }}">Discard</button>
+</form>
+</div>
+</section>
 {% endmacro %}
 
 {% macro item_panel(item, focused=false, confirming=false) %}
@@ -103,12 +170,7 @@ AI check not run: {{ result.error }}
 {% endif %}
 </summary>
 {% if item.warnings %}
-<ul class="warnings">
-{% for warning in item.warnings %}
-{% set level = warning.kind.severity.name | capitalize %}
-<li><span class="risk {{ level | lower }}">{{ level }}</span> <span>{{ warning.reason }}</span></li>
-{% endfor %}
-</ul>
+{{ warning_list(item.warnings) }}
 {% endif %}
 {% if has_ai %}
 {{ ai_line(item) }}
@@ -126,6 +188,13 @@ AI check not run: {{ result.error }}
 <label class="show-html"><input type="checkbox" autocomplete="off"{% if item is html_first %} checked{% endif %}> Show HTML</label>
 {% endif %}
 </div>
+{% set draft, drafted = draft_of(item) or (none, none) %}
+{% if draft and not drafted %}
+<p class="ai">{% if draft.error %}No draft: {{ draft.error }}{% else %}Claude suggests no change: {{ draft.change }}{% endif %}</p>
+{% endif %}
+{% if drafted and not confirming %}
+{{ draft_panel(item, draft, drafted, name) }}
+{% else %}
 <div class="actions">
 {% if confirming %}
 <form method="post" action="/decisions" autocomplete="off">
@@ -155,15 +224,28 @@ AI check not run: {{ result.error }}
 {{ form_fields(item) }}
 <button name="action" value="reject" class="danger" aria-label="Reject {{ name }}">Reject</button>
 </form>
-{% if checker and not checker.is_current(item.ai_result) %}
-<form method="post" action="/ai/check" autocomplete="off" class="ask">
-{{ form_fields(item) }}
+{% set can_check = checker and not checker.is_current(item.ai_result) %}
+{% set can_fix = drafter and item.warnings %}
+{% if can_check or can_fix %}
+<div class="ask">
 <span>Sends the text to Anthropic</span>
+{% if can_check %}
+<form method="post" action="/ai/check" autocomplete="off">
+{{ form_fields(item) }}
 <button aria-label="Check {{ name }} with Claude">Check with Claude</button>
 </form>
 {% endif %}
+{% if can_fix %}
+<form method="post" action="/ai/fix" autocomplete="off">
+{{ form_fields(item) }}
+<button aria-label="Fix {{ name }} with Claude">Fix with Claude</button>
+</form>
 {% endif %}
 </div>
+{% endif %}
+{% endif %}
+</div>
+{% endif %}
 </details>
 </article>
 {% endmacro %}
@@ -297,6 +379,8 @@ Only decisions saved locally can be undone.
 <div class="message problem" role="status"><p><strong>Not checked:</strong> {{ about.text.product_title }}, {{ languages[about.locale] }} {{ fields[about.text.field] | lower }}</p></div>
 {% endif %}
 {{ item_panel(focused, focused=true) }}
+{% elif drafted or discarded %}
+{{ item_panel(focused, focused=true) }}
 {% elif confirming %}
 <div class="message problem" role="status"><p><strong>Reject this translation?</strong>
 {% if mode == "Live" %}
@@ -353,6 +437,9 @@ Automatic translation may add it again. To prevent that, edit it instead.</p></d
 {% elif calls %}
 <p>This makes {{ calls }} call{% if calls > 1 %}s{% endif %} to Claude, one for each translation in the filtered list that has no current result.
 The texts are sent to Anthropic. You can go on reviewing in the meantime.</p>
+{% if cost_of_a_check %}
+<p>Estimated cost: {{ (cost_of_a_check * calls) | dollars }} at list prices. This is not a bill: with a Claude subscription, use counts towards the plan.</p>
+{% endif %}
 <div class="buttons">
 <form method="post" action="/ai/run" autocomplete="off">
 {{ page_fields() }}
@@ -392,6 +479,9 @@ The texts are sent to Anthropic. You can go on reviewing in the meantime.</p>
 </summary>
 {% if entry.error %}
 <p class="failed">{{ entry.error }}</p>
+{% endif %}
+{% if entry.change.draft %}
+<p class="origin">Drafted by Claude{% if entry.change.draft == "CHANGED" %}, changed by the reviewer{% endif %}</p>
 {% endif %}
 {{ entry_text(entry.change) }}
 </details>

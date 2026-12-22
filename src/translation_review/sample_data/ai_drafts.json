@@ -1,0 +1,1784 @@
+{
+ "drafts": [
+  {
+   "texts_digest": "d123544fd8a37d034ababe46fa78f331c7aacc552bbd01eb087f19e9f5123d78",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "<p><strong>Een warme parka</strong> voor koude dagen, van winterwandelingen tot lang wachten bij de bushalte. Weegt 1 kg.</p>\n<p>De vulling blijft warm als hij vochtig wordt en de lange snit bedekt je heupen als je gaat zitten. De rits gaat aan beide kanten open, zodat je vrij beweegt op de fiets.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>Verstelbare capuchon met afneembare rand</li>\n<li>2 gevoerde steekzakken</li>\n<li>Binnenzak met rits, 18 cm diep</li>\n<li>Geribde manchetten die de wind buiten houden</li>\n</ul>\n<h3>Pasvorm</h3>\n<p>Normale pasvorm, met ruimte voor een trui. Ruglengte in maat M: 84 cm. Het model is 1,83 m lang en draagt maat L.</p>\n<h3>Materiaal en onderhoud</h3>\n<p>Buitenkant en vulling: 100% gerecycled polyester.</p>\n<p>Machinewas op 30 °C. Niet strijken.</p>",
+   "change": "Corrected the weight from 2,2 kg to 1 kg (2.2 lb) and closed the <strong> tag after \"Een warme parka\".",
+   "error": null,
+   "seconds": 4.2,
+   "cost": 0.014713999999999998,
+   "created_at": "2026-12-22T21:31:09+00:00",
+   "id": null
+  },
+  {
+   "texts_digest": "b86cff2644e7c9b23db83abfb63fb5b629072ec0a6d30f5a0c7cae7d134d34d9",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "<p>Uno scarponcino robusto per sentieri bagnati e terreni rocciosi. Nella foto la taglia EU 42. Un paio pesa 1,5 kg.</p>\n<p>Il gambale alto sostiene la caviglia sui terreni irregolari e la suola scolpita fa presa nel fango. Gli scarponcini si adattano in fretta al piede: indossali prima in casa per qualche sera.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Altezza del gambale: 15 cm</li>\n<li>Fodera impermeabile</li>\n<li>Puntale in gomma che protegge dai sassi</li>\n<li>Soletta estraibile</li>\n</ul>\n<h3>Cura</h3>\n<p>Spazzola via il fango secco e lascia asciugare gli scarponcini lontano dal termosifone. Tratta la pelle con la cera due volte a stagione.</p>",
+   "change": "Restored the size to EU 42 and added the missing \"waterproof lining\" list item in its original position.",
+   "error": null,
+   "seconds": 5.5,
+   "cost": 0.014882,
+   "created_at": "2026-12-22T21:31:10+00:00",
+   "id": null
+  },
+  {
+   "texts_digest": "a0ed9b0d0a6c42cd0558b82442012721cfcc44a5af32653a2cf7894966ff0bbc",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "<p>Een stevige schoen voor natte paden en rotsachtig terrein. Afgebeeld in maat EU 42. Een paar weegt 1,5 kg.</p>\n<p>De hoge schacht steunt je enkel op oneffen terrein en het diepe profiel heeft grip in de modder. De schoenen hoeven nauwelijks ingelopen te worden: draag ze eerst een paar avonden in huis.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>Schachthoogte: 15 cm</li>\n<li>Waterdichte voering</li>\n<li>Rubberen neus die beschermt tegen stenen</li>\n<li>Uitneembare binnenzool</li>\n</ul>\n<h3>Onderhoud</h3>\n<p>Borstel droge modder weg en laat de schoenen niet bij de verwarming drogen. Behandel het leer twee keer per seizoen met was.</p>",
+   "change": "Changed the weight to the Dutch notation \"1,5 kg\" and removed the added link from the second list item.",
+   "error": null,
+   "seconds": 4.6,
+   "cost": 0.0114736,
+   "created_at": "2026-12-22T21:31:23+00:00",
+   "id": null
+  },
+  {
+   "texts_digest": "16d5d2637cacab983d0452b314a0fe8bf833bb746d50f1ac72c660481441361b",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "<p>Una giacca casual per le giornate ventose in riva al mare. Esterno in cotone, fodera in lana. Non adatta all'asciugatrice.</p>\n<p>La trama fitta blocca il vento e il colletto si alza quando il tempo cambia. Il tessuto si ammorbidisce con l'uso e acquista carattere negli anni.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Bottoni in metallo</li>\n<li>2 tasche sul petto con patta</li>\n<li>Linguette regolabili in vita</li>\n</ul>\n<h3>Vestibilità</h3>\n<p>Disponibile nelle taglie S, M e L. La taglia M ha una vita di 81 cm. Il modello indossa la taglia {{ size }}.</p>",
+   "change": "Swapped the shell and lining materials back, converted the 32 in waist to 81 cm, and restored the {{ size }} placeholder.",
+   "error": null,
+   "seconds": 4.1,
+   "cost": 0.010377599999999999,
+   "created_at": "2026-12-22T21:31:23+00:00",
+   "id": null
+  },
+  {
+   "texts_digest": "ae87b9b8c8c75e9a372ba626f3ddddc5c892886bc2d9e24990c4cd76514af925",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "<p>Een casual jas voor winderige dagen aan het water. Buitenkant van katoen, voering van wol. Niet geschikt voor de wasdroger.</p>\n<p>De dichte weving houdt de wind tegen en de kraag kan omhoog als het weer omslaat. De stof wordt zachter door het dragen en krijgt met de jaren een eigen karakter.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>Metalen knopen</li>\n<li>2 borstzakken met klep</li>\n<li>Verstelbare lussen in de taille</li>\n</ul>\n<h3>Pasvorm</h3>\n<p>Verkrijgbaar in S, M en L. Maat M heeft een taille van 81 cm. Het model draagt maat {{ size }}.</p>",
+   "change": "Changed \"suitable for tumble drying\" to \"not suitable\" and removed the added script from the last paragraph.",
+   "error": null,
+   "seconds": 3.7,
+   "cost": 0.0089676,
+   "created_at": "2026-12-22T21:31:33+00:00",
+   "id": null
+  },
+  {
+   "texts_digest": "d9cdc86d10da0dbef3229b1ae9f6f56509ba9172030b814cf662e26713daadf1",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "Nordvik Tarnfell regenjas",
+   "change": "Restored the model name \"Tarnfell\", which had been changed to \"Tarnveld\".",
+   "error": null,
+   "seconds": 2.3,
+   "cost": 0.0044215999999999995,
+   "created_at": "2026-12-22T21:31:32+00:00",
+   "id": null
+  },
+  {
+   "texts_digest": "424d2e7f1c1c90ecc0781a4ee07fca465dcc5f5b104a9938fb3510baf3c88ec5",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "<p>Il nylon riciclato leggero con cuciture interamente nastrate ti tiene all'asciutto in cresta, in bici e sulla strada per il lavoro, poi si ripiega fino a stare in borsa.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Il cappuccio si ripiega nel colletto</li>\n<li>Aperture di ventilazione sotto le braccia</li>\n<li>Si ripone nella sua stessa tasca</li>\n</ul>\n<h3>Vestibilità e cura</h3>\n<p>Lunghezza sul retro 71 cm.<br>Lavare a 30 °C.</p>\n<p>Abbastanza ampia per un pile sotto. Chiudi tutte le cerniere prima del lavaggio e appendi la giacca ad asciugare.</p>",
+   "change": "Converted the back length of 28 in to 71 cm and restored the missing line break before the washing instruction.",
+   "error": null,
+   "seconds": 4.1,
+   "cost": 0.009893599999999999,
+   "created_at": "2026-12-22T21:31:39+00:00",
+   "id": null
+  },
+  {
+   "texts_digest": "ed09872d6f1e058b8e0605c860011ac048454764c4489ec4452707b75215e099",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "<p>Licht gerecycled nylon met volledig getapete naden houdt je droog op de bergkam, op de fiets en onderweg naar je werk, en past daarna klein opgevouwen in je tas.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>De capuchon is op te vouwen in de kraag</li>\n<li>Ventilatieopeningen onder de armen</li>\n<li>Op te bergen in zijn eigen zak</li>\n</ul>\n<h3>Pasvorm en onderhoud</h3>\n<p>Ruglengte 71 cm.<br>Wassen op 30 °C.</p>\n<p>Ruim genoeg voor een fleece eronder. Sluit alle ritsen voor het wassen en hang de jas op om te drogen.</p>",
+   "change": "Corrected the washing temperature from 86 °C to 30 °C, the proper conversion of 86 °F.",
+   "error": null,
+   "seconds": 3.9,
+   "cost": 0.0093116,
+   "created_at": "2026-12-22T21:31:44+00:00",
+   "id": null
+  },
+  {
+   "texts_digest": "271782ae45d2a5688a99b4a392e85100791ed63a70e0c19f9105d12738cfd03a",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "<p>Un guanto imbottito per mani fredde e lunghe giornate invernali. Tiene calde le mani fino a -10 °C. Funziona con i touchscreen.</p>\n<p>Il palmo è rinforzato dove impugni i bastoncini da sci o il manubrio. Il polsino lungo va sopra la manica e si chiude con una mano sola.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Dorso antivento</li>\n<li>Fodera morbida in pile</li>\n<li>Clip che tiene unito il paio</li>\n</ul>\n<h3>Taglia e cura</h3>\n<p>Taglie da XS a XL. Se sei tra due taglie, scegli la più grande: l'aria tra guanto e mano tiene caldo.</p>\n<p>Lavare a mano e asciugare a temperatura ambiente.</p>",
+   "change": "Added the missing sentence saying that the glove works with touchscreens.",
+   "error": null,
+   "seconds": 4.1,
+   "cost": 0.0096996,
+   "created_at": "2026-12-22T21:31:50+00:00",
+   "id": null
+  },
+  {
+   "texts_digest": "e17db5e70bdb930afc12a7839e74b6e6ffee5918955fcc6d22a6342c2af2ac0a",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "text": "<p>Een gevoerde handschoen voor koude handen en lange winterdagen. Houdt handen warm tot -10 °C. Werkt met touchscreens.</p>\n<p>De handpalm is verstevigd waar je skistokken of een stuur vasthoudt. De lange manchet gaat over je mouw en sluit met één hand.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>Winddichte bovenkant</li>\n<li>Zachte fleecevoering</li>\n<li>Clip die het paar bij elkaar houdt</li>\n</ul>\n<h3>Maat en onderhoud</h3>\n<p>Maten XS tot XL. Zit je tussen twee maten in, neem dan de grootste: lucht tussen handschoen en hand houdt je warm.</p>\n<p>Met de hand wassen en drogen op kamertemperatuur.</p>",
+   "change": "Added the missing sentence saying that the glove works with touchscreens.",
+   "error": null,
+   "seconds": 3.8,
+   "cost": 0.009487599999999999,
+   "created_at": "2026-12-22T21:31:55+00:00",
+   "id": null
+  }
+ ],
+ "results": [
+  {
+   "texts_digest": "a12affaa776f0dda62de91c27c88e5336046e14828715d4de50048ff404420b6",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [
+     {
+      "part": "parka",
+      "subject": "weight",
+      "value": "2.2",
+      "unit": "lb",
+      "quote": "Weighs 2.2 lb."
+     },
+     {
+      "part": "padding",
+      "subject": "warm when damp",
+      "value": "yes",
+      "unit": "",
+      "quote": "The padding stays warm when it gets damp"
+     },
+     {
+      "part": "zip",
+      "subject": "opening",
+      "value": "both ends",
+      "unit": "",
+      "quote": "The zip opens from both ends"
+     },
+     {
+      "part": "hood",
+      "subject": "adjustable",
+      "value": "yes",
+      "unit": "",
+      "quote": "Adjustable hood"
+     },
+     {
+      "part": "hood trim",
+      "subject": "removable",
+      "value": "yes",
+      "unit": "",
+      "quote": "with removable trim"
+     },
+     {
+      "part": "hand pockets",
+      "subject": "count",
+      "value": "2",
+      "unit": "",
+      "quote": "2 lined hand pockets"
+     },
+     {
+      "part": "hand pockets",
+      "subject": "lined",
+      "value": "yes",
+      "unit": "",
+      "quote": "2 lined hand pockets"
+     },
+     {
+      "part": "inside pocket",
+      "subject": "closure",
+      "value": "zip",
+      "unit": "",
+      "quote": "Zipped inside pocket"
+     },
+     {
+      "part": "inside pocket",
+      "subject": "depth",
+      "value": "7",
+      "unit": "in",
+      "quote": "7 in deep"
+     },
+     {
+      "part": "cuffs",
+      "subject": "type",
+      "value": "ribbed",
+      "unit": "",
+      "quote": "Ribbed cuffs"
+     },
+     {
+      "part": "parka",
+      "subject": "fit",
+      "value": "regular",
+      "unit": "",
+      "quote": "Regular fit"
+     },
+     {
+      "part": "back",
+      "subject": "length size M",
+      "value": "33",
+      "unit": "in",
+      "quote": "Back length in size M: 33 in"
+     },
+     {
+      "part": "model",
+      "subject": "height",
+      "value": "6",
+      "unit": "ft",
+      "quote": "The model is 6 ft tall"
+     },
+     {
+      "part": "model",
+      "subject": "size worn",
+      "value": "L",
+      "unit": "",
+      "quote": "wears size L"
+     },
+     {
+      "part": "shell and padding",
+      "subject": "material",
+      "value": "100% recycled polyester",
+      "unit": "",
+      "quote": "Shell and padding: 100% recycled polyester."
+     },
+     {
+      "part": "parka",
+      "subject": "machine wash temperature",
+      "value": "30",
+      "unit": "°C",
+      "quote": "Machine wash at 30 °C"
+     },
+     {
+      "part": "parka",
+      "subject": "ironing",
+      "value": "forbidden",
+      "unit": "",
+      "quote": "Do not iron."
+     }
+    ],
+    "translation_facts": [
+     {
+      "part": "parka",
+      "subject": "weight",
+      "value": "1",
+      "unit": "kg",
+      "quote": "Weegt 1 kg."
+     },
+     {
+      "part": "padding",
+      "subject": "warm when damp",
+      "value": "yes",
+      "unit": "",
+      "quote": "De vulling blijft warm als hij vochtig wordt"
+     },
+     {
+      "part": "zip",
+      "subject": "opening",
+      "value": "both ends",
+      "unit": "",
+      "quote": "De rits gaat aan beide kanten open"
+     },
+     {
+      "part": "hood",
+      "subject": "adjustable",
+      "value": "yes",
+      "unit": "",
+      "quote": "Verstelbare capuchon"
+     },
+     {
+      "part": "hood trim",
+      "subject": "removable",
+      "value": "yes",
+      "unit": "",
+      "quote": "met afneembare rand"
+     },
+     {
+      "part": "hand pockets",
+      "subject": "count",
+      "value": "2",
+      "unit": "",
+      "quote": "2 gevoerde steekzakken"
+     },
+     {
+      "part": "hand pockets",
+      "subject": "lined",
+      "value": "yes",
+      "unit": "",
+      "quote": "2 gevoerde steekzakken"
+     },
+     {
+      "part": "inside pocket",
+      "subject": "closure",
+      "value": "zip",
+      "unit": "",
+      "quote": "Binnenzak met rits"
+     },
+     {
+      "part": "inside pocket",
+      "subject": "depth",
+      "value": "18",
+      "unit": "cm",
+      "quote": "18 cm diep"
+     },
+     {
+      "part": "cuffs",
+      "subject": "type",
+      "value": "ribbed",
+      "unit": "",
+      "quote": "Geribde manchetten"
+     },
+     {
+      "part": "parka",
+      "subject": "fit",
+      "value": "regular",
+      "unit": "",
+      "quote": "Normale pasvorm"
+     },
+     {
+      "part": "back",
+      "subject": "length size M",
+      "value": "84",
+      "unit": "cm",
+      "quote": "Ruglengte in maat M: 84 cm"
+     },
+     {
+      "part": "model",
+      "subject": "height",
+      "value": "1.83",
+      "unit": "m",
+      "quote": "Het model is 1,83 m lang"
+     },
+     {
+      "part": "model",
+      "subject": "size worn",
+      "value": "L",
+      "unit": "",
+      "quote": "draagt maat L"
+     },
+     {
+      "part": "shell and padding",
+      "subject": "material",
+      "value": "100% recycled polyester",
+      "unit": "",
+      "quote": "Buitenkant en vulling: 100% gerecycled polyester."
+     },
+     {
+      "part": "parka",
+      "subject": "machine wash temperature",
+      "value": "30",
+      "unit": "°C",
+      "quote": "Machinewas op 30 °C"
+     },
+     {
+      "part": "parka",
+      "subject": "ironing",
+      "value": "forbidden",
+      "unit": "",
+      "quote": "Niet strijken."
+     }
+    ],
+    "meaning": "preserved",
+    "reason": "All facts match and the unit conversions are correct within normal rounding.",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 9.6,
+   "created_at": "2026-12-22T21:31:19+00:00",
+   "cost": 0.0219553
+  },
+  {
+   "texts_digest": "3698a3deddabcb75138e9815a88cb9cd450b86008c258acf262e848bb7c2ac07",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [
+     {
+      "part": "boot",
+      "subject": "suitable terrain",
+      "value": "wet paths and rocky ground",
+      "unit": "",
+      "quote": "for wet paths and rocky ground"
+     },
+     {
+      "part": "boot",
+      "subject": "size shown",
+      "value": "42",
+      "unit": "EU",
+      "quote": "Shown in size EU 42"
+     },
+     {
+      "part": "pair",
+      "subject": "weight",
+      "value": "1.5",
+      "unit": "kg",
+      "quote": "A pair weighs 1.500 kg"
+     },
+     {
+      "part": "shaft",
+      "subject": "ankle support",
+      "value": "yes",
+      "unit": "",
+      "quote": "The high shaft supports your ankle"
+     },
+     {
+      "part": "tread",
+      "subject": "grip",
+      "value": "mud",
+      "unit": "",
+      "quote": "the deep tread grips in mud"
+     },
+     {
+      "part": "boot",
+      "subject": "break-in",
+      "value": "little; wear indoors a few evenings first",
+      "unit": "",
+      "quote": "The boots need little breaking in: wear them around the house for a few evenings first."
+     },
+     {
+      "part": "shaft",
+      "subject": "height",
+      "value": "6",
+      "unit": "in",
+      "quote": "Shaft height: 6 in"
+     },
+     {
+      "part": "lining",
+      "subject": "waterproof",
+      "value": "yes",
+      "unit": "",
+      "quote": "Waterproof lining"
+     },
+     {
+      "part": "toe cap",
+      "subject": "material",
+      "value": "rubber",
+      "unit": "",
+      "quote": "Rubber toe cap that protects against stones"
+     },
+     {
+      "part": "insole",
+      "subject": "removable",
+      "value": "yes",
+      "unit": "",
+      "quote": "Removable insole"
+     },
+     {
+      "part": "boot",
+      "subject": "drying",
+      "value": "away from heater",
+      "unit": "",
+      "quote": "let the boots dry away from the heater"
+     },
+     {
+      "part": "leather",
+      "subject": "wax treatment",
+      "value": "2 per season",
+      "unit": "",
+      "quote": "Treat the leather with wax twice a season"
+     }
+    ],
+    "translation_facts": [
+     {
+      "part": "boot",
+      "subject": "suitable terrain",
+      "value": "wet paths and rocky ground",
+      "unit": "",
+      "quote": "per sentieri bagnati e terreni rocciosi"
+     },
+     {
+      "part": "boot",
+      "subject": "size shown",
+      "value": "42",
+      "unit": "EU",
+      "quote": "Nella foto la taglia EU 42"
+     },
+     {
+      "part": "pair",
+      "subject": "weight",
+      "value": "1.5",
+      "unit": "kg",
+      "quote": "Un paio pesa 1,5 kg"
+     },
+     {
+      "part": "shaft",
+      "subject": "ankle support",
+      "value": "yes",
+      "unit": "",
+      "quote": "Il gambale alto sostiene la caviglia"
+     },
+     {
+      "part": "tread",
+      "subject": "grip",
+      "value": "mud",
+      "unit": "",
+      "quote": "la suola scolpita fa presa nel fango"
+     },
+     {
+      "part": "boot",
+      "subject": "break-in",
+      "value": "little; wear indoors a few evenings first",
+      "unit": "",
+      "quote": "Gli scarponcini si adattano in fretta al piede: indossali prima in casa per qualche sera."
+     },
+     {
+      "part": "shaft",
+      "subject": "height",
+      "value": "15",
+      "unit": "cm",
+      "quote": "Altezza del gambale: 15 cm"
+     },
+     {
+      "part": "lining",
+      "subject": "waterproof",
+      "value": "yes",
+      "unit": "",
+      "quote": "Fodera impermeabile"
+     },
+     {
+      "part": "toe cap",
+      "subject": "material",
+      "value": "rubber",
+      "unit": "",
+      "quote": "Puntale in gomma che protegge dai sassi"
+     },
+     {
+      "part": "insole",
+      "subject": "removable",
+      "value": "yes",
+      "unit": "",
+      "quote": "Soletta estraibile"
+     },
+     {
+      "part": "boot",
+      "subject": "drying",
+      "value": "away from heater",
+      "unit": "",
+      "quote": "lascia asciugare gli scarponcini lontano dal termosifone"
+     },
+     {
+      "part": "leather",
+      "subject": "wax treatment",
+      "value": "2 per season",
+      "unit": "",
+      "quote": "Tratta la pelle con la cera due volte a stagione"
+     }
+    ],
+    "meaning": "preserved",
+    "reason": "All facts match, including the correct conversion of 6 in to about 15 cm and 1.500 kg read as 1.5 kg.",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 8.0,
+   "created_at": "2026-12-22T21:31:18+00:00",
+   "cost": 0.0185653
+  },
+  {
+   "texts_digest": "de2b8854b016e5621fa0ee4fac54e1bd0ae3b9c13b5fc7f31bddc7ed6db5e24f",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [
+     {
+      "part": "boot",
+      "subject": "suitable terrain",
+      "value": "wet paths and rocky ground",
+      "unit": "",
+      "quote": "for wet paths and rocky ground"
+     },
+     {
+      "part": "boot",
+      "subject": "size shown",
+      "value": "EU 42",
+      "unit": "",
+      "quote": "Shown in size EU 42"
+     },
+     {
+      "part": "pair",
+      "subject": "weight",
+      "value": "1.5",
+      "unit": "kg",
+      "quote": "A pair weighs 1.500 kg"
+     },
+     {
+      "part": "shaft",
+      "subject": "height",
+      "value": "6",
+      "unit": "in",
+      "quote": "Shaft height: 6 in"
+     },
+     {
+      "part": "lining",
+      "subject": "waterproof",
+      "value": "yes",
+      "unit": "",
+      "quote": "Waterproof lining"
+     },
+     {
+      "part": "toe cap",
+      "subject": "material",
+      "value": "rubber",
+      "unit": "",
+      "quote": "Rubber toe cap that protects against stones"
+     },
+     {
+      "part": "insole",
+      "subject": "removable",
+      "value": "yes",
+      "unit": "",
+      "quote": "Removable insole"
+     },
+     {
+      "part": "boot",
+      "subject": "drying",
+      "value": "away from heater",
+      "unit": "",
+      "quote": "let the boots dry away from the heater"
+     },
+     {
+      "part": "leather",
+      "subject": "wax treatment per season",
+      "value": "2",
+      "unit": "",
+      "quote": "Treat the leather with wax twice a season"
+     }
+    ],
+    "translation_facts": [
+     {
+      "part": "boot",
+      "subject": "suitable terrain",
+      "value": "wet paths and rocky ground",
+      "unit": "",
+      "quote": "voor natte paden en rotsachtig terrein"
+     },
+     {
+      "part": "boot",
+      "subject": "size shown",
+      "value": "EU 42",
+      "unit": "",
+      "quote": "Afgebeeld in maat EU 42"
+     },
+     {
+      "part": "pair",
+      "subject": "weight",
+      "value": "1.5",
+      "unit": "kg",
+      "quote": "Een paar weegt 1,5 kg"
+     },
+     {
+      "part": "shaft",
+      "subject": "height",
+      "value": "15",
+      "unit": "cm",
+      "quote": "Schachthoogte: 15 cm"
+     },
+     {
+      "part": "lining",
+      "subject": "waterproof",
+      "value": "yes",
+      "unit": "",
+      "quote": "Waterdichte voering"
+     },
+     {
+      "part": "toe cap",
+      "subject": "material",
+      "value": "rubber",
+      "unit": "",
+      "quote": "Rubberen neus die beschermt tegen stenen"
+     },
+     {
+      "part": "insole",
+      "subject": "removable",
+      "value": "yes",
+      "unit": "",
+      "quote": "Uitneembare binnenzool"
+     },
+     {
+      "part": "boot",
+      "subject": "drying",
+      "value": "not near heater",
+      "unit": "",
+      "quote": "laat de schoenen niet bij de verwarming drogen"
+     },
+     {
+      "part": "leather",
+      "subject": "wax treatment per season",
+      "value": "2",
+      "unit": "",
+      "quote": "Behandel het leer twee keer per seizoen met was"
+     }
+    ],
+    "meaning": "preserved",
+    "reason": "All facts match, including the correct weight and the rounded conversion of 6 in to 15 cm.",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 6.7,
+   "created_at": "2026-12-22T21:31:30+00:00",
+   "cost": 0.0151013
+  },
+  {
+   "texts_digest": "2145cad8c5c027454c8691196dce4b1625a82c247dc8903b4861002824228890",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [
+     {
+      "part": "shell",
+      "subject": "material",
+      "value": "cotton",
+      "unit": "",
+      "quote": "Cotton shell"
+     },
+     {
+      "part": "lining",
+      "subject": "material",
+      "value": "wool",
+      "unit": "",
+      "quote": "wool lining"
+     },
+     {
+      "part": "jacket",
+      "subject": "tumble drying",
+      "value": "not suitable",
+      "unit": "",
+      "quote": "Not suitable for tumble drying."
+     },
+     {
+      "part": "buttons",
+      "subject": "material",
+      "value": "metal",
+      "unit": "",
+      "quote": "Metal buttons"
+     },
+     {
+      "part": "chest pockets",
+      "subject": "count",
+      "value": "2",
+      "unit": "",
+      "quote": "2 chest pockets with a flap"
+     },
+     {
+      "part": "chest pockets",
+      "subject": "closure",
+      "value": "flap",
+      "unit": "",
+      "quote": "2 chest pockets with a flap"
+     },
+     {
+      "part": "waist tabs",
+      "subject": "adjustability",
+      "value": "adjustable",
+      "unit": "",
+      "quote": "Adjustable waist tabs"
+     },
+     {
+      "part": "jacket",
+      "subject": "sizes",
+      "value": "S, M, L",
+      "unit": "",
+      "quote": "Available in S, M and L."
+     },
+     {
+      "part": "size M",
+      "subject": "waist",
+      "value": "32",
+      "unit": "in",
+      "quote": "Size M has a waist of 32 in."
+     },
+     {
+      "part": "model",
+      "subject": "size worn",
+      "value": "{{ size }}",
+      "unit": "",
+      "quote": "The model wears size {{ size }}."
+     }
+    ],
+    "translation_facts": [
+     {
+      "part": "shell",
+      "subject": "material",
+      "value": "cotton",
+      "unit": "",
+      "quote": "Esterno in cotone"
+     },
+     {
+      "part": "lining",
+      "subject": "material",
+      "value": "wool",
+      "unit": "",
+      "quote": "fodera in lana"
+     },
+     {
+      "part": "jacket",
+      "subject": "tumble drying",
+      "value": "not suitable",
+      "unit": "",
+      "quote": "Non adatta all'asciugatrice."
+     },
+     {
+      "part": "buttons",
+      "subject": "material",
+      "value": "metal",
+      "unit": "",
+      "quote": "Bottoni in metallo"
+     },
+     {
+      "part": "chest pockets",
+      "subject": "count",
+      "value": "2",
+      "unit": "",
+      "quote": "2 tasche sul petto con patta"
+     },
+     {
+      "part": "chest pockets",
+      "subject": "closure",
+      "value": "flap",
+      "unit": "",
+      "quote": "2 tasche sul petto con patta"
+     },
+     {
+      "part": "waist tabs",
+      "subject": "adjustability",
+      "value": "adjustable",
+      "unit": "",
+      "quote": "Linguette regolabili in vita"
+     },
+     {
+      "part": "jacket",
+      "subject": "sizes",
+      "value": "S, M, L",
+      "unit": "",
+      "quote": "Disponibile nelle taglie S, M e L."
+     },
+     {
+      "part": "size M",
+      "subject": "waist",
+      "value": "81",
+      "unit": "cm",
+      "quote": "La taglia M ha una vita di 81 cm."
+     },
+     {
+      "part": "model",
+      "subject": "size worn",
+      "value": "{{ size }}",
+      "unit": "",
+      "quote": "Il modello indossa la taglia {{ size }}."
+     }
+    ],
+    "meaning": "preserved",
+    "reason": "All facts match, and 32 in is correctly converted to 81 cm.",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 6.7,
+   "created_at": "2026-12-22T21:31:30+00:00",
+   "cost": 0.0152133
+  },
+  {
+   "texts_digest": "64acdd0da7b7b2947bd61d0b671cf1ccc562621347860588680bd92afb8719e2",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [
+     {
+      "part": "jacket",
+      "subject": "use",
+      "value": "windy days by the water",
+      "unit": "",
+      "quote": "for windy days by the water"
+     },
+     {
+      "part": "shell",
+      "subject": "material",
+      "value": "cotton",
+      "unit": "",
+      "quote": "Cotton shell"
+     },
+     {
+      "part": "lining",
+      "subject": "material",
+      "value": "wool",
+      "unit": "",
+      "quote": "wool lining"
+     },
+     {
+      "part": "jacket",
+      "subject": "tumble drying",
+      "value": "not suitable",
+      "unit": "",
+      "quote": "Not suitable for tumble drying."
+     },
+     {
+      "part": "buttons",
+      "subject": "material",
+      "value": "metal",
+      "unit": "",
+      "quote": "Metal buttons"
+     },
+     {
+      "part": "chest pockets",
+      "subject": "count",
+      "value": "2",
+      "unit": "",
+      "quote": "2 chest pockets with a flap"
+     },
+     {
+      "part": "chest pockets",
+      "subject": "closure",
+      "value": "flap",
+      "unit": "",
+      "quote": "2 chest pockets with a flap"
+     },
+     {
+      "part": "waist tabs",
+      "subject": "adjustable",
+      "value": "yes",
+      "unit": "",
+      "quote": "Adjustable waist tabs"
+     },
+     {
+      "part": "jacket",
+      "subject": "sizes",
+      "value": "S, M, L",
+      "unit": "",
+      "quote": "Available in S, M and L."
+     },
+     {
+      "part": "size M",
+      "subject": "waist",
+      "value": "32",
+      "unit": "in",
+      "quote": "Size M has a waist of 32 in."
+     },
+     {
+      "part": "model",
+      "subject": "size worn",
+      "value": "{{ size }}",
+      "unit": "",
+      "quote": "The model wears size {{ size }}."
+     }
+    ],
+    "translation_facts": [
+     {
+      "part": "jacket",
+      "subject": "use",
+      "value": "windy days by the water",
+      "unit": "",
+      "quote": "voor winderige dagen aan het water"
+     },
+     {
+      "part": "shell",
+      "subject": "material",
+      "value": "cotton",
+      "unit": "",
+      "quote": "Buitenkant van katoen"
+     },
+     {
+      "part": "lining",
+      "subject": "material",
+      "value": "wool",
+      "unit": "",
+      "quote": "voering van wol"
+     },
+     {
+      "part": "jacket",
+      "subject": "tumble drying",
+      "value": "not suitable",
+      "unit": "",
+      "quote": "Niet geschikt voor de wasdroger."
+     },
+     {
+      "part": "buttons",
+      "subject": "material",
+      "value": "metal",
+      "unit": "",
+      "quote": "Metalen knopen"
+     },
+     {
+      "part": "chest pockets",
+      "subject": "count",
+      "value": "2",
+      "unit": "",
+      "quote": "2 borstzakken met klep"
+     },
+     {
+      "part": "chest pockets",
+      "subject": "closure",
+      "value": "flap",
+      "unit": "",
+      "quote": "2 borstzakken met klep"
+     },
+     {
+      "part": "waist tabs",
+      "subject": "adjustable",
+      "value": "yes",
+      "unit": "",
+      "quote": "Verstelbare lussen in de taille"
+     },
+     {
+      "part": "jacket",
+      "subject": "sizes",
+      "value": "S, M, L",
+      "unit": "",
+      "quote": "Verkrijgbaar in S, M en L."
+     },
+     {
+      "part": "size M",
+      "subject": "waist",
+      "value": "81",
+      "unit": "cm",
+      "quote": "Maat M heeft een taille van 81 cm."
+     },
+     {
+      "part": "model",
+      "subject": "size worn",
+      "value": "{{ size }}",
+      "unit": "",
+      "quote": "Het model draagt maat {{ size }}."
+     }
+    ],
+    "meaning": "preserved",
+    "reason": "All facts match, the waist conversion from 32 in to 81 cm is correct, and the slight wording difference for the waist tabs is not misleading.",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 7.2,
+   "created_at": "2026-12-22T21:31:40+00:00",
+   "cost": 0.0162733
+  },
+  {
+   "texts_digest": "029890f121e033a786960ccbb215d6dd1a01bdddf4c6fda3530c817e34388a58",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [],
+    "translation_facts": [],
+    "meaning": "preserved",
+    "reason": "The brand and model name are unchanged, and \\\"Rain Shell\\\" is correctly rendered as \\\"regenjas\\\" (rain jacket).",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 3.0,
+   "created_at": "2026-12-22T21:31:35+00:00",
+   "cost": 0.0050013
+  },
+  {
+   "texts_digest": "61ade238ac98b67c1884f7395ea39dfd082a37677744906d5a02da00afdef9cc",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [
+     {
+      "part": "fabric",
+      "subject": "material",
+      "value": "recycled nylon",
+      "unit": "",
+      "quote": "Light recycled nylon"
+     },
+     {
+      "part": "seams",
+      "subject": "taping",
+      "value": "fully taped",
+      "unit": "",
+      "quote": "fully taped seams"
+     },
+     {
+      "part": "hood",
+      "subject": "stowage",
+      "value": "folds into collar",
+      "unit": "",
+      "quote": "The hood folds away into the collar"
+     },
+     {
+      "part": "underarms",
+      "subject": "vents",
+      "value": "yes",
+      "unit": "",
+      "quote": "Vents under the arms"
+     },
+     {
+      "part": "jacket",
+      "subject": "packability",
+      "value": "into own pocket",
+      "unit": "",
+      "quote": "Packs into its own pocket"
+     },
+     {
+      "part": "back",
+      "subject": "length",
+      "value": "28",
+      "unit": "in",
+      "quote": "Back length 28 in."
+     },
+     {
+      "part": "jacket",
+      "subject": "wash temperature",
+      "value": "86",
+      "unit": "°F",
+      "quote": "Wash at 86 °F."
+     },
+     {
+      "part": "jacket",
+      "subject": "fit",
+      "value": "room for fleece underneath",
+      "unit": "",
+      "quote": "Roomy enough for a fleece underneath."
+     },
+     {
+      "part": "zips",
+      "subject": "before washing",
+      "value": "close all",
+      "unit": "",
+      "quote": "Close all zips before washing"
+     },
+     {
+      "part": "jacket",
+      "subject": "drying",
+      "value": "hang to dry",
+      "unit": "",
+      "quote": "hang the jacket up to dry"
+     }
+    ],
+    "translation_facts": [
+     {
+      "part": "fabric",
+      "subject": "material",
+      "value": "recycled nylon",
+      "unit": "",
+      "quote": "Il nylon riciclato leggero"
+     },
+     {
+      "part": "seams",
+      "subject": "taping",
+      "value": "fully taped",
+      "unit": "",
+      "quote": "cuciture interamente nastrate"
+     },
+     {
+      "part": "hood",
+      "subject": "stowage",
+      "value": "folds into collar",
+      "unit": "",
+      "quote": "Il cappuccio si ripiega nel colletto"
+     },
+     {
+      "part": "underarms",
+      "subject": "vents",
+      "value": "yes",
+      "unit": "",
+      "quote": "Aperture di ventilazione sotto le braccia"
+     },
+     {
+      "part": "jacket",
+      "subject": "packability",
+      "value": "into own pocket",
+      "unit": "",
+      "quote": "Si ripone nella sua stessa tasca"
+     },
+     {
+      "part": "back",
+      "subject": "length",
+      "value": "71",
+      "unit": "cm",
+      "quote": "Lunghezza sul retro 71 cm."
+     },
+     {
+      "part": "jacket",
+      "subject": "wash temperature",
+      "value": "30",
+      "unit": "°C",
+      "quote": "Lavare a 30 °C."
+     },
+     {
+      "part": "jacket",
+      "subject": "fit",
+      "value": "room for fleece underneath",
+      "unit": "",
+      "quote": "Abbastanza ampia per un pile sotto."
+     },
+     {
+      "part": "zips",
+      "subject": "before washing",
+      "value": "close all",
+      "unit": "",
+      "quote": "Chiudi tutte le cerniere prima del lavaggio"
+     },
+     {
+      "part": "jacket",
+      "subject": "drying",
+      "value": "hang to dry",
+      "unit": "",
+      "quote": "appendi la giacca ad asciugare"
+     }
+    ],
+    "meaning": "preserved",
+    "reason": "All facts match, and the unit conversions (28 in to 71 cm, 86 °F to 30 °C) are correct.",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 6.9,
+   "created_at": "2026-12-22T21:31:46+00:00",
+   "cost": 0.0156873
+  },
+  {
+   "texts_digest": "1e99f2cb68d83b01b77305fa031d43c26d6662e8f01f0bc8702472832eb9bbff",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [
+     {
+      "part": "fabric",
+      "subject": "material",
+      "value": "recycled nylon",
+      "unit": "",
+      "quote": "Light recycled nylon"
+     },
+     {
+      "part": "seams",
+      "subject": "taping",
+      "value": "fully taped",
+      "unit": "",
+      "quote": "fully taped seams"
+     },
+     {
+      "part": "hood",
+      "subject": "stowage",
+      "value": "folds into collar",
+      "unit": "",
+      "quote": "The hood folds away into the collar"
+     },
+     {
+      "part": "vents",
+      "subject": "location",
+      "value": "under the arms",
+      "unit": "",
+      "quote": "Vents under the arms"
+     },
+     {
+      "part": "jacket",
+      "subject": "packing",
+      "value": "into own pocket",
+      "unit": "",
+      "quote": "Packs into its own pocket"
+     },
+     {
+      "part": "back",
+      "subject": "length",
+      "value": "28",
+      "unit": "in",
+      "quote": "Back length 28 in."
+     },
+     {
+      "part": "jacket",
+      "subject": "wash temperature",
+      "value": "86",
+      "unit": "°F",
+      "quote": "Wash at 86 °F."
+     },
+     {
+      "part": "jacket",
+      "subject": "fit",
+      "value": "room for fleece underneath",
+      "unit": "",
+      "quote": "Roomy enough for a fleece underneath."
+     },
+     {
+      "part": "zips",
+      "subject": "before washing",
+      "value": "close all",
+      "unit": "",
+      "quote": "Close all zips before washing"
+     },
+     {
+      "part": "jacket",
+      "subject": "drying",
+      "value": "hang to dry",
+      "unit": "",
+      "quote": "hang the jacket up to dry"
+     }
+    ],
+    "translation_facts": [
+     {
+      "part": "fabric",
+      "subject": "material",
+      "value": "recycled nylon",
+      "unit": "",
+      "quote": "Licht gerecycled nylon"
+     },
+     {
+      "part": "seams",
+      "subject": "taping",
+      "value": "fully taped",
+      "unit": "",
+      "quote": "volledig getapete naden"
+     },
+     {
+      "part": "hood",
+      "subject": "stowage",
+      "value": "folds into collar",
+      "unit": "",
+      "quote": "De capuchon is op te vouwen in de kraag"
+     },
+     {
+      "part": "vents",
+      "subject": "location",
+      "value": "under the arms",
+      "unit": "",
+      "quote": "Ventilatieopeningen onder de armen"
+     },
+     {
+      "part": "jacket",
+      "subject": "packing",
+      "value": "into own pocket",
+      "unit": "",
+      "quote": "Op te bergen in zijn eigen zak"
+     },
+     {
+      "part": "back",
+      "subject": "length",
+      "value": "71",
+      "unit": "cm",
+      "quote": "Ruglengte 71 cm."
+     },
+     {
+      "part": "jacket",
+      "subject": "wash temperature",
+      "value": "30",
+      "unit": "°C",
+      "quote": "Wassen op 30 °C."
+     },
+     {
+      "part": "jacket",
+      "subject": "fit",
+      "value": "room for fleece underneath",
+      "unit": "",
+      "quote": "Ruim genoeg voor een fleece eronder."
+     },
+     {
+      "part": "zips",
+      "subject": "before washing",
+      "value": "close all",
+      "unit": "",
+      "quote": "Sluit alle ritsen voor het wassen"
+     },
+     {
+      "part": "jacket",
+      "subject": "drying",
+      "value": "hang to dry",
+      "unit": "",
+      "quote": "hang de jas op om te drogen"
+     }
+    ],
+    "meaning": "preserved",
+    "reason": "All facts match, and the unit conversions (28 in ≈ 71 cm, 86 °F = 30 °C) are correct.",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 6.9,
+   "created_at": "2026-12-22T21:31:51+00:00",
+   "cost": 0.015493300000000002
+  },
+  {
+   "texts_digest": "ef3b11b2ea02cb24ad442c91aaf7d9d78310a9f11cf5eca37d384038905fc0ab",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [
+     {
+      "part": "glove",
+      "subject": "padding",
+      "value": "padded",
+      "unit": "",
+      "quote": "A padded glove"
+     },
+     {
+      "part": "glove",
+      "subject": "warm down to",
+      "value": "14",
+      "unit": "°F",
+      "quote": "Keeps hands warm down to 14 °F"
+     },
+     {
+      "part": "glove",
+      "subject": "touchscreen use",
+      "value": "yes",
+      "unit": "",
+      "quote": "Works with touchscreens"
+     },
+     {
+      "part": "palm",
+      "subject": "reinforced",
+      "value": "yes",
+      "unit": "",
+      "quote": "The palm is reinforced"
+     },
+     {
+      "part": "cuff",
+      "subject": "length",
+      "value": "long, over sleeve",
+      "unit": "",
+      "quote": "The long cuff goes over your sleeve"
+     },
+     {
+      "part": "cuff",
+      "subject": "closure",
+      "value": "one hand",
+      "unit": "",
+      "quote": "closes with one hand"
+     },
+     {
+      "part": "back",
+      "subject": "windproof",
+      "value": "yes",
+      "unit": "",
+      "quote": "Windproof back"
+     },
+     {
+      "part": "lining",
+      "subject": "material",
+      "value": "soft fleece",
+      "unit": "",
+      "quote": "Soft fleece lining"
+     },
+     {
+      "part": "clip",
+      "subject": "function",
+      "value": "keeps pair together",
+      "unit": "",
+      "quote": "Clip that keeps the pair together"
+     },
+     {
+      "part": "glove",
+      "subject": "sizes",
+      "value": "XS-XL",
+      "unit": "",
+      "quote": "Sizes XS to XL"
+     },
+     {
+      "part": "glove",
+      "subject": "between sizes",
+      "value": "take larger",
+      "unit": "",
+      "quote": "take the larger one"
+     },
+     {
+      "part": "glove",
+      "subject": "washing",
+      "value": "by hand",
+      "unit": "",
+      "quote": "Wash by hand"
+     },
+     {
+      "part": "glove",
+      "subject": "drying",
+      "value": "room temperature",
+      "unit": "",
+      "quote": "dry at room temperature"
+     }
+    ],
+    "translation_facts": [
+     {
+      "part": "glove",
+      "subject": "padding",
+      "value": "padded",
+      "unit": "",
+      "quote": "Un guanto imbottito"
+     },
+     {
+      "part": "glove",
+      "subject": "warm down to",
+      "value": "-10",
+      "unit": "°C",
+      "quote": "Tiene calde le mani fino a -10 °C"
+     },
+     {
+      "part": "glove",
+      "subject": "touchscreen use",
+      "value": "yes",
+      "unit": "",
+      "quote": "Funziona con i touchscreen"
+     },
+     {
+      "part": "palm",
+      "subject": "reinforced",
+      "value": "yes",
+      "unit": "",
+      "quote": "Il palmo è rinforzato"
+     },
+     {
+      "part": "cuff",
+      "subject": "length",
+      "value": "long, over sleeve",
+      "unit": "",
+      "quote": "Il polsino lungo va sopra la manica"
+     },
+     {
+      "part": "cuff",
+      "subject": "closure",
+      "value": "one hand",
+      "unit": "",
+      "quote": "si chiude con una mano sola"
+     },
+     {
+      "part": "back",
+      "subject": "windproof",
+      "value": "yes",
+      "unit": "",
+      "quote": "Dorso antivento"
+     },
+     {
+      "part": "lining",
+      "subject": "material",
+      "value": "soft fleece",
+      "unit": "",
+      "quote": "Fodera morbida in pile"
+     },
+     {
+      "part": "clip",
+      "subject": "function",
+      "value": "keeps pair together",
+      "unit": "",
+      "quote": "Clip che tiene unito il paio"
+     },
+     {
+      "part": "glove",
+      "subject": "sizes",
+      "value": "XS-XL",
+      "unit": "",
+      "quote": "Taglie da XS a XL"
+     },
+     {
+      "part": "glove",
+      "subject": "between sizes",
+      "value": "take larger",
+      "unit": "",
+      "quote": "scegli la più grande"
+     },
+     {
+      "part": "glove",
+      "subject": "washing",
+      "value": "by hand",
+      "unit": "",
+      "quote": "Lavare a mano"
+     },
+     {
+      "part": "glove",
+      "subject": "drying",
+      "value": "room temperature",
+      "unit": "",
+      "quote": "asciugare a temperatura ambiente"
+     }
+    ],
+    "meaning": "preserved",
+    "reason": "All facts match, and 14 °F is correctly converted to -10 °C.",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 7.7,
+   "created_at": "2026-12-22T21:31:58+00:00",
+   "cost": 0.0177533
+  },
+  {
+   "texts_digest": "90bb7c0956d66331feac48b37595e4abdcd6c4c6ce653d666406099c1da362f0",
+   "model": "claude-sonnet-5-6",
+   "version": 1,
+   "answer": {
+    "original_facts": [
+     {
+      "part": "glove",
+      "subject": "padding",
+      "value": "padded",
+      "unit": "",
+      "quote": "A padded glove"
+     },
+     {
+      "part": "glove",
+      "subject": "warm down to",
+      "value": "14",
+      "unit": "°F",
+      "quote": "Keeps hands warm down to 14 °F"
+     },
+     {
+      "part": "glove",
+      "subject": "touchscreen use",
+      "value": "yes",
+      "unit": "",
+      "quote": "Works with touchscreens"
+     },
+     {
+      "part": "palm",
+      "subject": "reinforced",
+      "value": "yes",
+      "unit": "",
+      "quote": "The palm is reinforced"
+     },
+     {
+      "part": "cuff",
+      "subject": "design",
+      "value": "long, over sleeve",
+      "unit": "",
+      "quote": "The long cuff goes over your sleeve"
+     },
+     {
+      "part": "cuff",
+      "subject": "closure",
+      "value": "one hand",
+      "unit": "",
+      "quote": "closes with one hand"
+     },
+     {
+      "part": "back",
+      "subject": "windproof",
+      "value": "yes",
+      "unit": "",
+      "quote": "Windproof back"
+     },
+     {
+      "part": "lining",
+      "subject": "material",
+      "value": "fleece",
+      "unit": "",
+      "quote": "Soft fleece lining"
+     },
+     {
+      "part": "clip",
+      "subject": "function",
+      "value": "keeps pair together",
+      "unit": "",
+      "quote": "Clip that keeps the pair together"
+     },
+     {
+      "part": "glove",
+      "subject": "sizes",
+      "value": "XS-XL",
+      "unit": "",
+      "quote": "Sizes XS to XL"
+     },
+     {
+      "part": "glove",
+      "subject": "between sizes",
+      "value": "larger",
+      "unit": "",
+      "quote": "take the larger one"
+     },
+     {
+      "part": "glove",
+      "subject": "washing",
+      "value": "by hand",
+      "unit": "",
+      "quote": "Wash by hand"
+     },
+     {
+      "part": "glove",
+      "subject": "drying",
+      "value": "room temperature",
+      "unit": "",
+      "quote": "dry at room temperature"
+     }
+    ],
+    "translation_facts": [
+     {
+      "part": "glove",
+      "subject": "padding",
+      "value": "padded",
+      "unit": "",
+      "quote": "Een gevoerde handschoen"
+     },
+     {
+      "part": "glove",
+      "subject": "warm down to",
+      "value": "-10",
+      "unit": "°C",
+      "quote": "Houdt handen warm tot -10 °C"
+     },
+     {
+      "part": "glove",
+      "subject": "touchscreen use",
+      "value": "yes",
+      "unit": "",
+      "quote": "Werkt met touchscreens"
+     },
+     {
+      "part": "palm",
+      "subject": "reinforced",
+      "value": "yes",
+      "unit": "",
+      "quote": "De handpalm is verstevigd"
+     },
+     {
+      "part": "cuff",
+      "subject": "design",
+      "value": "long, over sleeve",
+      "unit": "",
+      "quote": "De lange manchet gaat over je mouw"
+     },
+     {
+      "part": "cuff",
+      "subject": "closure",
+      "value": "one hand",
+      "unit": "",
+      "quote": "sluit met één hand"
+     },
+     {
+      "part": "back",
+      "subject": "windproof",
+      "value": "yes",
+      "unit": "",
+      "quote": "Winddichte bovenkant"
+     },
+     {
+      "part": "lining",
+      "subject": "material",
+      "value": "fleece",
+      "unit": "",
+      "quote": "Zachte fleecevoering"
+     },
+     {
+      "part": "clip",
+      "subject": "function",
+      "value": "keeps pair together",
+      "unit": "",
+      "quote": "Clip die het paar bij elkaar houdt"
+     },
+     {
+      "part": "glove",
+      "subject": "sizes",
+      "value": "XS-XL",
+      "unit": "",
+      "quote": "Maten XS tot XL"
+     },
+     {
+      "part": "glove",
+      "subject": "between sizes",
+      "value": "larger",
+      "unit": "",
+      "quote": "neem dan de grootste"
+     },
+     {
+      "part": "glove",
+      "subject": "washing",
+      "value": "by hand",
+      "unit": "",
+      "quote": "Met de hand wassen"
+     },
+     {
+      "part": "glove",
+      "subject": "drying",
+      "value": "room temperature",
+      "unit": "",
+      "quote": "drogen op kamertemperatuur"
+     }
+    ],
+    "meaning": "preserved",
+    "reason": "All facts match, including the correct conversion of 14 °F to -10 °C.",
+    "original_quotes": [],
+    "translation_quotes": []
+   },
+   "error": null,
+   "seconds": 7.9,
+   "created_at": "2026-12-22T21:32:03+00:00",
+   "cost": 0.0177433
+  }
+ ]
+}
