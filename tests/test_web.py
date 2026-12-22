@@ -3,6 +3,7 @@ import time
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import timedelta
+from hashlib import sha256
 from html import unescape
 
 import pytest
@@ -128,12 +129,23 @@ def test_store_markup_is_shown_as_escaped_text(client: TestClient) -> None:
 def test_page_uses_only_its_own_stylesheet(client: TestClient) -> None:
     for path in ("/", "/?view=history"):
         page = client.get(path).text
-        assert re.findall(r"<link [^>]*>", page) == ['<link rel="stylesheet" href="/page.css">']
+        [link] = re.findall(r"<link [^>]*>", page)
+        assert re.fullmatch(r'<link rel="stylesheet" href="/page\.css\?v=\w+">', link)
         assert not re.search(r"<[^>]*\sstyle=|<style|<img|(?:src|href|action)=\"(?!/)", page)
 
     stylesheet = client.get("/page.css")
     assert stylesheet.headers["Content-Type"].startswith("text/css")
     assert ":focus-visible" in stylesheet.text
+
+
+def test_changed_stylesheet_gets_a_new_address_so_that_browsers_do_not_use_the_old_one(
+    client: TestClient,
+) -> None:
+    [version] = re.findall(r'href="/page\.css\?v=(\w+)"', client.get("/").text)
+    content = client.get(f"/page.css?v={version}").content
+
+    assert sha256(content).hexdigest().startswith(version)
+    assert len(version) >= 8
 
 
 def test_browser_does_not_refill_forms_from_an_earlier_page(client: TestClient) -> None:

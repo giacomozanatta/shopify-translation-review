@@ -92,7 +92,8 @@ read, returns a `502` page naming the error and keeps what was read before.
 
 ### `GET /page.css`
 
-The single stylesheet, from `web/static/page.css`, as `text/css`. Small and framework-free: one
+The single stylesheet, from `web/static/page.css`, as `text/css`. Pages link to it with a version made
+from its content, so that a browser does not use an old copy. Small and framework-free: one
 panel per item, original and translation side by side, the history as one line per decision, risk level as a text label with a matching
 colour (never colour alone), highlighted differences, a visible focus outline (FR-015).
 

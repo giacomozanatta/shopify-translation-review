@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from enum import Enum, StrEnum
+from hashlib import sha256
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -31,6 +32,7 @@ from translation_review.web.highlights import segments
 from translation_review.web.preview import points_inside_tags, preview
 
 _HERE = Path(__file__).parent
+_STYLESHEET = _HERE / "static" / "page.css"
 _SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; style-src 'self'; form-action 'self'; "
@@ -222,7 +224,7 @@ def create_app(
 
     @app.get("/page.css")
     async def stylesheet() -> FileResponse:
-        return FileResponse(_HERE / "static" / "page.css", media_type="text/css")
+        return FileResponse(_STYLESHEET, media_type="text/css")
 
     return app
 
@@ -239,6 +241,7 @@ def _templates() -> Jinja2Templates:
         languages=_LANGUAGES,
         origins=_ORIGINS,
         statuses=_STATUSES,
+        stylesheet_version=sha256(_STYLESHEET.read_bytes()).hexdigest()[:12],
         done=_DONE,
         description=Field.DESCRIPTION,
         all_risks=list(Risk),
