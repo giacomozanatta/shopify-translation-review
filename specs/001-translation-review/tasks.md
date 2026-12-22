@@ -278,19 +278,19 @@ A separate feature: its specification, plan and tasks are written after PR 6 is 
 rejected translation joins it and leaves after an undo.
 
 - [X] T120 [US4] `spec.md`, `plan.md`, `data-model.md`, `quickstart.md` and the contracts
-- [ ] T121 [US4] The project owner reviews the change to the spec
+- [X] T121 [US4] The project owner reviews the change to the spec
 
 ### Tests (write first, see them fail)
 
-- [ ] T066 [P] [US4] `tests/test_review.py`: each text and enabled language without a translation, in the order of FR-018; after a reject and its undo; an empty translation is not missing; a language that is not enabled is left out
-- [ ] T122 [P] [US4] `tests/shopify/test_store_read.py`: the enabled languages come from the store, and one that is enabled but not published still counts
-- [ ] T067 [P] [US4] `tests/test_web.py`: closed lines with product, field and language that open to the original; "Show HTML"; "View in store"; language filter with its counts, kept between pages and after a sync; no buttons for decisions and no risk filter; the message when nothing is missing; store text is escaped
+- [X] T066 [P] [US4] `tests/test_review.py`: each text and enabled language without a translation, in the order of FR-018; after a reject and its undo; an empty translation is not missing; a language that is not enabled is left out
+- [X] T122 [P] [US4] `tests/shopify/test_store_read.py`: the enabled languages come from the store, and one that is enabled but not published still counts
+- [X] T067 [P] [US4] `tests/test_web.py`: closed lines with product, field and language that open to the original; "Show HTML"; "View in store"; language filter with its counts, kept between pages and after a sync; no buttons for decisions and no risk filter; the message when nothing is missing; store text is escaped
 
 ### Implementation
 
-- [ ] T068 [US4] `src/translation_review/review.py`, `src/translation_review/catalogue.py`, `src/translation_review/sample_data/__init__.py` and `src/translation_review/shopify/store.py`
-- [ ] T069 [US4] `src/translation_review/web/app.py`, `templates/page.html` and `static/page.css`
-- [ ] T123 [US4] README, and screenshots for the project owner
+- [X] T068 [US4] `src/translation_review/review.py`, `src/translation_review/catalogue.py`, `src/translation_review/sample_data/__init__.py` and `src/translation_review/shopify/store.py`
+- [X] T069 [US4] `src/translation_review/web/app.py`, `templates/page.html` and `static/page.css`
+- [X] T123 [US4] README, and screenshots for the project owner
 - [ ] T070 Run `scripts/check.sh`, push, confirm CI green, open the pull request once the owner agrees
 
 **Checkpoint**: products without translations are visible, offline and with a store.

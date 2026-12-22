@@ -24,6 +24,9 @@ class Locale(StrEnum):
     NL = "nl"
 
 
+TRANSLATION_LANGUAGES = (Locale.IT, Locale.NL)
+
+
 @dataclass(frozen=True)
 class ProductText:
     product_id: str
@@ -59,7 +62,8 @@ class Catalogue:
     """Product texts and translations as read at one moment.
 
     Labels are the errors known to be in a translation; only the sample data has them. Product pages
-    are the addresses that customers can open, by product and language.
+    are the addresses that customers can open, by product and language. Languages are those that
+    every text should have a translation in.
     """
 
     texts: tuple[ProductText, ...]
@@ -67,3 +71,4 @@ class Catalogue:
     protected_names: tuple[str, ...]
     labels: Mapping[TranslationKey, tuple[str, ...]] = field(default_factory=dict)
     product_pages: Mapping[tuple[str, Locale], str] = field(default_factory=dict)
+    languages: tuple[Locale, ...] = TRANSLATION_LANGUAGES

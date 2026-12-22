@@ -253,6 +253,14 @@ a {
   grid-template-columns: minmax(0, 1fr) 6rem 9rem 8rem 8.5rem;
 }
 
+.missing > .body > summary {
+  grid-template-columns: minmax(0, 1fr) 6rem 9rem;
+}
+
+.missing .sides {
+  grid-template-columns: 1fr;
+}
+
 .body > summary::-webkit-details-marker,
 .edit > summary::-webkit-details-marker,
 .entry summary::-webkit-details-marker {

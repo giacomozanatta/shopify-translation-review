@@ -58,7 +58,8 @@ uv run translation-review demo
 
 The review page is then at <http://127.0.0.1:8000>, with the AI-made sample translations in order of
 risk. Each one can be approved, edited or rejected, and the page "History" can undo a decision.
-Items without warnings are closed lines that open to their text.
+Items without warnings are closed lines that open to their text. The page "Missing" lists the texts
+that have no translation yet.
 Decisions are kept in `var/demo.sqlite3` in the current folder. Deleting that file while the demo is
 stopped resets it.
 

@@ -133,6 +133,41 @@
 </article>
 {% endmacro %}
 
+{% macro missing_panel(absent) %}
+{% set text = absent.text %}
+{% set address = product_pages.get((text.product_id, absent.locale)) %}
+<article class="item missing{% if address %} linked{% endif %}">
+{% if address %}
+{{ view_in_store(address) }}
+{% endif %}
+<details class="body">
+<summary>
+<h3>{{ text.product_title }}</h3>
+<span>{{ fields[text.field] }}</span>
+<span>{{ direction(absent.locale) }}</span>
+</summary>
+<div class="sides">
+<section>
+<h4>{{ languages["en"] }}</h4>
+{{ item_text(text.field, text.value, (), "original_spans", "en") }}
+</section>
+{% if text.field == description %}
+<label class="show-html"><input type="checkbox" autocomplete="off"> Show HTML</label>
+{% endif %}
+</div>
+</details>
+</article>
+{% endmacro %}
+
+{% macro language_tabs() %}
+<nav class="tabs" aria-label="Languages">
+{% for language, target, count in tabs %}
+<a href="{{ target.url(view=view) if view != "queue" else target.url() }}"{% if filters.language == language %} aria-current="true"{% endif %}>
+{%- if language %}{{ direction(language) }}{% else %}All languages{% endif %} <span class="count">{{ count }}</span></a>
+{% endfor %}
+</nav>
+{% endmacro %}
+
 {% macro line_name(line) -%}
 {{ line.product_title }}, {{ languages[line.entry.change.key.locale] }} {{ fields[line.entry.change.key.field] | lower }}
 {%- endmacro %}
@@ -157,7 +192,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% if view == "queue" %}To review{% else %}History{% endif %} · Translation Review</title>
+<title>{{ titles[view] }} · Translation Review</title>
 <link rel="stylesheet" href="/page.css?v={{ stylesheet_version }}">
 </head>
 <body>
@@ -165,8 +200,9 @@
 <div class="bar">
 <h1>Translation Review</h1>
 <nav aria-label="Views">
-<a href="{{ filters.url() }}"{% if view == "queue" %} aria-current="page"{% endif %}>To review</a>
-<a href="{{ filters.url(view="history") }}"{% if view == "history" %} aria-current="page"{% endif %}>History</a>
+{% for name, title in titles.items() %}
+<a href="{{ filters.url(view=name) if name != "queue" else filters.url() }}"{% if view == name %} aria-current="page"{% endif %}>{{ title }}</a>
+{% endfor %}
 </nav>
 <p class="store"><span class="badge {{ mode | lower | replace(" ", "-") }}">{{ mode }}</span> {{ store_name }}</p>
 {% if can_sync %}
@@ -218,16 +254,11 @@ Automatic translation may add it again. To prevent that, edit it instead.</p></d
 {{ item_panel(focused, focused=true, confirming=true) }}
 {% endif %}
 
+<h2>{{ titles[view] }}</h2>
 {% if view == "queue" %}
-<h2>To review</h2>
 <p class="notice">Automatic checks can miss errors. Read before approving.</p>
 <div class="toolbar">
-<nav class="tabs" aria-label="Languages">
-{% for language, target, count in tabs %}
-<a href="{{ target.url() }}"{% if filters.language == language %} aria-current="true"{% endif %}>
-{%- if language %}{{ direction(language) }}{% else %}All languages{% endif %} <span class="count">{{ count }}</span></a>
-{% endfor %}
-</nav>
+{{ language_tabs() }}
 <nav class="risks" aria-label="Risk">
 {% for risk in all_risks %}
 <a href="{{ filters.toggled(risk).url() }}"{% if filters.shows_risk(risk) %} aria-current="true"{% endif %}>{{ risk | capitalize }} <span class="count">{{ risks[risk] }}</span></a>
@@ -243,8 +274,16 @@ Automatic translation may add it again. To prevent that, edit it instead.</p></d
 <p class="empty">Nothing to review</p>
 {% endif %}
 {% endfor %}
+{% elif view == "missing" %}
+<div class="toolbar">
+{{ language_tabs() }}
+</div>
+{% for absent in missing %}
+{{ missing_panel(absent) }}
 {% else %}
-<h2>History</h2>
+<p class="empty">Nothing is missing</p>
+{% endfor %}
+{% else %}
 {% if lines %}
 <ul class="history">
 {% for line in lines %}

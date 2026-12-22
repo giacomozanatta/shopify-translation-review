@@ -12,7 +12,7 @@ from translation_review.catalogue import (
     Translation,
 )
 from translation_review.checks.warnings import WarningKind
-from translation_review.review import fingerprint, queue
+from translation_review.review import fingerprint, missing, queue
 
 
 def translated(
@@ -108,3 +108,28 @@ def test_queue_item_carries_the_fingerprint_of_what_is_shown(catalogue: Catalogu
     shown = find(catalogue, WRONG_WEIGHT)
     assert shown is not None
     assert item.fingerprint == fingerprint(shown)
+
+
+def test_missing_texts_are_listed_by_product_field_and_language(catalogue: Catalogue) -> None:
+    assert [(m.text.product_id, m.text.field, m.locale) for m in missing(catalogue)] == [
+        ("boots", Field.TITLE, Locale.IT),
+        ("boots", Field.TITLE, Locale.NL),
+    ]
+
+    nothing_translated = replace(catalogue, translations=())
+    assert [(m.text.product_id, m.text.field, m.locale) for m in missing(nothing_translated)] == [
+        (product, field, locale)
+        for product in ("coat", "boots")
+        for field in (Field.TITLE, Field.DESCRIPTION)
+        for locale in (Locale.IT, Locale.NL)
+    ]
+
+
+def test_empty_translation_is_not_missing(catalogue: Catalogue) -> None:
+    emptied = tuple(replace(t, value="") for t in catalogue.translations)
+
+    assert missing(replace(catalogue, translations=emptied)) == missing(catalogue)
+
+
+def test_language_that_is_not_enabled_has_no_missing_texts(catalogue: Catalogue) -> None:
+    assert {m.locale for m in missing(replace(catalogue, languages=(Locale.IT,)))} == {Locale.IT}
