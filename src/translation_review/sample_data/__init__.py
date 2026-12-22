@@ -26,12 +26,13 @@ class SampleDataError(Exception):
     pass
 
 
-def load_catalogue() -> Catalogue:
+def load_catalogue(apply_updates: bool = True) -> Catalogue:
     content = files(__package__).joinpath("products.json").read_text(encoding="utf-8")
-    return parse_catalogue(json.loads(content))
+    return parse_catalogue(json.loads(content), apply_updates)
 
 
-def parse_catalogue(data: dict[str, Any]) -> Catalogue:
+def parse_catalogue(data: dict[str, Any], apply_updates: bool = True) -> Catalogue:
+    """Updates change an original after its translation, which makes the translation outdated."""
     texts: list[ProductText] = []
     translations: list[Translation] = []
     labels: dict[TranslationKey, tuple[str, ...]] = {}
@@ -39,7 +40,7 @@ def parse_catalogue(data: dict[str, Any]) -> Catalogue:
         try:
             _reject_unknown("field", product, _PRODUCT_KEYS)
             for field in Field:
-                text, outdated = _text(product, position, field)
+                text, outdated = _text(product, position, field, apply_updates)
                 texts.append(text)
                 for translation, expected in _translations(
                     text, outdated, product[field.value]["translations"]
@@ -53,8 +54,10 @@ def parse_catalogue(data: dict[str, Any]) -> Catalogue:
     return Catalogue(tuple(texts), tuple(translations), tuple(data["protected_names"]), labels)
 
 
-def _text(product: dict[str, Any], position: int, field: Field) -> tuple[ProductText, bool]:
-    updated = product[field.value].get("updated_en")
+def _text(
+    product: dict[str, Any], position: int, field: Field, apply_updates: bool
+) -> tuple[ProductText, bool]:
+    updated = product[field.value].get("updated_en") if apply_updates else None
     value = product[field.value]["en"] if updated is None else updated
     digest = sha256(value.encode()).hexdigest()
     text = ProductText(product["handle"], product["title"]["en"], position, field, value, digest)

@@ -60,7 +60,8 @@ form. Compared on submit to detect a change since display (FR-024).
 ### Catalogue
 
 Product texts, translations and the protected-name list, as read at one moment. Offline it comes
-from `sample_data/products.json`; online from the store.
+from `sample_data/products.json`; online from the store, with the protected names from
+`protected-names.txt` (FR-010). An original that is empty in the store is left out.
 
 ## Checks
 
@@ -160,9 +161,13 @@ and `FAILED` (outcome of a `STARTED` entry).
 | `undoes` | INTEGER | REFERENCES `log_entries(id)`; set only for UNDO; points at a `LOCAL` or `WRITTEN` entry |
 | `error` | TEXT | Store error message; set only for `FAILED` |
 | `created_at` | TEXT NOT NULL | ISO 8601, UTC |
+| `original_digest` | TEXT | Digest of the original the reviewer saw; NULL only in entries made before this column existed |
 
 Outcome entries repeat the decision columns of their `STARTED` entry, so every row reads on its
 own.
+
+A file made before `original_digest` existed gets the column when it is opened. Its entries are not
+changed.
 
 Rules (FR-022, FR-023):
 
@@ -179,7 +184,8 @@ Rules (FR-022, FR-023):
 - Unconfirmed writes: `STARTED` entries that no outcome entry points at. The page lists them on
   every load until an outcome exists.
 - UNDO of entry E: E must be `LOCAL` in dry run or `WRITTEN` when writing, and the current value
-  and source must equal E's `new_value` and `source_after`; then `new_value = E.previous_value`,
+  and source must equal E's `new_value` and `source_after`, and in dry run E must still count (see
+  Effective state in dry run); then `new_value = E.previous_value`,
   `source_after = E.source_before`. The undo itself is logged like any decision.
 
 ### State transitions of one translation slot
@@ -194,8 +200,18 @@ any ──undo(E)──> state before E   [only if current state = state after E
 
 ### Effective state in dry run
 
-Dry run never writes, so the state shown is the catalogue with the `LOCAL` entries replayed on
-top, in id order. When writing, the store already holds the result and nothing is replayed.
+Dry run never writes, so the state shown is the catalogue with the `LOCAL` entries that still count
+replayed on top, in id order (FR-036). An entry counts when all of these hold:
+
+- its `original_digest` is the digest of the current original;
+- its `previous_value` and `source_before` equal the translation at that point of the replay;
+- for an UNDO, the entry it undoes counts.
+
+An entry that does not count is skipped and stays in the log. If the store returns to exactly what
+the reviewer saw, the entry counts again.
+
+When writing, the store already holds the result and nothing is replayed, so `LOCAL` entries never
+hide an item (FR-037).
 
 ## Sample data and evaluation
 

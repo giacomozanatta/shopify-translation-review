@@ -33,10 +33,19 @@ Decisions go to `var/demo.sqlite3`. Never contacts a store; `--write` is not acc
 ### `translation-review serve [--port N] [--write]`
 
 Serves the review page on `127.0.0.1` reading from the configured store. Without `--write`,
-decisions are logged locally (`var/<store-handle>.sqlite3`) and nothing is written. With
+decisions are logged locally (`var/<store address>.sqlite3`) and nothing is written. With
 `--write`, each decision is logged as `STARTED`, written to the store, then logged as `WRITTEN`
 or `FAILED` (data-model.md). The page always shows which mode is active and any unconfirmed
-write.
+write. `--write` is not accepted until writing decisions is built. The store is read at the start and
+then at most every five minutes, or when the reviewer presses the sync button; a product is read again before each decision on it. Exits 3 if the
+main language is not English or neither Italian nor Dutch is enabled.
+
+The protected names are read at the start from `protected-names.txt` in the current folder, UTF-8,
+one per line; empty lines and lines starting with `#` are ignored. If the file is missing, `serve`
+prints once that names are not checked and continues. If it is not UTF-8, it exits 2.
+
+Local decisions count only while the original and the translation are what the reviewer saw, and
+never hide items with `--write` (data-model.md, Effective state in dry run).
 
 ### `translation-review evaluate [--baseline PATH]`
 

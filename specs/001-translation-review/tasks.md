@@ -172,28 +172,31 @@ products.
 
 ### Tests (write first, see them fail; recorded responses in `tests/shopify/responses/`)
 
-- [ ] T071 [P] [US1] `tests/shopify/test_client.py`: the client credentials request posts `client_id`, `client_secret`, `grant_type=client_credentials` and keeps the token in memory; an expired token is requested again; GraphQL requests go to `/admin/api/2027-01/graphql.json` with `X-Shopify-Access-Token`; pagination follows `pageInfo` until `hasNextPage` is false; `THROTTLED` waits as `throttleStatus` requires (at least 1 s, using an injected sleep) and retries a query at most 5 times; a mutation is never retried; top-level `errors`, a non-200 status and `userErrors` raise `StoreError` with the operation, code, field and message
-- [ ] T072 [P] [US1] `tests/shopify/test_scopes.py`: granted scopes within `write_products`, `write_translations`, `read_locales`, `read_products`, `read_translations` are accepted; any other granted scope stops with an explanation naming it
-- [ ] T073 [P] [US1] `tests/shopify/test_secrets.py`: with a recognisable fake token and secret, every failure path (HTTP error, top-level `errors`, `userErrors`, throttling exhausted, token request refused) produces exception text, error pages and captured log records that contain neither value nor any request header
-- [ ] T074 [P] [US1] `tests/shopify/test_store_read.py`: a `translatableResources` page becomes a `Catalogue` with titles, descriptions, digests, `it` and `nl` translations, `source` (`AUTO_TRANSLATED`, `MANUAL`, `UNKNOWN`) and `outdated`; keys other than `title` and `body_html` are ignored
-- [ ] T075 [P] [US1] `tests/shopify/test_verify.py`: an enum differing from `Source` exits 1 printing both lists and sends no mutation; otherwise the three read-back checks run on a throwaway product tagged `translation-review-demo`, each reported pass or fail, and the product is deleted even when a check fails
-- [ ] T076 [P] [US1] `tests/shopify/test_sample_loader.py`: without `--write` it prints the plan and sends no mutation; missing `it` or `nl` in `shopLocales` exits 3 with the steps to enable them; existing products are matched by exact tag and handle and updated, others created with `status: DRAFT` and the tag; translations are registered with each entry's source and current digest; `updated_en` is applied after all translations; descriptions that read back differently are reported; reset deletes only products whose `tags` contain exactly `translation-review-demo`
-- [ ] T077 [P] [US1] `tests/test_cli.py`: store commands exit 2 naming a missing variable; `sample load --write`, `sample reset --write` and `verify-store --write` are refused by the write guard before any request; `serve` without `--write` never sends a mutation and starts the server with host `127.0.0.1`
-- [ ] T078 [P] [US2] `tests/test_decisions.py` (dry run on a recorded store): local decisions are replayed on the store catalogue, so an approved item leaves the queue; the change check re-reads the product from the store and refuses when it changed; no mutation is sent
+- [X] T071 [P] [US1] `tests/shopify/test_client.py`: the client credentials request posts `client_id`, `client_secret`, `grant_type=client_credentials` and keeps the token in memory; an expired token is requested again; GraphQL requests go to `/admin/api/2027-01/graphql.json` with `X-Shopify-Access-Token`; pagination follows `pageInfo` until `hasNextPage` is false; `THROTTLED` waits as `throttleStatus` requires (at least 1 s, using an injected sleep) and retries a query at most 5 times; a mutation is never retried; top-level `errors`, a non-200 status and `userErrors` raise `StoreError` with the operation, code, field and message
+- [X] T072 [P] [US1] `tests/shopify/test_scopes.py`: granted scopes within `write_products`, `write_translations`, `read_locales`, `read_products`, `read_translations` are accepted; any other granted scope stops with an explanation naming it
+- [X] T073 [P] [US1] `tests/shopify/test_secrets.py`: with a recognisable fake token and secret, every failure path (HTTP error, top-level `errors`, `userErrors`, throttling exhausted, token request refused) produces exception text, error pages and captured log records that contain neither value nor any request header
+- [X] T074 [P] [US1] `tests/shopify/test_store_read.py`: a `translatableResources` page becomes a `Catalogue` with titles, descriptions, digests, `it` and `nl` translations, `source` (`AUTO_TRANSLATED`, `MANUAL`, `UNKNOWN`) and `outdated`; keys other than `title` and `body_html` are ignored
+- [X] T075 [P] [US1] `tests/shopify/test_verify.py`: an enum differing from `Source` exits 1 printing both lists and sends no mutation; otherwise the three read-back checks run on a throwaway product tagged `translation-review-demo`, each reported pass or fail, and the product is deleted even when a check fails
+- [X] T076 [P] [US1] `tests/shopify/test_sample_loader.py`: without `--write` it prints the plan and sends no mutation; missing `it` or `nl` in `shopLocales` exits 3 with the steps to enable them; existing products are matched by exact tag and handle and updated, others created with `status: DRAFT` and the tag; translations are registered with each entry's source and current digest; `updated_en` is applied after all translations; descriptions that read back differently are reported; reset deletes only products whose `tags` contain exactly `translation-review-demo`
+- [X] T077 [P] [US1] `tests/test_cli.py`: store commands exit 2 naming a missing variable; `sample load --write`, `sample reset --write` and `verify-store --write` are refused by the write guard before any request; `serve` without `--write` never sends a mutation and starts the server with host `127.0.0.1`
+- [X] T078 [P] [US2] `tests/test_decisions.py` (dry run on a recorded store): local decisions are replayed on the store catalogue, so an approved item leaves the queue; the change check re-reads the product from the store and refuses when it changed; no mutation is sent
 
 ### Implementation
 
-- [ ] T079 [US1] `src/translation_review/shopify/client.py`: `SHOPIFY_API_VERSION = "2027-01"`, token grant, transport, throttling, pagination, `StoreError` without request data, granted-scope check
-- [ ] T080 [US1] `src/translation_review/shopify/operations.py`: GraphQL documents of contracts/shopify.md and response parsing
-- [ ] T081 [US1] `src/translation_review/shopify/verify.py` and `verify-store --write` in `src/translation_review/cli.py`
-- [ ] T082 [US1] The project owner runs `uv run --env-file .env translation-review verify-store --write` on the development store. If any check fails, stop and report with the output (plan, Stop conditions)
-- [ ] T083 [US1] Add the `TranslationStore` protocol to `src/translation_review/stores.py` (read side: catalogue and one product), now that two implementations exist; make `SampleStore` satisfy it and make `src/translation_review/decisions.py` and the web layer depend on the protocol instead of `SampleStore`
-- [ ] T084 [US1] `src/translation_review/shopify/store.py`: `ShopifyStore` read side
-- [ ] T085 [US1] `src/translation_review/shopify/sample_loader.py` and `sample load` and `sample reset` in `src/translation_review/cli.py`
-- [ ] T086 [US1] `serve [--port N]` (dry run) in `src/translation_review/cli.py` with `var/<store-handle>.sqlite3`, showing `replay(store catalogue, log)`
-- [ ] T087 [US1] README: Connecting a store and Status as in readme-guide.md, plus what the guide does not list: translations of unknown origin are not listed yet, the dev store is created from the Dev Dashboard, Italian and Dutch are enabled, `.env` comes from `.env.example`
+- [X] T079 [US1] `src/translation_review/shopify/client.py`: `SHOPIFY_API_VERSION = "2027-01"`, token grant, transport, throttling, pagination, `StoreError` without request data, granted-scope check
+- [X] T080 [US1] `src/translation_review/shopify/operations.py`: GraphQL documents of contracts/shopify.md and response parsing
+- [X] T081 [US1] `src/translation_review/shopify/verify.py` and `verify-store --write` in `src/translation_review/cli.py`
+- [X] T082 [US1] The project owner runs `uv run --env-file .env translation-review verify-store --write` on the development store. If any check fails, stop and report with the output (plan, Stop conditions)
+- [X] T083 [US1] Add the `TranslationStore` protocol to `src/translation_review/stores.py` (read side: catalogue and one product), now that two implementations exist; make `SampleStore` satisfy it and make `src/translation_review/decisions.py` and the web layer depend on the protocol instead of `SampleStore`
+- [X] T084 [US1] `src/translation_review/shopify/store.py`: `ShopifyStore` read side
+- [X] T085 [US1] `src/translation_review/shopify/sample_loader.py` and `sample load` and `sample reset` in `src/translation_review/cli.py`
+- [X] T086 [US1] `serve [--port N]` (dry run) in `src/translation_review/cli.py` with `var/<store-handle>.sqlite3`, showing `replay(store catalogue, log)`
+- [X] T087 [US1] README: Connecting a store and Status as in readme-guide.md, plus what the guide does not list: translations of unknown origin are not listed yet, the dev store is created from the Dev Dashboard, Italian and Dutch are enabled, `.env` comes from `.env.example`
 - [ ] T088 [US1] On the development store: `sample load --write`, `serve`, compare with the demo queue, `sample reset --write`; note the results in the pull request
-- [ ] T089 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+- [X] T104 [US2] `src/translation_review/log.py`: `original_digest` column, added to existing files when they are opened; `replay` skips decisions whose original or translation changed (FR-036). Tests in `tests/test_log.py`, `tests/test_decisions.py` and `tests/test_web.py`: approve, edit and reject, each followed by a change of the original and of the translation; undo
+- [X] T105 [US1] Protected names from `protected-names.txt` in `src/translation_review/config.py` and `src/translation_review/cli.py`; the environment variable for them is removed. Tests in `tests/test_config.py` and `tests/shopify/test_store_commands.py`
+- [X] T106 [US1] Sync button (FR-038): `ShopifyStore.sync` in `src/translation_review/shopify/store.py`, `POST /sync` in `src/translation_review/web/app.py`, shown only by `serve`. Tests in `tests/shopify/test_store_read.py`, `tests/shopify/test_store_commands.py` and `tests/test_web.py`
+- [X] T089 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: the tool reads a real store safely.
 
@@ -209,13 +212,13 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 ### Tests (write first, see them fail)
 
 - [ ] T090 [P] [US2] `tests/shopify/test_store_write.py`: approve and edit re-read the product and register `MANUAL` with the fresh digest; reject calls `translationsRemove`; undo registers the previous value and source, or removes when there was none; `userErrors` raise `StoreError`
-- [ ] T091 [P] [US2] `tests/test_decisions.py` (writing): a `STARTED` entry is committed before the store call; success adds `WRITTEN`, a `StoreError` adds `FAILED` with the error; an exception raised after the store call and before the outcome leaves an unconfirmed `STARTED` entry shown on the next start; undo accepts only `WRITTEN` entries; the change check uses a fresh read of the store
+- [ ] T091 [P] [US2] `tests/test_decisions.py` (writing): a `STARTED` entry is committed before the store call; success adds `WRITTEN`, a `StoreError` adds `FAILED` with the error; an exception raised after the store call and before the outcome leaves an unconfirmed `STARTED` entry shown on the next start; undo accepts only `WRITTEN` entries; a `LOCAL` approve or reject in the same log hides no item (FR-037); the change check uses a fresh read of the store
 - [ ] T092 [P] [US2] `tests/test_web.py`: in writing mode a store error returns 502 naming the error without request data; unconfirmed writes are listed on every page load
 
 ### Implementation
 
 - [ ] T093 [US2] Extend the `TranslationStore` protocol in `src/translation_review/stores.py` with register and remove, and implement them in `src/translation_review/shopify/store.py`
-- [ ] T094 [US2] Writing mode in `src/translation_review/decisions.py`: `STARTED`, store call, `WRITTEN` or `FAILED`; undo limited to `WRITTEN`
+- [ ] T094 [US2] Writing mode in `src/translation_review/decisions.py`: `STARTED`, store call, `WRITTEN` or `FAILED`; undo limited to `WRITTEN`; the store catalogue is shown without replaying `LOCAL` entries (FR-037)
 - [ ] T095 [US2] `serve --write` in `src/translation_review/cli.py` behind the write guard; the page shows the writing mode
 - [ ] T096 [US2] On the development store with `serve --write`: approve, edit, reject and undo, check each in the Shopify admin; edit a translation in the admin while the page is open and confirm the decision stops; note the results in the pull request
 - [ ] T097 Run `scripts/check.sh`, push, confirm CI green, open the pull request

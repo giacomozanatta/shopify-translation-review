@@ -1,5 +1,6 @@
 import sqlite3
 from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -14,8 +15,40 @@ EDIT = Change(
     Action.EDIT,
     before=Version("Pesa 2,2 kg", Source.AUTO_TRANSLATED),
     after=Version("Pesa 1 kg", Source.MANUAL),
+    original_digest="digest of the original",
 )
-REJECT = Change(WRONG_WEIGHT, Action.REJECT, before=EDIT.after, after=None)
+REJECT = replace(EDIT, action=Action.REJECT, before=EDIT.after, after=None)
+
+# The table as it was before the log recorded which original a decision was about.
+FIRST_SCHEMA = """
+CREATE TABLE log_entries (
+    id INTEGER PRIMARY KEY,
+    status TEXT NOT NULL CHECK (status IN ('LOCAL', 'STARTED', 'WRITTEN', 'FAILED')),
+    outcome_of INTEGER UNIQUE REFERENCES log_entries (id),
+    product_id TEXT NOT NULL,
+    field TEXT NOT NULL,
+    locale TEXT NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('APPROVE', 'EDIT', 'REJECT', 'UNDO')),
+    previous_value TEXT,
+    new_value TEXT,
+    source_before TEXT,
+    source_after TEXT,
+    undoes INTEGER REFERENCES log_entries (id),
+    error TEXT,
+    created_at TEXT NOT NULL,
+    CHECK ((outcome_of IS NOT NULL) = (status IN ('WRITTEN', 'FAILED'))),
+    CHECK ((undoes IS NOT NULL) = (action = 'UNDO')),
+    CHECK ((error IS NOT NULL) = (status = 'FAILED'))
+);
+CREATE TRIGGER log_entries_refuse_update BEFORE UPDATE ON log_entries
+BEGIN SELECT RAISE(ABORT, 'log entries are never changed'); END;
+CREATE TRIGGER log_entries_refuse_delete BEFORE DELETE ON log_entries
+BEGIN SELECT RAISE(ABORT, 'log entries are never changed or deleted'); END;
+INSERT INTO log_entries VALUES (
+    1, 'LOCAL', NULL, 'coat', 'body_html', 'it', 'EDIT', 'Pesa 2,2 kg', 'Pesa 1 kg',
+    'AUTO_TRANSLATED', 'MANUAL', NULL, NULL, '2026-12-22T10:00:00+00:00'
+);
+"""
 
 
 @pytest.mark.parametrize(
@@ -57,6 +90,7 @@ def test_local_entry_is_stored_with_every_detail(tmp_path: Path) -> None:
         "new_value": "Pesa 1 kg",
         "source_before": "AUTO_TRANSLATED",
         "source_after": "MANUAL",
+        "original_digest": "digest of the original",
         "undoes": None,
         "error": None,
     }
@@ -69,6 +103,27 @@ def test_entries_survive_reopening_the_file(tmp_path: Path) -> None:
 
     assert Log(path).entries() == recorded
     assert recorded[1].change == REJECT
+
+
+def test_file_from_an_earlier_version_keeps_its_entries_and_accepts_new_ones(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "log.sqlite3"
+    with closing(sqlite3.connect(path)) as connection:
+        connection.executescript(FIRST_SCHEMA)
+
+    log = Log(path)
+    [earlier] = log.entries()
+    assert earlier.change == replace(EDIT, original_digest=None)
+    added = log.record_local(EDIT)
+
+    assert Log(path).entries() == [earlier, added]
+    assert added.change == EDIT
+    with (
+        closing(sqlite3.connect(path)) as connection,
+        pytest.raises(sqlite3.IntegrityError, match="never changed"),
+    ):
+        connection.execute("UPDATE log_entries SET original_digest = 'x'")
 
 
 def test_entry_is_found_by_its_number(log: Log) -> None:

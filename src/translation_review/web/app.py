@@ -16,6 +16,7 @@ from translation_review.catalogue import Field, Locale, Source, TranslationKey
 from translation_review.decisions import Decisions, TextChanged, UndoRefused
 from translation_review.log import Status
 from translation_review.review import LogLine, ReviewItem, log_lines, queue, review
+from translation_review.stores import StoreError
 from translation_review.web.filters import (
     Filters,
     Risk,
@@ -54,8 +55,11 @@ class View(StrEnum):
     LOG = "log"
 
 
-def create_app(decisions: Decisions, mode: str) -> FastAPI:
-    """The review page. The mode tells the reviewer what happens to their decisions."""
+def create_app(decisions: Decisions, mode: str, sync: Callable[[], None] | None = None) -> FastAPI:
+    """The review page. The mode tells the reviewer what happens to their decisions.
+
+    With a sync function, which reads the store again, the page has a button for it.
+    """
     # The generated API pages load scripts from another site.
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     csrf_token = secrets.token_urlsafe()
@@ -76,6 +80,10 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
     async def show_error(request: Request, error: StarletteHTTPException) -> PlainTextResponse:
         return PlainTextResponse(error.detail, error.status_code, error.headers)
 
+    @app.exception_handler(StoreError)
+    async def show_store_error(request: Request, error: StoreError) -> PlainTextResponse:
+        return PlainTextResponse(f"The store could not be read or changed. {error}", 502)
+
     async def require_token(sent: Annotated[str, Form(alias="csrf_token")] = "") -> None:
         if not hmac.compare_digest(sent.encode(), csrf_token.encode()):
             raise HTTPException(
@@ -95,16 +103,19 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
         refused: int | None = None,
         changed: str | None = None,
         confirm_reject: str | None = None,
+        synced: bool = False,
     ) -> HTMLResponse:
-        catalogue = decisions.catalogue()
+        local = decisions.view()
         focused_key = changed or confirm_reject
         focused = None if focused_key is None else _item(decisions, _parse_key(focused_key))
-        items = queue(catalogue) if view is View.QUEUE else []
-        lines = log_lines(catalogue, decisions.log)
+        items = queue(local.catalogue) if view is View.QUEUE else []
+        lines = log_lines(local, decisions.log)
         unconfirmed = decisions.log.unconfirmed()
         context = {
             "csrf_token": csrf_token,
             "mode": mode,
+            "can_sync": sync is not None,
+            "synced": synced,
             "view": view,
             "filters": filters,
             "items": [item for item in items if item != focused and filters.shows(item)],
@@ -165,6 +176,16 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
             return _redirect(filters, notice=decisions.undo(entry).id)
         except UndoRefused:
             return _redirect(filters, refused=entry.id)
+
+    if sync is not None:
+
+        @app.post("/sync", dependencies=[Depends(require_token)])
+        async def read_store_again(
+            filters: Annotated[Filters, Depends(filters_from_form)],
+            view: Annotated[View, Form()] = View.QUEUE,
+        ) -> RedirectResponse:
+            sync()
+            return _redirect(filters, view=view, synced=1)
 
     @app.get("/page.css")
     async def stylesheet() -> FileResponse:

@@ -17,3 +17,8 @@ to. Test cases, all but the last in the sample data:
 - "waist 32 in" translated as "vita 81 cm" is right, and as "vita 32 cm" is wrong.
 - "waist 32 in" translated as "vita 32 pollici" is right. The quantity check knows no units written
   as words, so it gives false alarms.
+
+## Protected names on the page
+
+Add and remove the protected brand and product names from the review page, and store them per store
+in the database, in place of the file `protected-names.txt`.

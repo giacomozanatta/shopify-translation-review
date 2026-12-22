@@ -92,6 +92,11 @@ what would be written; then undo the edit and confirm the previous text and sour
 9. **Given** writing is enabled and the program stopped after a write started but before its
    outcome was logged, **When** the tool starts again, **Then** the page shows that write as
    unconfirmed so the reviewer can check it in the store, and it cannot be undone.
+10. **Given** a local approve, edit or reject, **When** the original or the translation changes in
+    the store afterwards, **Then** the item is back in the queue with its current text and
+    warnings, and the decision is still in the log.
+11. **Given** local decisions made in dry run, **When** the tool runs with writing enabled, **Then**
+    they hide no item: the queue shows what the store holds.
 
 ---
 
@@ -220,8 +225,8 @@ false alarms.
 - **FR-001**: The tool MUST review the product title and product description of each product,
   with English as the original language and Italian and Dutch as translation languages.
 - **FR-002**: Each translation's origin MUST be the source the store records for it: AI-made,
-  human-reviewed or unknown. In dry run, a translation whose latest logged decision is approve or
-  edit counts as human-reviewed.
+  human-reviewed or unknown. In dry run, a translation whose latest decision that still counts
+  (FR-036) is approve or edit counts as human-reviewed.
 
 **Checks** (each produces a warning with a severity and a plain-language reason)
 
@@ -246,8 +251,11 @@ false alarms.
   UK, EU, IT) MUST appear unchanged in the translation, and none may be added. Size systems are
   never converted.
 - **FR-010**: Protected name altered — high. Each brand or product name from the protected-name
-  list that appears in the original MUST appear unchanged in the translation. The list is part
-  of the data the tool loads (for the sample: the fictional brand and product line names).
+  list that appears in the original MUST appear unchanged in the translation. For the offline demo
+  the list is part of the sample data. For a store it is read from `protected-names.txt` in the
+  project folder: one name per line, ignoring empty lines and lines that start with `#`. The
+  project includes this file with the names of the sample products. Without the file the tool
+  still works, and says once at the start that names are not checked.
 - **FR-011**: HTML structure. The tag structure of the two texts is compared, ignoring the text
   itself. Markup is read without repairing it. Each warning says what changed and where, in plain
   words (for example "A line break is missing after the first paragraph").
@@ -293,18 +301,30 @@ false alarms.
 - **FR-021**: Before a reject is confirmed, the page MUST warn that automatic translation may add
   the text again, and suggest editing instead.
 - **FR-022**: Every decision MUST be added to a local log, kept across restarts, with the product
-  text, language, action, previous and new value, source before and after, and date. Entries
+  text, language, action, previous and new value, source before and after, a digest of the
+  original the reviewer saw, and date. Entries
   MUST NEVER be edited or deleted. In dry run the decision is logged as a local decision. When
   writing, a "started" entry MUST be logged before the store write and a "written" or "failed"
   entry after it. On startup the page MUST show every "started" entry that has no outcome, so the
   reviewer can check it in the store.
 - **FR-023**: The reviewer MUST be able to undo a decision logged as "written", or, in dry run, as
   a local decision. An undo restores the previous text and its previous source, and is logged
-  like any decision. It MUST be refused, with the reason shown, if the text or source has
-  changed since the decision.
+  like any decision. It MUST be refused, with the reason shown, if the original, the translation or
+  its source has changed since the decision.
 - **FR-024**: Before any decision or undo is recorded, the tool MUST compare the store's current
   original and translation with what was shown; if either changed, nothing is written or
   recorded, the reviewer is told, and the new version is shown with fresh warnings.
+- **FR-036**: A local decision counts only for the exact original and translation, source included,
+  that the reviewer saw. If either changes in the store, the item MUST return to the queue with its
+  current text and warnings, and the decision stays in the log. A new translation that the store
+  records as human-reviewed is not listed, like any other (FR-017). A decision logged before the digest
+  of the original was recorded does not count, because a change of its original cannot be ruled out.
+- **FR-037**: Decisions made in dry run MUST NOT hide items or change what is shown when the tool
+  runs with writing enabled.
+
+- **FR-038**: With a store, the page MUST have a button that reads the whole store again at once and
+  then shows the same view and filters. It changes nothing in the store or the log. The offline demo
+  has no such button.
 
 **Store safety**
 
@@ -352,7 +372,7 @@ false alarms.
   made; may be missing or empty.
 - **Warning**: a check result on a translation: kind, severity and plain-language reason.
 - **Log entry**: one approve, edit, reject or undo on one translation, with previous and new
-  value, source before and after, and date; marked as a local decision, or as a write started,
+  value, source before and after, a digest of the original, and date; marked as a local decision, or as a write started,
   written or failed. Never changed once added.
 - **Protected name**: a brand or product name that must not change in translation.
 - **Error label**: in the sample data, the expected error kind on a translation, used by the

@@ -116,8 +116,18 @@ No translation
 <a href="{{ filters.url(view="log") }}"{% if view == "log" %} aria-current="page"{% endif %}>Log</a>
 </nav>
 <p>{{ mode }}</p>
+{% if can_sync %}
+<form method="post" action="/sync" autocomplete="off">
+{{ page_fields() }}
+<input type="hidden" name="view" value="{{ view }}">
+<button>Sync with the store</button>
+</form>
+{% endif %}
 </header>
 <main>
+{% if synced %}
+<p class="message" role="status">The store was read again.</p>
+{% endif %}
 {% for line in unconfirmed %}
 <section class="message problem">
 <h2>Unconfirmed write</h2>
@@ -146,7 +156,7 @@ check it in the store.</p>
 <section class="message problem" role="status">
 <h2>Decision {{ refused.entry.id }} was not undone</h2>
 {% if refused.entry.status == "LOCAL" %}
-<p>The text or its origin has changed since that decision on {{ line_name(refused) }}.</p>
+<p>The original, the translation or its origin has changed since that decision on {{ line_name(refused) }}.</p>
 {% else %}
 <p>Only decisions saved on this computer, and not written to a store, can be undone here.</p>
 {% endif %}

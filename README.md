@@ -7,8 +7,8 @@ them starts with the likely mistakes. It supports English to Italian and Dutch.
 
 ## Status
 
-This is a prototype. It runs locally, has no login, and has been tested only with sample data. The
-review page works with that data. The store connection is not built yet.
+This is a prototype. It runs locally, has no login, and has been tested only with sample data
+on a development store. It reads a store but does not write decisions to it yet.
 
 ## Background
 
@@ -61,6 +61,49 @@ risk. Each one can be approved, edited or rejected, and the log on the page can 
 Decisions are kept in `var/demo.sqlite3` in the current folder. Deleting that file while the demo is
 stopped resets it.
 
+## Connecting a store
+
+The review page can show the translations of a Shopify store in place of the sample data. It reads
+the store and keeps every decision on this computer.
+
+It requires Shopify Admin API 2027-01 or later. This version adds the `source` field, which records
+whether a translation was automatic or reviewed by a person. Earlier versions store every write as
+`MANUAL`, so automatic translations could not be told apart. Version 2027-01 is a release candidate
+at the time of writing. It is set in
+[client.py](src/translation_review/shopify/client.py).
+
+1. In the Shopify Dev Dashboard, create a development store, and an app with the scopes
+   `write_products`, `write_translations` and `read_locales`. Release the app and install it on the
+   store. The error `app_not_installed` means that the app was created but not installed. The tool
+   stops if the app has any scope beyond these.
+2. In the store's settings, enable Italian and Dutch. The main language must be English.
+3. Copy `.env.example` to `.env` and fill it in. Git ignores this file.
+4. List the brand and product names that must stay unchanged in
+   [protected-names.txt](protected-names.txt), one per line. It starts with the names of the sample
+   products. Empty lines and lines starting with `#` are ignored. Without this file, `serve` works
+   but does not check names.
+
+```sh
+uv run --env-file .env translation-review verify-store --write
+uv run --env-file .env translation-review sample load --write
+uv run --env-file .env translation-review serve
+```
+
+`verify-store` checks on a temporary product that the store keeps the source of a translation and
+marks it as outdated when the original changes. `sample load` creates the sample products as drafts,
+and `sample reset --write` deletes them. `serve` never changes the store. When a page is loaded, it
+reads the store again if the last read is more than five minutes old. The button "Sync with the
+store" reads it at once. A product is also read again before each decision on it.
+
+A decision counts only for the original and the translation it was made on. If either changes in the
+store, the translation returns to the queue with its current text and warnings, and the decision
+stays in the log. A new translation that the store marks as `MANUAL` is not listed, because a person
+made it.
+
+Commands that change the store need `--write`, and `TRANSLATION_REVIEW_ALLOWED_STORE` must name the
+same store as `SHOPIFY_STORE`. Without `--write`, `sample load` and `sample reset` only show what
+they would do.
+
 ## Checks
 
 Each check compares the original and the translation, and gives a reason in plain words, such as `"2.2 lb" in the original became "2,2 kg"`.
@@ -71,7 +114,7 @@ Each check compares the original and the translation, and gives a reason in plai
 - Ambiguous numbers: "1.500 kg" is one and a half kilos in English and 1500 kilos in Italian and
   Dutch, so the same digits on both sides give a warning.
 - Sizes: letter sizes from XXS to 3XL, and sizes marked US, UK, EU or IT, must stay the same.
-- Names: brand and product names on a fixed list must appear unchanged.
+- Names: brand and product names on a list must appear unchanged.
 - Placeholders: every `{{ size }}` or `{count}` must be kept as written.
 - Unsafe markup: a script, a link or code that runs on an event must not be added, and link targets
   must not change.
@@ -91,8 +134,10 @@ and make decisions.
   each time the tool starts.
 - Product texts cannot run code: they are shown as plain text, with their tags visible, and the
   content security policy blocks all scripts and external resources.
-- Nothing is written to a store. The page shows what would be written, and decisions stay in a local
-  log whose entries are never changed or deleted.
+- Decisions are not written to a store. The page shows what would be written, and decisions stay in
+  a local log whose entries are never changed or deleted.
+- Only one store can be changed, by the commands that need `--write`. The access token is kept in
+  memory, and neither it nor the client secret appears in errors or logs.
 
 ## Known limits
 
@@ -100,6 +145,7 @@ The checks compare values and markup and do not understand the text. A translati
 can still be wrong. The rules are frozen: new failures are added to the sample data instead of new
 special cases.
 
+- Translations of unknown origin are read from a store but not listed.
 - What a quantity refers to is not checked: "80% wool, 20% cotton" translated as "20% wool, 80%
   cotton" gives no warning.
 - Repeated equal values are not counted: "2 pockets, 2 zips" against "2 pockets" gives no warning.

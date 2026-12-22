@@ -36,6 +36,7 @@ Query parameters, all optional:
 | `notice` | log entry id | Shows what that entry wrote or would have written |
 | `changed` | translation key | Shows the "text changed in the store" message for that item |
 | `refused` | log entry id | Shows why an undo of that entry was refused |
+| `synced` | `1` | Says that the store was read again |
 | `confirm_reject` | translation key | Shows the reject warning (FR-021) and a confirm button |
 
 The page always shows the mode (offline demo, dry run, or writing to the store), the limits
@@ -66,9 +67,17 @@ is `303` to `/?confirm_reject=<key>`.
 Form fields: `csrf_token`, `entry_id`, and optionally `language` and `risk`, as above.
 
 - The entry is not `LOCAL` (dry run) or `WRITTEN` (writing), or the current state differs from
-  its state after (FR-023): `303` to `/?refused=<entry id>`; nothing is logged or written.
+  its state after, or the original changed (FR-023): `303` to `/?refused=<entry id>`; nothing is logged or written.
 - Otherwise the previous text and source are restored and the UNDO is logged as any decision
   (`LOCAL`, or `STARTED` then `WRITTEN` or `FAILED`): `303` to `/?notice=<new entry id>`.
+
+### `POST /sync`
+
+Only with a store; `404` in the offline demo. Form fields: `csrf_token`, and optionally `view`,
+`language` and `risk`, which the redirect keeps.
+
+Reads the whole store again (FR-038), then `303` to `/?view=<view>&synced=1`. If the store cannot be
+read, returns a `502` page naming the error and keeps what was read before.
 
 ### `GET /page.css`
 
