@@ -117,8 +117,8 @@ and the omitted `</p>` give no warning.
 - [X] T042 [P] [US1] `src/translation_review/checks/basic.py`: empty, identical, length, outdated
 - [X] T043 [US1] Wire every check into `check_translation` in `src/translation_review/checks/__init__.py`, with empty short-circuiting the rest
 - [X] T044 [US6] Complete `src/translation_review/sample_data/products.json` to the full content of contracts/sample-data.md: 10 products, about a third with errors; altered name; changed placeholder; one structure case per level (unclosed `<strong>`, missing list item, missing `<br>`); a moved `<b>` with omitted `</p>` and no structure label; a harmless added link to `https://example.com/` and a `<script>/* sample */</script>`, both labelled `UNSAFE_MARKUP`; missing, outdated (via `updated_en`), `UNKNOWN`, `MANUAL` and outdated `MANUAL` entries
-- [ ] T045 [US6] Rerun the evaluation, check the same criteria, raise `evaluation/baseline.json`, update Evaluation, Checks and Known limits in the README
-- [ ] T046 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+- [X] T045 [US6] Rerun the evaluation, check the same criteria, raise `evaluation/baseline.json`, update Evaluation, Checks and Known limits in the README
+- [X] T046 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: all checks done and measured.
 
