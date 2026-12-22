@@ -86,7 +86,7 @@ conversions or the reordered translation.
 - [X] T028 [US6] `src/translation_review/sample_data/products.json`: fictional clothing products and labels for wrong and correct conversions in several units, the reordered translation, an ambiguous number, a changed size, a material swap (`MATERIAL_SWAP`) and a wrong meaning (`MEANING`); `protected_names` with the fictional brands
 - [X] T029 [US6] `src/translation_review/evaluation.py`: `evaluate(catalogue) -> EvaluationResult`, baseline comparison, plain-text report listing every labelled error
 - [X] T030 [US6] Add `evaluate [--baseline PATH]` to `src/translation_review/cli.py`
-- [X] T031 [US6] Run the evaluation, confirm the material swap and the wrong meaning are missed and there is no false alarm, then write `evaluation/baseline.json` (`{"caught": n, "false_alarms": m}`) from that run
+- [X] T031 [US6] Run the evaluation, confirm the material swap and the wrong meaning are missed and the only false alarms are those of the known "2 in 1" case, then write `evaluation/baseline.json` (`{"caught": n, "false_alarms": m}`) from that run
 - [X] T032 [US6] Add the evaluation step to `scripts/check.sh` and `.github/workflows/ci.yml`
 - [X] T033 [US6] README: bring the whole file in line with readme-guide.md, with the Evaluation numbers from the run and a draft opening sentence for the project owner to rewrite; no demo placeholder
 - [X] T034 Run `scripts/check.sh`, push, confirm CI green, open the pull request

@@ -53,6 +53,9 @@ the evaluation and `sample load` (FR-029, FR-031). All names are fictional.
   changed size; one altered protected name; one changed placeholder; one ambiguous number;
   at least one missing, one outdated and one `UNKNOWN` translation, plus one `MANUAL`, including
   one outdated `MANUAL`.
+- One known false alarm, with no label: "A 2 in 1 jacket" translated as "Una giacca 2 in 1". The
+  check reads "2 in" as inches; telling it from "waist 32 in" needs understanding, so there is no
+  special rule. "Waist 32 in" also appears once as "vita 81 cm" and once, labelled, as "32 cm".
 - HTML structure, one case per level: high, a `MALFORMED_MARKUP` case (a `<strong>` left open);
   medium, a `BLOCK_STRUCTURE` case (a list item missing); low, an `INLINE_STRUCTURE` case (a `<br>`
   missing). Plus one translation with a moved `<b>` and omitted `</p>`, labelled with no

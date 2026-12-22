@@ -21,12 +21,12 @@ def test_evaluate_prints_each_group_with_its_total(capsys: pytest.CaptureFixture
     assert "Missed (" in output
     assert "MATERIAL_SWAP" in output
     assert "MEANING" in output
-    assert "False alarms (0)" in output
+    assert "False alarms (" in output
 
 
 def test_evaluate_passes_when_no_worse_than_the_baseline(tmp_path: Path) -> None:
     baseline = tmp_path / "baseline.json"
-    baseline.write_text('{"caught": 0, "false_alarms": 0}')
+    baseline.write_text('{"caught": 0, "false_alarms": 999}')
 
     assert main(["evaluate", "--baseline", str(baseline)]) == 0
 
@@ -35,7 +35,7 @@ def test_evaluate_fails_when_worse_than_the_baseline(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     baseline = tmp_path / "baseline.json"
-    baseline.write_text('{"caught": 999, "false_alarms": 0}')
+    baseline.write_text('{"caught": 999, "false_alarms": 999}')
 
     assert main(["evaluate", "--baseline", str(baseline)]) == 1
     assert "999" in capsys.readouterr().err

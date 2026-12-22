@@ -135,17 +135,18 @@
         }
       },
       "body_html": {
-        "en": "<p>Cotton shell, wool lining. Not suitable for tumble drying.</p><p>Available in S, M and L.</p>",
+        "en": "<p>Cotton shell, wool lining. Not suitable for tumble drying.</p><p>Available in S, M and L. Size M has a waist of 32 in.</p>",
         "translations": {
           "it": {
-            "value": "<p>Esterno in lana, fodera in cotone. Non adatta all'asciugatrice.</p><p>Disponibile nelle taglie S, M e L.</p>",
+            "value": "<p>Esterno in lana, fodera in cotone. Non adatta all'asciugatrice.</p><p>Disponibile nelle taglie S, M e L. La taglia M ha una vita di 32 cm.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
-              "MATERIAL_SWAP"
+              "MATERIAL_SWAP",
+              "QUANTITY_MISMATCH"
             ]
           },
           "nl": {
-            "value": "<p>Buitenkant van katoen, voering van wol. Geschikt voor de wasdroger.</p><p>Verkrijgbaar in S, M en L.</p>",
+            "value": "<p>Buitenkant van katoen, voering van wol. Geschikt voor de wasdroger.</p><p>Verkrijgbaar in S, M en L. Maat M heeft een taille van 81 cm.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "MEANING"
@@ -257,6 +258,71 @@
           },
           "nl": {
             "value": "<p>Houdt handen warm tot -10 °C. Maten XS tot XL.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        },
+        "updated_en": null
+      }
+    },
+    {
+      "handle": "alpenglow-ridge-trousers",
+      "vendor": "Alpenglow",
+      "title": {
+        "en": "Alpenglow Ridge Trousers",
+        "translations": {
+          "it": {
+            "value": "Pantaloni Ridge Alpenglow",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Alpenglow Ridge broek",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>Hiking trousers, waist 32 in.</p>",
+        "translations": {
+          "it": {
+            "value": "<p>Pantaloni da escursionismo, vita 81 cm.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "<p>Wandelbroek, taille 81 cm.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        },
+        "updated_en": null
+      }
+    },
+    {
+      "handle": "nordvik-duo-jacket",
+      "vendor": "Nordvik",
+      "title": {
+        "en": "Nordvik Duo Jacket",
+        "translations": {
+          "it": {
+            "value": "Giacca Duo Nordvik",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Nordvik Duo jas",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>A 2 in 1 jacket with a removable lining.</p>",
+        "translations": {
+          "it": {
+            "value": "<p>Una giacca 2 in 1 con fodera staccabile.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           }
