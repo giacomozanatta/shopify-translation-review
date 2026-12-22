@@ -6,7 +6,7 @@ from hashlib import sha256
 from translation_review.catalogue import Catalogue, Field, Source, Translation
 from translation_review.checks import check_translation
 from translation_review.checks.warnings import Warning
-from translation_review.log import Log, LogEntry
+from translation_review.log import LocalView, Log, LogEntry
 
 _FIELD_ORDER = {field: order for order, field in enumerate(Field)}
 
@@ -47,15 +47,14 @@ def queue(catalogue: Catalogue) -> list[ReviewItem]:
     return sorted(items, key=_risk_order)
 
 
-def log_lines(catalogue: Catalogue, log: Log) -> list[LogLine]:
+def log_lines(view: LocalView, log: Log) -> list[LogLine]:
     """Every decision, newest first."""
-    titles = {text.product_id: text.product_title for text in catalogue.texts}
-    current = {translation.key: translation for translation in catalogue.translations}
+    titles = {text.product_id: text.product_title for text in view.catalogue.texts}
     return [
         LogLine(
             entry,
             titles.get(entry.change.key.product_id, entry.change.key.product_id),
-            entry.can_be_undone(current.get(entry.change.key)),
+            entry.id in view.undoable,
         )
         for entry in reversed(log.entries())
     ]

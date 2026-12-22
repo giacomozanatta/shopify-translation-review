@@ -352,6 +352,28 @@ def test_log_lists_newest_first_and_offers_undo_only_where_possible(
     assert 'action="/undo"' not in oldest
 
 
+def test_decision_on_an_original_that_changed_stays_in_the_log_without_undo(
+    decisions: Decisions, catalogue: Catalogue, log: Log
+) -> None:
+    translation = find(catalogue, WRONG_WEIGHT)
+    assert translation is not None
+    decisions.undo(decisions.approve(WRONG_WEIGHT, fingerprint(translation)))
+    text = replace(translation.text, value="<p>Weighs 3 lb</p>", digest="another digest")
+    changed = replace(
+        catalogue,
+        texts=tuple(text if t == translation.text else t for t in catalogue.texts),
+        translations=tuple(
+            replace(t, text=text) if t.text == translation.text else t
+            for t in catalogue.translations
+        ),
+    )
+
+    page = open_page(Decisions(SampleStore(changed), log)).get("/?view=log")
+
+    assert len(rows(page)) == 2
+    assert 'action="/undo"' not in page.text
+
+
 def test_queue_and_log_link_to_each_other(client: TestClient) -> None:
     assert 'href="/?view=log"' in client.get("/").text
     assert 'href="/"' in client.get("/?view=log").text

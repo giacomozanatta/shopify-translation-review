@@ -3,9 +3,9 @@ from dataclasses import replace
 import pytest
 
 from conftest import NO_WARNINGS, OUTDATED, WRONG_WEIGHT, find
-from translation_review.catalogue import Catalogue, Source, TranslationKey
+from translation_review.catalogue import Catalogue, Source, Translation, TranslationKey
 from translation_review.decisions import Decisions, TextChanged, UndoRefused
-from translation_review.log import Action, Log, LogEntry, Status, Version
+from translation_review.log import Action, Change, Log, LogEntry, Status, Version
 from translation_review.review import fingerprint, queue
 from translation_review.stores import SampleStore
 
@@ -239,3 +239,196 @@ def test_undo_reads_the_product_again(catalogue: Catalogue, log: Log) -> None:
     decisions.undo(approved)
 
     assert store.refreshed == ["coat"]
+
+
+def with_original(catalogue: Catalogue, key: TranslationKey, value: str) -> Catalogue:
+    """The store after someone changed an original there."""
+    current = find(catalogue, key)
+    assert current is not None
+    text = replace(current.text, value=value, digest=f"digest of {value}")
+    return replace(
+        catalogue,
+        texts=tuple(text if t == current.text else t for t in catalogue.texts),
+        translations=tuple(
+            replace(t, text=text, outdated=True) if t.text == current.text else t
+            for t in catalogue.translations
+        ),
+    )
+
+
+def with_translation(
+    catalogue: Catalogue, key: TranslationKey, value: str, source: Source = Source.AUTO_TRANSLATED
+) -> Catalogue:
+    """The store after someone, or the automatic translation, changed a translation there."""
+    return replace(
+        catalogue,
+        translations=tuple(
+            replace(t, value=value, source=source) if t.key == key else t
+            for t in catalogue.translations
+        ),
+    )
+
+
+def without_translation(catalogue: Catalogue, key: TranslationKey) -> Catalogue:
+    return replace(catalogue, translations=tuple(t for t in catalogue.translations if t.key != key))
+
+
+def decide(decisions: Decisions, action: str) -> LogEntry:
+    seen = shown(decisions, WRONG_WEIGHT)
+    if action == "approve":
+        return decisions.approve(WRONG_WEIGHT, seen)
+    if action == "edit":
+        return decisions.edit(WRONG_WEIGHT, seen, "<p>Pesa 1 kg</p>")
+    return decisions.reject(WRONG_WEIGHT, seen)
+
+
+def in_queue(decisions: Decisions) -> tuple[Translation, set[str]] | None:
+    """The translation as listed in the queue, with the kinds of its warnings."""
+    for item in queue(decisions.catalogue()):
+        if item.translation.key == WRONG_WEIGHT:
+            return item.translation, {warning.kind.name for warning in item.warnings}
+    return None
+
+
+@pytest.mark.parametrize("action", ["approve", "edit", "reject"])
+def test_item_returns_to_the_queue_when_its_original_changes(
+    catalogue: Catalogue, log: Log, action: str
+) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    entry = decide(decisions, action)
+    assert in_queue(decisions) is None
+
+    store.live = with_original(catalogue, WRONG_WEIGHT, "<p>Weighs 2.2 kg</p>")
+    store.refresh("coat")
+
+    listed = in_queue(decisions)
+    assert listed is not None
+    translation, warnings = listed
+    assert translation == find(store.live, WRONG_WEIGHT)
+    assert translation.text.value == "<p>Weighs 2.2 kg</p>"
+    assert warnings == {"OUTDATED"}
+    assert log.entries() == [entry]
+
+
+@pytest.mark.parametrize("action", ["approve", "edit", "reject"])
+def test_item_returns_to_the_queue_when_its_translation_changes(
+    catalogue: Catalogue, log: Log, action: str
+) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    entry = decide(decisions, action)
+    assert in_queue(decisions) is None
+
+    store.live = with_translation(catalogue, WRONG_WEIGHT, "<p>Pesa 1 kg</p>")
+    store.refresh("coat")
+
+    listed = in_queue(decisions)
+    assert listed is not None
+    translation, warnings = listed
+    assert translation == find(store.live, WRONG_WEIGHT)
+    assert warnings == set()
+    assert log.entries() == [entry]
+
+
+def test_changed_item_can_be_decided_again_and_undone(catalogue: Catalogue, log: Log) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    first = approve(decisions, WRONG_WEIGHT)
+    store.live = with_original(catalogue, WRONG_WEIGHT, "<p>Weighs 3 lb</p>")
+    store.refresh("coat")
+
+    second = approve(decisions, WRONG_WEIGHT)
+    assert in_queue(decisions) is None
+
+    undone = decisions.undo(second)
+    listed = in_queue(decisions)
+    assert listed is not None
+    assert listed[0] == find(store.live, WRONG_WEIGHT)
+    assert log.entries() == [first, second, undone]
+
+
+def test_decision_counts_again_when_the_store_returns_to_what_was_decided(
+    catalogue: Catalogue, log: Log
+) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    approve(decisions, WRONG_WEIGHT)
+    store.live = with_original(catalogue, WRONG_WEIGHT, "<p>Weighs 3 lb</p>")
+    store.refresh("coat")
+    assert in_queue(decisions) is not None
+
+    store.live = catalogue
+    store.refresh("coat")
+
+    assert in_queue(decisions) is None
+
+
+@pytest.mark.parametrize("change", ["original", "translation"])
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_undo_is_refused_when_the_store_changed_since_the_decision(
+    catalogue: Catalogue, log: Log, action: str, change: str
+) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    entry = decide(decisions, action)
+    change_store = with_original if change == "original" else with_translation
+    store.live = change_store(catalogue, WRONG_WEIGHT, "<p>Weighs 3 lb</p>")
+
+    with pytest.raises(UndoRefused):
+        decisions.undo(entry)
+
+    assert log.entries() == [entry]
+
+
+def test_undo_of_an_undo_does_not_approve_a_changed_original(
+    catalogue: Catalogue, log: Log
+) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    undone = decisions.undo(approve(decisions, WRONG_WEIGHT))
+    store.live = with_original(catalogue, WRONG_WEIGHT, "<p>Weighs 3 lb</p>")
+
+    with pytest.raises(UndoRefused):
+        decisions.undo(undone)
+
+    assert in_queue(decisions) is not None
+
+
+def test_undo_of_a_reject_does_not_bring_back_a_translation_removed_from_the_store(
+    catalogue: Catalogue, log: Log
+) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    rejected = decide(decisions, "reject")
+    store.live = without_translation(catalogue, WRONG_WEIGHT)
+
+    with pytest.raises(UndoRefused):
+        decisions.undo(rejected)
+
+
+def test_an_undone_decision_does_not_turn_a_reviewed_translation_into_an_automatic_one(
+    catalogue: Catalogue, log: Log
+) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    decisions.undo(approve(decisions, WRONG_WEIGHT))
+    store.live = with_translation(catalogue, WRONG_WEIGHT, AUTOMATIC.value, Source.MANUAL)
+    store.refresh("coat")
+
+    assert find(decisions.catalogue(), WRONG_WEIGHT) == find(store.live, WRONG_WEIGHT)
+    assert in_queue(decisions) is None
+
+
+def test_decision_without_a_known_original_stays_in_the_log_but_hides_nothing(
+    decisions: Decisions, log: Log
+) -> None:
+    after = Version(AUTOMATIC.value, Source.MANUAL)
+    entry = log.record_local(
+        Change(WRONG_WEIGHT, Action.APPROVE, AUTOMATIC, after, original_digest=None)
+    )
+
+    assert in_queue(decisions) is not None
+    assert log.entries() == [entry]
+    with pytest.raises(UndoRefused):
+        decisions.undo(entry)

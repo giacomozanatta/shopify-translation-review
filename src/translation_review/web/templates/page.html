@@ -146,7 +146,7 @@ check it in the store.</p>
 <section class="message problem" role="status">
 <h2>Decision {{ refused.entry.id }} was not undone</h2>
 {% if refused.entry.status == "LOCAL" %}
-<p>The text or its origin has changed since that decision on {{ line_name(refused) }}.</p>
+<p>The original, the translation or its origin has changed since that decision on {{ line_name(refused) }}.</p>
 {% else %}
 <p>Only decisions saved on this computer, and not written to a store, can be undone here.</p>
 {% endif %}

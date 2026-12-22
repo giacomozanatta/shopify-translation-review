@@ -101,11 +101,11 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
         changed: str | None = None,
         confirm_reject: str | None = None,
     ) -> HTMLResponse:
-        catalogue = decisions.catalogue()
+        local = decisions.view()
         focused_key = changed or confirm_reject
         focused = None if focused_key is None else _item(decisions, _parse_key(focused_key))
-        items = queue(catalogue) if view is View.QUEUE else []
-        lines = log_lines(catalogue, decisions.log)
+        items = queue(local.catalogue) if view is View.QUEUE else []
+        lines = log_lines(local, decisions.log)
         unconfirmed = decisions.log.unconfirmed()
         context = {
             "csrf_token": csrf_token,

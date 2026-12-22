@@ -1,5 +1,14 @@
 from translation_review.catalogue import Catalogue, Source, Translation, TranslationKey
-from translation_review.log import Action, Change, Log, LogEntry, Version, replay, version_of
+from translation_review.log import (
+    Action,
+    Change,
+    LocalView,
+    Log,
+    LogEntry,
+    Version,
+    replay,
+    version_of,
+)
 from translation_review.review import fingerprint
 from translation_review.stores import TranslationStore
 
@@ -19,8 +28,11 @@ class Decisions:
         self._store = store
         self.log = log
 
-    def catalogue(self) -> Catalogue:
+    def view(self) -> LocalView:
         return replay(self._store.catalogue(), self.log)
+
+    def catalogue(self) -> Catalogue:
+        return self.view().catalogue
 
     def translation(self, key: TranslationKey) -> Translation | None:
         return next((t for t in self.catalogue().translations if t.key == key), None)
@@ -39,10 +51,17 @@ class Decisions:
     def undo(self, entry: LogEntry) -> LogEntry:
         change = entry.change
         self._store.refresh(change.key.product_id)
-        if not entry.can_be_undone(self.translation(change.key)):
+        if entry.id not in self.view().undoable:
             raise UndoRefused
         return self.log.record_local(
-            Change(change.key, Action.UNDO, change.after, change.before, undoes=entry.id)
+            Change(
+                change.key,
+                Action.UNDO,
+                change.after,
+                change.before,
+                change.original_digest,
+                undoes=entry.id,
+            )
         )
 
     def require_unchanged(self, key: TranslationKey, seen: str) -> Translation:
@@ -54,4 +73,6 @@ class Decisions:
         return current
 
     def _record(self, current: Translation, action: Action, after: Version | None) -> LogEntry:
-        return self.log.record_local(Change(current.key, action, version_of(current), after))
+        return self.log.record_local(
+            Change(current.key, action, version_of(current), after, current.text.digest)
+        )
