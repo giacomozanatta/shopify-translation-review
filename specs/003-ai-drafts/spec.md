@@ -91,6 +91,26 @@ selected ones are approved, each with its own undo.
 5. **Given** the store refuses one item, **When** the others are written, **Then** the page says how many
    were approved and which failed.
 
+### User Story 5 - Settings (Priority: P4)
+
+The reviewer adapts the instructions and the model to the shop, and decides whether drafts are checked
+automatically.
+
+**Why this priority**: the original instructions work without it.
+
+**Independent Test**: with a fake command, change the instructions, try them on one translation, save, and
+restore the original ones.
+
+**Acceptance Scenarios**:
+
+1. **Given** changed instructions, **When** the reviewer has not tried them, **Then** they cannot be saved.
+2. **Given** saved instructions, **When** the page is opened, **Then** earlier AI results are still shown with
+   their version, and "Check with Claude" is offered again.
+3. **Given** the automatic check of drafts is turned off, **When** a draft is written, **Then** it says "AI
+   check not run", and "Approve all" does not select it.
+4. **Given** several versions, **When** the reviewer restores one, **Then** it becomes the current one and
+   the others are kept.
+
 ### Edge Cases
 
 - The draft is the same as the current translation: the page says that Claude suggests no change.
@@ -100,6 +120,7 @@ selected ones are approved, each with its own undo.
   has approved.
 - The original itself is wrong or ambiguous, such as "1.500 kg": the draft follows the original.
 - A second draft is asked for: it replaces the first.
+- The automatic check of a draft fails: the draft is kept and says "AI check not run" with the reason.
 - The reviewer edits or rejects the current translation while a draft is being written: the decision
   counts, and the draft is dropped.
 
@@ -116,8 +137,9 @@ selected ones are approved, each with its own undo.
   sentence about what it changed.
 - **FR-003**: A correction MUST change only what the warnings are about. Tags, placeholders, links and
   protected names MUST stay as in the original.
-- **FR-004**: The rules MUST run on every draft, and their warnings are shown with it.
-  [NEEDS CLARIFICATION: does the AI check also run on every draft?]
+- **FR-004**: The rules MUST run on every draft, and their warnings are shown with it. The AI check MUST
+  also run on every draft right after it is written, unless this is turned off in the settings. The
+  number of calls shown before a run includes these checks.
 - **FR-005**: A draft MUST be marked as written by Claude, with the model, the version of the instructions
   and the date, and shown with its differences from the current translation.
 - **FR-006**: While an item has a draft, its actions MUST name the draft: approve it, edit it or discard it.
@@ -147,8 +169,15 @@ selected ones are approved, each with its own undo.
 
 **Settings**
 
-- **FR-017**: [NEEDS CLARIFICATION: is the settings page, with the model and the instructions, part of this
-  feature or the next one?]
+- **FR-017**: A settings page MUST show the model, the instructions for checking, correcting and translating,
+  and whether drafts are checked automatically. It MUST NOT show credentials.
+- **FR-018**: Changed instructions or another model MUST be tried on one translation, chosen by the reviewer,
+  before they can be saved. The answer is shown and nothing else changes.
+- **FR-019**: Every saved version MUST be kept, and the reviewer can restore an earlier one or the original
+  one. Results and drafts name the version that made them.
+- **FR-020**: The rule that product text is data, and the format of the answer, MUST NOT be editable.
+- **FR-021**: The page MUST say that the measured results in the README are about the original instructions
+  and model.
 
 ### Key Entities
 

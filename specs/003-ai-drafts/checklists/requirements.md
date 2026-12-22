@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Two questions are open for the project owner: the AI check on drafts (FR-004) and the settings page
-  (FR-017).
+- Decided by the project owner: the AI check runs on every draft unless it is turned off in the settings,
+  and the settings page is the last part of this feature.
