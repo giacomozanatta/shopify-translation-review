@@ -306,7 +306,7 @@ rejected translation joins it and leaves after an undo.
 - [ ] T065 [P] [US5] `tests/test_review.py`: the unknown view holds only `UNKNOWN` translations that are not outdated, risk-sorted; every translation is in exactly one of queue, unknown, or neither (`MANUAL`)
 - [ ] T124 [P] [US5] `tests/test_web.py`: `?view=unknown` lists them with their warnings and decisions
 - [ ] T125 [US5] The view in `src/translation_review/review.py`, `src/translation_review/web/app.py` and `templates/page.html`
-- [ ] T103 [US5] README: remove the note that translations of unknown origin are not listed
+- [ ] T103 [US5] `docs/checks.md`: remove the note that translations of unknown origin are not listed
 
 ---
 
