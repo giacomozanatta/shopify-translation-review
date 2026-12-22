@@ -41,3 +41,10 @@
   usual readings disagree, append-only decision log with undo, reject warning, outdated list of
   every origin, identical-text exemption for protected names, theme story moved to IDEAS.md,
   out-of-scope additions, delivery as small publishable pull requests.
+- Revised during planning: store writes are logged as started, then written or failed; unconfirmed
+  writes are shown on startup; undo uses only written entries, or local decisions in dry run.
+- Revised during planning (owner review): store source literals confirmed as `AUTO_TRANSLATED`,
+  `MANUAL`, `UNKNOWN`; approving or editing an outdated translation clears it; the markup check is
+  replaced by an HTML structure check with three levels; security requirements added (escaped
+  text only, strict CSP, no secrets in errors or logs, three scopes only) with matching sample
+  cases.

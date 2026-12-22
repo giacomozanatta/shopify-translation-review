@@ -41,7 +41,14 @@ detect appears above every item with no warnings, each with its reason.
 4. **Given** a translation with no warnings, **When** it is displayed, **Then** it reads
    "No warnings found" and the word "correct" appears nowhere on the page.
 5. **Given** store text that contains HTML or script markup, **When** it is displayed,
-   **Then** it is shown as literal text and never interpreted by the page.
+   **Then** it is shown as escaped literal text, never rendered as a preview and never
+   interpreted by the page.
+6. **Given** a translation that adds a `<script>` tag or a link the original does not have,
+   **When** the reviewer opens the queue, **Then** the item shows a high-severity markup warning
+   saying what was added and where.
+7. **Given** a translation where a `<b>` element moved within the sentence but is still there,
+   and `</p>` end tags are left out, **When** the reviewer opens the queue, **Then** no markup
+   warning is shown for it.
 
 ---
 
@@ -82,6 +89,9 @@ what would be written; then undo the edit and confirm the previous text and sour
    the log as a new entry.
 8. **Given** a decision whose text was changed again afterwards, **When** the reviewer tries to
    undo it, **Then** nothing is changed, the reviewer is told why, and the log is untouched.
+9. **Given** writing is enabled and the program stopped after a write started but before its
+   outcome was logged, **When** the tool starts again, **Then** the page shows that write as
+   unconfirmed so the reviewer can check it in the store, and it cannot be undone.
 
 ---
 
@@ -188,10 +198,16 @@ false alarms.
   converted automatically.
 - A size letter ("M") and a unit ("2 m") are told apart: a unit always follows a number.
 - Quantities inside HTML attributes are ignored; only visible text is compared.
+- Markup that cannot be read as tags (for example `<p class="x>`) is reported as malformed, never
+  guessed or repaired.
+- A tag the structure rules do not name (for example `div` or `img`) gives no warning when added
+  or removed.
+- An outdated human-reviewed translation keeps its human-reviewed origin until a person reviews
+  it; it appears in the outdated list, not in the queue.
 - Writing is requested for a store that is not the allowed store: the write is refused and
   nothing is changed.
-- The store cannot be reached while writing: the reviewer is told, and the decision is not
-  recorded as written.
+- The store cannot be reached or refuses the write: the reviewer is told, and the attempt is
+  logged as failed, not as written.
 - Undoing a reject restores the removed translation with its previous source, under the same
   condition as any undo.
 
@@ -232,9 +248,18 @@ false alarms.
 - **FR-010**: Protected name altered — high. Each brand or product name from the protected-name
   list that appears in the original MUST appear unchanged in the translation. The list is part
   of the data the tool loads (for the sample: the fictional brand and product line names).
-- **FR-011**: Broken HTML or placeholder — high. The translation MUST contain the same HTML tags
-  as the original, properly nested, and every placeholder of the form `{{ … }}` or `{ … }` from
-  the original unchanged, with none added.
+- **FR-011**: HTML structure. The tag structure of the two texts is compared, ignoring the text
+  itself. Markup is read without repairing it. Each warning says what changed and where, in plain
+  words (for example "A line break is missing after the first paragraph").
+  - High: a `script` element, an event attribute (`on…`) or a link added; a link target changed;
+    a malformed tag; a tag left open whose end tag is required.
+  - Medium: a block element (`p`, `li`, `ul`, `ol`, `h1` to `h6`, `table`) missing or added.
+  - Low: a line break (`br`) missing or added; inline formatting (`b`, `strong`, `em`, `i`,
+    `span`) missing or added.
+  - No warning: inline formatting that moved but is still there; optional end tags (`</p>`,
+    `</li>`) left out.
+  - High: a placeholder of the form `{{ … }}` or `{ … }` from the original missing or changed, or
+    one added.
 - **FR-012**: Unusual length — low. Raised when the translation's visible text is shorter than
   half or longer than twice the original's, for originals of at least 20 characters.
 - **FR-013**: Outdated — high. Raised when the original changed after the translation was made.
@@ -259,15 +284,20 @@ false alarms.
 - **FR-019**: Only a person, through an explicit action in the review page, can approve, edit or
   reject a translation. Nothing in the tool decides automatically.
 - **FR-020**: Approve and edit MUST record the translation as human-reviewed; reject MUST remove
-  the translation, after which the text counts as missing.
+  the translation, after which the text counts as missing. Approving or editing an outdated
+  translation records it against the current original, so it is no longer outdated.
 - **FR-021**: Before a reject is confirmed, the page MUST warn that automatic translation may add
   the text again, and suggest editing instead.
 - **FR-022**: Every decision MUST be added to a local log, kept across restarts, with the product
-  text, language, action, previous and new value, source before and after, date, and whether it
-  was written to the store. Entries MUST NEVER be edited or deleted.
-- **FR-023**: The reviewer MUST be able to undo a logged decision. An undo restores the previous
-  text and its previous source, and is added to the log as a new entry. It MUST be refused, with
-  the reason shown, if the text or source has changed since the decision.
+  text, language, action, previous and new value, source before and after, and date. Entries
+  MUST NEVER be edited or deleted. In dry run the decision is logged as a local decision. When
+  writing, a "started" entry MUST be logged before the store write and a "written" or "failed"
+  entry after it. On startup the page MUST show every "started" entry that has no outcome, so the
+  reviewer can check it in the store.
+- **FR-023**: The reviewer MUST be able to undo a decision logged as "written", or, in dry run, as
+  a local decision. An undo restores the previous text and its previous source, and is logged
+  like any decision. It MUST be refused, with the reason shown, if the text or source has
+  changed since the decision.
 - **FR-024**: Before any decision or undo is recorded, the tool MUST compare the store's current
   original and translation with what was shown; if either changed, nothing is written or
   recorded, the reviewer is told, and the new version is shown with fresh warnings.
@@ -278,7 +308,8 @@ false alarms.
   MUST show what would have been written.
 - **FR-026**: Writing MUST require an explicit flag and MUST be refused unless the target store is
   the single allowed store in the configuration.
-- **FR-027**: All store content MUST be treated as untrusted and escaped wherever it is shown.
+- **FR-027**: All store content MUST be treated as untrusted and shown only as escaped text,
+  never as a rendered preview.
 - **FR-028**: The review page MUST be reachable only from the computer running it.
 
 **Sample data and evaluation**
@@ -287,8 +318,10 @@ false alarms.
   Italian and Dutch translations, a protected-name list, and labels for every deliberate error.
   About a third of the products MUST contain deliberate errors, including: wrong unit conversions;
   correct conversions; a correct translation with quantities in a different order; swapped
-  materials; and one wrong meaning. It MUST also include at least one missing, one outdated, and
-  one unknown-origin translation. Translations are AI-made unless stated otherwise.
+  materials; one wrong meaning; one HTML structure change at each level (high, medium, low); one
+  moved `<b>` that must not be flagged; one harmless added link and one harmless added `<script>`
+  tag. It MUST also include at least one missing, one outdated, and one unknown-origin
+  translation. Translations are AI-made unless stated otherwise.
 - **FR-030**: The tool MUST run entirely offline on the sample data, with no store, key or
   network.
 - **FR-031**: A maintainer MUST be able to load the sample data into the allowed development
@@ -296,6 +329,15 @@ false alarms.
 - **FR-032**: The evaluation MUST report every labelled error as caught (a warning of the
   labelled kind on that translation) or missed, and every warning on a translation without that
   label as a false alarm, with totals for each.
+
+**Security**
+
+- **FR-033**: The review page MUST send a strict Content Security Policy that allows no scripts,
+  no inline styles and no external resources, and it MUST work under it.
+- **FR-034**: Access tokens, client secrets and request headers MUST NEVER appear in error
+  messages, pages or logs.
+- **FR-035**: The tool MUST use only three store permissions: write products, write translations
+  and read locales. It MUST stop with an explanation if the store grants it any other.
 
 ### Key Entities
 
@@ -305,8 +347,8 @@ false alarms.
   made; may be missing or empty.
 - **Warning**: a check result on a translation: kind, severity and plain-language reason.
 - **Log entry**: one approve, edit, reject or undo on one translation, with previous and new
-  value, source before and after, date and whether it was written to the store. Never changed
-  once added.
+  value, source before and after, and date; marked as a local decision, or as a write started,
+  written or failed. Never changed once added.
 - **Protected name**: a brand or product name that must not change in translation.
 - **Error label**: in the sample data, the expected error kind on a translation, used by the
   evaluation.
@@ -323,8 +365,10 @@ false alarms.
 - **SC-004**: 0 correct conversions or reorderings in the sample data are flagged.
 - **SC-005**: In the default mode, 0 changes reach any store.
 - **SC-006**: The word "correct" never appears as a verdict on any translation.
-- **SC-007**: 100% of decisions and undos appear in the log, and no log entry ever changes after
-  it is added.
+- **SC-007**: 100% of decisions and undos appear in the log, no log entry ever changes after it
+  is added, and every store write has a "started" entry before it.
+- **SC-008**: 0 occurrences of a token, secret or request header in any error, page or log
+  produced by the test suite.
 
 ## Assumptions
 
@@ -334,10 +378,10 @@ false alarms.
   store are not loaded.
 - The 2% and 1 °C tolerances, the length bounds (half to twice, from 20 characters) and the
   severities are starting values, checked against the sample data by the evaluation.
-- The store records a source for each translation (AI, human or unknown), readable and writable
-  by the tool; the project owner reports this is in the Shopify Admin API 2027-01 release
-  candidate. Planning confirms it in the official documentation and with a write and read-back on
-  the development store. How the store marks a translation as outdated is also confirmed there.
+- The store records a source for each translation (made by software, by a person, or unknown),
+  readable and writable by the tool, in the Shopify Admin API 2027-01 release candidate. The
+  project owner confirmed the values on the development store; planning also confirms them with
+  a write and read-back. How the store marks a translation as outdated is also confirmed there.
   If the store cannot express either, the spec is amended rather than worked around.
 - There is a single reviewer on a single computer; no login, no multiple users.
 - Delivery: all P1 and P2 stories are in scope and the one-day target stands. The plan splits the
