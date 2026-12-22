@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,6 +31,7 @@
 
 ## Notes
 
-- FR-017 names the Claude Code command and how it is called. The project owner set this as a constraint,
+- FR-014 names the Claude Code command and how it is called. The project owner set this as a constraint,
   so it stays in the specification.
-- Two questions are open: the level of the warnings (FR-005) and AI results in the demo (Assumptions).
+- Decided by the project owner: the levels in FR-005 and recorded results in the demo (FR-018).
+- The two unchecked items follow from FR-014, so the specification is ready for planning.
