@@ -19,20 +19,21 @@ so that a person reads the riskiest first.
 
 ## Evaluation
 
-The checks catch 5 of the 7 errors in the sample data, miss 2 and raise no false alarms. We planted
-these errors ourselves in 28 translations of 7 fictional products, so the numbers show what the
+The checks catch 6 of the 8 errors in the sample data, miss 2 and raise 2 false alarms. We planted
+these errors ourselves in 35 translations of 9 fictional products, so the numbers show what the
 checks can detect, not how they perform on a real catalogue.
 
 | Planted error | Caught | Missed |
 |---------------|--------|--------|
-| Wrong weight, length or temperature | 3 | 0 |
+| Wrong weight, length or temperature | 4 | 0 |
 | Number that reads differently in each language | 1 | 0 |
 | Changed size | 1 | 0 |
 | Swapped materials | 0 | 1 |
 | Wrong meaning | 0 | 1 |
 
-The two missed kinds cannot be detected: no check knows what a quantity or a word refers to. CI
-fails if fewer errors are caught or more false alarms are raised than in
+The two missed kinds cannot be detected: no check knows what a quantity or a word refers to.
+Both false alarms come from one right translation, "2 in 1 jacket" as "giacca 2 in 1", explained
+under Known limits. CI fails if fewer errors are caught or more false alarms are raised than in
 [evaluation/baseline.json](evaluation/baseline.json).
 
 ## Quick start
@@ -65,6 +66,8 @@ be wrong.
 - What a quantity refers to is not checked: "80% wool, 20% cotton" translated as "20% wool, 80%
   cotton" gives no warning.
 - Repeated equal values are not counted: "2 pockets, 2 zips" against "2 pockets" gives no warning.
+- "in" after a number in English is always read as inches. "2 in 1 jacket" translated as "giacca 2
+  in 1" gives two false alarms: "2 in" is reported as missing and "2" as added.
 - Units are recognised only as kg, g, lb, oz, cm, m, in, ft, °C, °F and %, plus "lbs", "inch" and
   "inches". A unit written as another word, such as "pollici", gives a false alarm.
 - Numbers written as words are not read: "2 pockets" translated as "due tasche" gives a false alarm.
