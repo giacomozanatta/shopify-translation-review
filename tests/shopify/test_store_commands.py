@@ -141,7 +141,7 @@ def test_serve_shows_the_store_and_never_changes_it(
 ) -> None:
     store, client = served
     page = client.get("/").text
-    assert "Dry run" in page
+    assert "Test mode" in page
     assert STORE in page
     assert "is missing or changed in the translation" in page
     before = page.count("<article")

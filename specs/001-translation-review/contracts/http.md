@@ -47,7 +47,7 @@ Query parameters, all optional:
 | `synced` | `1` | Says that the store was read |
 | `confirm_reject` | translation key | Shows the reject warning (FR-021) and a confirm button |
 
-The page always shows a badge for the mode ("Demo", "Dry run" or "Live") with the store's name, and
+The page always shows a badge for the mode ("Demo", "Test mode" or "Live") with the store's name, and
 every unconfirmed write (a `STARTED` entry without outcome, FR-022) with a prompt to check it in the
 store. The queue, called "To review", carries the notice of FR-016 and, per item, original,
 translation, language, field, origin, warnings with reasons and highlighted spans, or "No warnings

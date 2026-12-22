@@ -167,9 +167,9 @@ def _serve(
         print(f"Writing to {address}. Each decision changes the store.")
     else:
         decisions = Decisions(store, log)
-        mode = Mode.DRY_RUN
+        mode = Mode.TEST
         print(
-            f"Dry run on {address}. Decisions are saved on this computer and nothing is "
+            f"Test mode on {address}. Decisions are saved on this computer and nothing is "
             "written to the store."
         )
     print(f"Open http://{_HOST}:{arguments.port} in a browser. Press Ctrl+C to stop.")

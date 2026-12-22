@@ -77,7 +77,7 @@ class Mode(Enum):
     """What happens to the reviewer's decisions, as the page names it."""
 
     DEMO = "Demo"
-    DRY_RUN = "Dry run"
+    TEST = "Test mode"
     LIVE = "Live"
 
 

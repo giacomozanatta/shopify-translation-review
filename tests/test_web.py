@@ -183,7 +183,7 @@ def test_item_without_warnings_says_only_that_none_were_found(client: TestClient
 
 
 @pytest.mark.parametrize(
-    ("mode", "badge"), [(Mode.DEMO, "Demo"), (Mode.DRY_RUN, "Dry run"), (Mode.LIVE, "Live")]
+    ("mode", "badge"), [(Mode.DEMO, "Demo"), (Mode.TEST, "Test mode"), (Mode.LIVE, "Live")]
 )
 def test_every_page_shows_the_mode_and_the_store(
     decisions: Decisions, mode: Mode, badge: str
@@ -339,7 +339,7 @@ def test_reject_warns_about_the_store_only_when_it_is_changed(decisions: Decisio
     path = "/?confirm_reject=coat:body_html:it"
 
     assert said in message(open_page(decisions, Mode.LIVE).get(path))
-    assert said not in message(open_page(decisions, Mode.DRY_RUN).get(path))
+    assert said not in message(open_page(decisions, Mode.TEST).get(path))
 
 
 @pytest.mark.parametrize("action", ["approve", "edit", "reject"])
@@ -755,7 +755,7 @@ def test_store_problem_is_shown_without_recording_anything(
 
 def test_sync_reads_the_store_and_keeps_the_view_and_filters(decisions: Decisions) -> None:
     synced: list[bool] = []
-    app = create_app(decisions, Mode.DRY_RUN, "Example store", sync=lambda: synced.append(True))
+    app = create_app(decisions, Mode.TEST, "Example store", sync=lambda: synced.append(True))
     client = TestClient(app, base_url="http://127.0.0.1")
     page = client.get("/?view=history&language=it&risk=high").text
     [sync_form] = re.findall(r'<form method="post" action="/sync".*?</form>', page, re.DOTALL)
@@ -774,7 +774,7 @@ def test_sync_reads_the_store_and_keeps_the_view_and_filters(decisions: Decision
 
 def test_sync_without_the_page_token_reads_nothing(decisions: Decisions) -> None:
     synced: list[bool] = []
-    app = create_app(decisions, Mode.DRY_RUN, "Example store", sync=lambda: synced.append(True))
+    app = create_app(decisions, Mode.TEST, "Example store", sync=lambda: synced.append(True))
 
     assert TestClient(app, base_url="http://127.0.0.1").post("/sync").status_code == 403
     assert synced == []
@@ -785,7 +785,7 @@ def test_failed_sync_shows_the_store_problem(decisions: Decisions) -> None:
         raise StoreError("translatableResources: HTTP 503")
 
     client = TestClient(
-        create_app(decisions, Mode.DRY_RUN, "Example store", sync=fail), base_url="http://127.0.0.1"
+        create_app(decisions, Mode.TEST, "Example store", sync=fail), base_url="http://127.0.0.1"
     )
     response = client.post("/sync", data={"csrf_token": token(client)})
 

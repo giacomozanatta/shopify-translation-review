@@ -355,7 +355,7 @@ false alarms.
 **Store safety**
 
 - **FR-025**: By default (dry run) the tool MUST NOT write to any store. Every page MUST show, as a
-  badge next to the store's name, whether the tool runs as a demo, a dry run or live. After each
+  badge next to the store's name, whether the tool runs as a demo, in test mode (dry run) or live. After each
   decision the page names it in one line with its undo, without repeating the text; the history
   shows the text that was, or would have been, written.
 - **FR-026**: Writing MUST require an explicit flag and MUST be refused unless the target store is
