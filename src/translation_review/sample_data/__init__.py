@@ -1,0 +1,78 @@
+import json
+from collections.abc import Collection, Iterable, Iterator
+from hashlib import sha256
+from importlib.resources import files
+from typing import Any
+
+from translation_review.catalogue import (
+    Catalogue,
+    Field,
+    Locale,
+    ProductText,
+    Source,
+    Translation,
+    TranslationKey,
+)
+from translation_review.checks.warnings import WarningKind
+
+# Errors that no check looks for: finding them needs an understanding of the text.
+_ERRORS_OF_MEANING = frozenset({"MATERIAL_SWAP", "MEANING"})
+_LABELS = _ERRORS_OF_MEANING | frozenset(WarningKind)
+_TRANSLATED_LOCALES = frozenset({Locale.IT, Locale.NL})
+_PRODUCT_KEYS = frozenset({"handle", "vendor"} | {field.value for field in Field})
+
+
+class SampleDataError(Exception):
+    pass
+
+
+def load_catalogue() -> Catalogue:
+    content = files(__package__).joinpath("products.json").read_text(encoding="utf-8")
+    return parse_catalogue(json.loads(content))
+
+
+def parse_catalogue(data: dict[str, Any]) -> Catalogue:
+    texts: list[ProductText] = []
+    translations: list[Translation] = []
+    labels: dict[TranslationKey, tuple[str, ...]] = {}
+    for position, product in enumerate(data["products"]):
+        try:
+            _reject_unknown("field", product, _PRODUCT_KEYS)
+            for field in Field:
+                text, outdated = _text(product, position, field)
+                texts.append(text)
+                for translation, expected in _translations(
+                    text, outdated, product[field.value]["translations"]
+                ):
+                    translations.append(translation)
+                    labels[translation.key] = expected
+        except KeyError as error:
+            raise SampleDataError(f"{product.get('handle')}: {error} is missing") from error
+        except ValueError as error:
+            raise SampleDataError(f"{product.get('handle')}: {error}") from error
+    return Catalogue(tuple(texts), tuple(translations), tuple(data["protected_names"]), labels)
+
+
+def _text(product: dict[str, Any], position: int, field: Field) -> tuple[ProductText, bool]:
+    updated = product[field.value].get("updated_en")
+    value = product[field.value]["en"] if updated is None else updated
+    digest = sha256(value.encode()).hexdigest()
+    text = ProductText(product["handle"], product["title"]["en"], position, field, value, digest)
+    return text, updated is not None
+
+
+def _translations(
+    text: ProductText, outdated: bool, entries: dict[str, Any]
+) -> Iterator[tuple[Translation, tuple[str, ...]]]:
+    _reject_unknown("locale", entries, _TRANSLATED_LOCALES)
+    for locale, entry in entries.items():
+        labels = tuple(entry.get("labels", ()))
+        _reject_unknown("label", labels, _LABELS)
+        source = Source(entry.get("source", Source.AUTO_TRANSLATED))
+        yield Translation(text, Locale(locale), entry["value"], source, outdated), labels
+
+
+def _reject_unknown(what: str, found: Iterable[str], known: Collection[str]) -> None:
+    unknown = sorted(set(found) - set(known))
+    if unknown:
+        raise ValueError(f"unknown {what} {', '.join(unknown)}")

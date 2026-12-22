@@ -63,6 +63,7 @@ specs/001-translation-review/
 ├── research.md
 ├── data-model.md
 ├── quickstart.md
+├── readme-guide.md       rules for every README change
 ├── contracts/
 │   ├── cli.md
 │   ├── http.md
@@ -146,6 +147,8 @@ directly; the CLI wires the store in.
 
 Each one starts from tests written from the listed acceptance criteria, ends green on
 `scripts/check.sh` and CI, updates the README, and leaves the project working and publishable.
+[readme-guide.md](readme-guide.md) sets the README's sections, order, wording and style; the README
+lines below only name the sections a pull request adds or changes.
 
 ### PR 1: Project setup and CI
 
@@ -156,7 +159,7 @@ Each one starts from tests written from the listed acceptance criteria, ends gre
 - gitleaks runs as a pinned binary, checksum verified before use; version and checksum live only
   in `scripts/gitleaks.env` (R11). Prove on a local throwaway branch that a secret removed in a
   later commit is still found.
-- README: problem, demo video placeholder, CI badge, known limits, how it was built, licence.
+- README: first version, written before the guide.
 - Done when: CI is green on the branch and `scripts/check.sh` passes locally.
 
 ### PR 2a: Quantities, numbers and sizes, with evaluation
@@ -168,7 +171,8 @@ Each one starts from tests written from the listed acceptance criteria, ends gre
   the wrong meaning.
 - `evaluation.py`, `translation-review evaluate`, `evaluation/baseline.json`, CI evaluation step.
 - Covers FR-005 to FR-009, FR-032; SC-003, SC-004.
-- README: evaluation results, stating that we planted the errors.
+- README: the whole file brought in line with the guide; Evaluation, Checks and Quick start added,
+  the last with the `evaluate` command. No demo placeholder until the video exists.
 - Done when: every labelled error is reported as caught or missed, the material swap and the
   wrong meaning as missed, no false alarm on correct conversions or reordering.
 
@@ -180,7 +184,7 @@ Each one starts from tests written from the listed acceptance criteria, ends gre
   and `MANUAL` entries; one structure change per level; a moved `<b>`; a harmless added link and
   `<script>`) with labels for these checks; baseline raised.
 - Covers FR-003, FR-004, FR-010 to FR-013, FR-029; story 1 scenarios 6 and 7.
-- README: evaluation results updated.
+- README: Evaluation, Checks and Known limits updated.
 - Done when: the same evaluation criteria hold on the full sample file, and the moved `<b>` and
   the omitted `</p>` produce no warning.
 
@@ -189,12 +193,11 @@ Each one starts from tests written from the listed acceptance criteria, ends gre
 - `review.py` (queue view only), `log.py` (all four statuses and the unconfirmed-write query,
   so the schema is final), `decisions.py` (dry run), `stores.py` (SampleStore), `web/`,
   `config.py` (write guard), `translation-review demo`; security headers and CSP (FR-033).
-- README: Security section, saying what is protected (loopback only, Host check, CSRF, escaped
-  text, CSP, dry run, allowed store) and what is not (no login, anyone using this computer can
-  use the page, local use only).
 - Covers user stories 1, 2 (dry run), 3; FR-014 to FR-017, FR-019 to FR-028, FR-030, FR-033;
   SC-001, SC-002, SC-005 to SC-007.
-- README: quick start.
+- README: Quick start changed to the demo; Security added, saying what is protected (loopback only,
+  Host check, CSRF, escaped text, CSP, dry run, allowed store) and what is not (no login, anyone
+  using this computer can use the page, local use only).
 - Done when: from a fresh clone, `uv run translation-review demo` opens the queue; approve, edit,
   reject (with warning) and undo work and survive a restart.
 
@@ -214,8 +217,7 @@ Each one starts from tests written from the listed acceptance criteria, ends gre
 - Granted-scope check (FR-035, R3) and the secrets test: no token, secret or header in any error,
   page or log (FR-034, R13).
 - Covers FR-002, FR-031, FR-034, FR-035; story 1 against a store; SC-008.
-- README: store setup (Dev Dashboard app, scopes, dev store from the Dev Dashboard, `.env`), and
-  the release-candidate note.
+- README: Connecting a store added, reading only; Status updated.
 - Done when: `verify-store` passes on the development store, `sample load --write` then
   `serve` shows the same queue as the demo, and `sample reset --write` removes only tagged
   products.
@@ -225,6 +227,7 @@ Each one starts from tests written from the listed acceptance criteria, ends gre
 - `ShopifyStore` write side, `serve --write`; approve, edit, reject, undo through the store; the
   change check against a fresh read (FR-024); `STARTED` before each store call and `WRITTEN` or
   `FAILED` after; unconfirmed writes shown on the page; undo limited to `WRITTEN` entries.
+- README: writing added to Connecting a store.
 - Covers story 2 scenarios 5, 6 and 9 against the store; FR-022, FR-023, FR-025, FR-026 for the
   store.
 - Done when: on the development store, each action and its undo is visible in the Shopify admin,

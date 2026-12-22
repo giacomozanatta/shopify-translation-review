@@ -6,3 +6,12 @@ Possible later features. Nothing here is planned or promised.
 
 Show the reviewer, read-only, the texts missing from the store theme's translations, as reported
 by Shopify's own theme checker. Nothing in the theme is changed.
+
+## Language model check
+
+Ask a language model about what the current checks cannot understand, such as what a number refers
+to. Test cases, all in the sample data:
+
+- "A 2 in 1 jacket" translated as "Una giacca 2 in 1" is right. The quantity check reads "2 in" as
+  2 inches and gives two false alarms.
+- "waist 32 in" translated as "vita 81 cm" is right, and as "vita 32 cm" is wrong.

@@ -26,6 +26,8 @@ uv run mypy --strict src tests
 
 uv run pytest --cov
 
+uv run translation-review evaluate --baseline evaluation/baseline.json
+
 uv export --quiet --locked --format requirements.txt --no-emit-project --output-file "$requirements"
 uvx pip-audit@2.10.1 -r "$requirements" --require-hashes --disable-pip
 

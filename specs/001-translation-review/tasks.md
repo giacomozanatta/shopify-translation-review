@@ -27,6 +27,8 @@ Checks serve the queue (US1); the evaluation is US6.
 
 - No reference to specs, requirements, tasks or phases in code, tests, comments or names.
 - Test names describe behaviour, e.g. `test_converted_weight_within_tolerance_gives_no_warning`.
+- Every README change follows [readme-guide.md](readme-guide.md), which wins over any README wording
+  here. Its Style section also applies to commit messages and pull request descriptions.
 - Full type hints; `mypy --strict` and `ruff` clean; `scripts/check.sh` green before the pull
   request is opened.
 
@@ -61,33 +63,33 @@ conversions or the reordered translation.
 
 ### Tests (write first, see them fail)
 
-- [ ] T011 [P] [US1] `tests/checks/test_numbers.py`: English "1.5" is 1.5 with no other reading; Italian and Dutch "1,5" is 1.5; English "1,500" is 1500 with other reading 1.5; Italian "1.500" is 1500 with other reading 1.5; Italian "1.5" has no usual reading and other reading 1.5; values are `Decimal`
-- [ ] T012 [P] [US1] `tests/checks/test_units.py`: exact normalisation to gram, millimetre and °C (1 lb = 453.59237 g, 1 oz = 28.349523125 g, 1 in = 25.4 mm, 1 ft = 304.8 mm, °C = (°F − 32) × 5 / 9)
-- [ ] T013 [P] [US1] `tests/checks/test_quantities.py`: extraction keeps the words and offsets as written; "in" after a number is inches only in English; numbers inside size labels are not quantities; "2.2 lb" vs "1 kg" gives no warning; "2.2 lb" vs "2.2 kg" gives `QUANTITY_MISMATCH` whose reason names both; quantities in a different order give no warning; "1 kg (2.2 lb)" against "2.2 lb" gives no warning; 30 °C vs 86 °F gives none; amounts 2% apart give none and just over 2% give a mismatch; temperatures 1 °C apart give none; percentages and plain numbers must be equal; English "1.500" vs Italian "1.500" gives `AMBIGUOUS_NUMBER`; English "1,500" vs Italian "1.500" gives none; a missing number gives a mismatch; quantities in HTML attributes are ignored
-- [ ] T014 [P] [US1] `tests/checks/test_sizes.py`: "EU 42" vs "IT 46" gives `SIZE_CHANGED`; "M" unchanged gives none; "2 m" is not a size; an added "XL" gives `SIZE_CHANGED`
-- [ ] T015 [P] [US1] `tests/checks/test_tags.py`, testing the tokenizer on its own: valid markup gives start tags with attributes, end tags and text with offsets into the raw string; a missing `>` (`<p class="x"` at the end, `<b text`) gives a `Malformed` token; an unclosed quote (`<a href="x>`) gives a `Malformed` token; comments are their own tokens and their content is not text; void tags (`<br>`, `<br/>`, `<img src="a">`) are start tags that expect no end tag; `<` used as plain text ("size < 40", "<40") stays text; attribute values are unescaped; visible text joins text tokens and maps offsets back
-- [ ] T016 [P] [US6] `tests/test_sample_data.py`: the shipped file loads; `source` defaults to `AUTO_TRANSLATED`; an unknown field, locale, source or label is rejected with an error naming the product; `updated_en` replaces the original and marks its translations outdated; omitted locales are missing translations
-- [ ] T017 [P] [US6] `tests/test_evaluation.py` on small hand-built catalogues: a labelled kind with a matching warning is caught; without one it is missed; `MATERIAL_SWAP` and `MEANING` are always missed; a warning of a kind not labelled on that translation is a false alarm; every label appears exactly once in the result; the baseline comparison fails when caught is lower or false alarms higher, and passes otherwise
-- [ ] T018 [P] [US6] `tests/test_cli.py`: `evaluate` prints caught, missed and false alarms with totals; `evaluate --baseline` exits 1 when the result is worse than the file and 0 otherwise
+- [X] T011 [P] [US1] `tests/checks/test_numbers.py`: English "1.5" is 1.5 with no other reading; Italian and Dutch "1,5" is 1.5; English "1,500" is 1500 with other reading 1.5; Italian "1.500" is 1500 with other reading 1.5; Italian "1.5" has no usual reading and other reading 1.5; values are `Decimal`
+- [X] T012 [P] [US1] `tests/checks/test_units.py`: exact normalisation to gram, millimetre and °C (1 lb = 453.59237 g, 1 oz = 28.349523125 g, 1 in = 25.4 mm, 1 ft = 304.8 mm, °C = (°F − 32) × 5 / 9)
+- [X] T013 [P] [US1] `tests/checks/test_quantities.py`: extraction keeps the words and offsets as written; "in" after a number is inches only in English; numbers inside size labels are not quantities; "2.2 lb" vs "1 kg" gives no warning; "2.2 lb" vs "2.2 kg" gives `QUANTITY_MISMATCH` whose reason names both; quantities in a different order give no warning; "1 kg (2.2 lb)" against "2.2 lb" gives no warning; 30 °C vs 86 °F gives none; amounts 2% apart give none and just over 2% give a mismatch; temperatures 1 °C apart give none; percentages and plain numbers must be equal; English "1.500" vs Italian "1.500" gives `AMBIGUOUS_NUMBER`; English "1,500" vs Italian "1.500" gives none; a missing number gives a mismatch; quantities in HTML attributes are ignored
+- [X] T014 [P] [US1] `tests/checks/test_sizes.py`: "EU 42" vs "IT 46" gives `SIZE_CHANGED`; "M" unchanged gives none; "2 m" is not a size; an added "XL" gives `SIZE_CHANGED`
+- [X] T015 [P] [US1] `tests/checks/test_tags.py`, testing the tokenizer on its own: valid markup gives start tags with attributes, end tags and text with offsets into the raw string; a missing `>` (`<p class="x"` at the end, `<b text`) gives a `Malformed` token; an unclosed quote (`<a href="x>`) gives a `Malformed` token; comments are their own tokens and their content is not text; void tags (`<br>`, `<br/>`, `<img src="a">`) are start tags that expect no end tag; `<` used as plain text ("size < 40", "<40") stays text; attribute values are unescaped; visible text joins text tokens and maps offsets back
+- [X] T016 [P] [US6] `tests/test_sample_data.py`: the shipped file loads; `source` defaults to `AUTO_TRANSLATED`; an unknown field, locale, source or label is rejected with an error naming the product; `updated_en` replaces the original and marks its translations outdated; omitted locales are missing translations
+- [X] T017 [P] [US6] `tests/test_evaluation.py` on small hand-built catalogues: a labelled kind with a matching warning is caught; without one it is missed; `MATERIAL_SWAP` and `MEANING` are always missed; a warning of a kind not labelled on that translation is a false alarm; every label appears exactly once in the result; the baseline comparison fails when caught is lower or false alarms higher, and passes otherwise
+- [X] T018 [P] [US6] `tests/test_cli.py`: `evaluate` prints caught, missed and false alarms with totals; `evaluate --baseline` exits 1 when the result is worse than the file and 0 otherwise
 
 ### Implementation
 
-- [ ] T019 [P] [US1] `src/translation_review/catalogue.py`: `Source` as a `StrEnum` with values exactly `AUTO_TRANSLATED`, `MANUAL`, `UNKNOWN` (the single mapping to the store); `Field` (`TITLE` = `title`, `DESCRIPTION` = `body_html`, title first); `Locale` (`en`, `it`, `nl`); frozen dataclasses `ProductText`, `Translation`, `TranslationKey`, `Catalogue` as in data-model.md
-- [ ] T020 [P] [US1] `src/translation_review/checks/warnings.py`: `Severity` ordered `LOW` < `MEDIUM` < `HIGH`; `WarningKind` with every kind of data-model.md and its severity as a property; `Span(start, end, text)`; `Warning(kind, reason, original_spans, translation_spans)`
-- [ ] T021 [US1] `src/translation_review/checks/tags.py`: the `re`-based tokenizer of research.md R9 (never repairs or guesses) and the visible-text function with offset mapping. If the module goes past about 150 lines, stop and tell the project owner
-- [ ] T022 [P] [US1] `src/translation_review/checks/numbers.py`: usual and other readings per locale; grouping separators must be followed by groups of exactly three digits
-- [ ] T023 [P] [US1] `src/translation_review/checks/units.py`: unit table and normalisation with exact `Decimal` factors
-- [ ] T024 [US1] `src/translation_review/checks/quantities.py`: `extract_quantities(text, locale) -> list[Quantity]` and `compare_quantities(original, translation) -> list[Warning]` as separate functions; tolerance 2% of the larger amount, 1 °C for temperature, exact for percentages and plain numbers; ambiguous only when a match needs an other reading
-- [ ] T025 [P] [US1] `src/translation_review/checks/sizes.py`: letter sizes `XXS XS S M L XL XXL 3XL` as whole uppercase words not preceded by a number, labelled sizes `(US|UK|EU|IT) ?\d{1,2}(?:[.,]5)?`, compared as sets
-- [ ] T026 [US1] `src/translation_review/checks/__init__.py`: `check_translation(translation, protected_names) -> tuple[Warning, ...]` running the quantity and size checks
-- [ ] T027 [US6] `src/translation_review/sample_data/__init__.py`: load and validate `products.json` into a `Catalogue` per contracts/sample-data.md, raising `SampleDataError` that names the product
-- [ ] T028 [US6] `src/translation_review/sample_data/products.json`: fictional clothing products and labels for wrong and correct conversions in several units, the reordered translation, an ambiguous number, a changed size, a material swap (`MATERIAL_SWAP`) and a wrong meaning (`MEANING`); `protected_names` with the fictional brands
-- [ ] T029 [US6] `src/translation_review/evaluation.py`: `evaluate(catalogue) -> EvaluationResult`, baseline comparison, plain-text report listing every labelled error
-- [ ] T030 [US6] Add `evaluate [--baseline PATH]` to `src/translation_review/cli.py`
-- [ ] T031 [US6] Run the evaluation, confirm the material swap and the wrong meaning are missed and there is no false alarm, then write `evaluation/baseline.json` (`{"caught": n, "false_alarms": m}`) from that run
-- [ ] T032 [US6] Add the evaluation step to `scripts/check.sh` and `.github/workflows/ci.yml`
-- [ ] T033 [US6] README: evaluation results from the run, saying that the errors were planted by us
-- [ ] T034 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+- [X] T019 [P] [US1] `src/translation_review/catalogue.py`: `Source` as a `StrEnum` with values exactly `AUTO_TRANSLATED`, `MANUAL`, `UNKNOWN` (the single mapping to the store); `Field` (`TITLE` = `title`, `DESCRIPTION` = `body_html`, title first); `Locale` (`en`, `it`, `nl`); frozen dataclasses `ProductText`, `Translation`, `TranslationKey`, `Catalogue` as in data-model.md
+- [X] T020 [P] [US1] `src/translation_review/checks/warnings.py`: `Severity` ordered `LOW` < `MEDIUM` < `HIGH`; `WarningKind` with every kind of data-model.md and its severity as a property; `Span(start, end, text)`; `Warning(kind, reason, original_spans, translation_spans)`
+- [X] T021 [US1] `src/translation_review/checks/tags.py`: the `re`-based tokenizer of research.md R9 (never repairs or guesses) and the visible-text function with offset mapping. If the module goes past about 150 lines, stop and tell the project owner
+- [X] T022 [P] [US1] `src/translation_review/checks/numbers.py`: usual and other readings per locale; grouping separators must be followed by groups of exactly three digits
+- [X] T023 [P] [US1] `src/translation_review/checks/units.py`: unit table and normalisation with exact `Decimal` factors
+- [X] T024 [US1] `src/translation_review/checks/quantities.py`: `extract_quantities(text, locale) -> list[Quantity]` and `compare_quantities(original, translation) -> list[Warning]` as separate functions; tolerance 2% of the larger amount, 1 °C for temperature, exact for percentages and plain numbers; ambiguous only when a match needs an other reading
+- [X] T025 [P] [US1] `src/translation_review/checks/sizes.py`: letter sizes `XXS XS S M L XL XXL 3XL` as whole uppercase words not preceded by a number, labelled sizes `(US|UK|EU|IT) ?\d{1,2}(?:[.,]5)?`, compared as sets
+- [X] T026 [US1] `src/translation_review/checks/__init__.py`: `check_translation(translation, protected_names) -> tuple[Warning, ...]` running the quantity and size checks
+- [X] T027 [US6] `src/translation_review/sample_data/__init__.py`: load and validate `products.json` into a `Catalogue` per contracts/sample-data.md, raising `SampleDataError` that names the product
+- [X] T028 [US6] `src/translation_review/sample_data/products.json`: fictional clothing products and labels for wrong and correct conversions in several units, the reordered translation, an ambiguous number, a changed size, a material swap (`MATERIAL_SWAP`) and a wrong meaning (`MEANING`); `protected_names` with the fictional brands
+- [X] T029 [US6] `src/translation_review/evaluation.py`: `evaluate(catalogue) -> EvaluationResult`, baseline comparison, plain-text report listing every labelled error
+- [X] T030 [US6] Add `evaluate [--baseline PATH]` to `src/translation_review/cli.py`
+- [X] T031 [US6] Run the evaluation, confirm the material swap and the wrong meaning are missed and the only false alarms are those of the known "2 in 1" case, then write `evaluation/baseline.json` (`{"caught": n, "false_alarms": m}`) from that run
+- [X] T032 [US6] Add the evaluation step to `scripts/check.sh` and `.github/workflows/ci.yml`
+- [X] T033 [US6] README: bring the whole file in line with readme-guide.md, with the Evaluation numbers from the run and a draft opening sentence for the project owner to rewrite; no demo placeholder
+- [X] T034 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: evaluation runs in CI against the baseline.
 
@@ -115,7 +117,7 @@ and the omitted `</p>` give no warning.
 - [ ] T042 [P] [US1] `src/translation_review/checks/basic.py`: empty, identical, length, outdated
 - [ ] T043 [US1] Wire every check into `check_translation` in `src/translation_review/checks/__init__.py`, with empty short-circuiting the rest
 - [ ] T044 [US6] Complete `src/translation_review/sample_data/products.json` to the full content of contracts/sample-data.md: 10 products, about a third with errors; altered name; changed placeholder; one structure case per level (unclosed `<strong>`, missing list item, missing `<br>`); a moved `<b>` with omitted `</p>` and no structure label; a harmless added link to `https://example.com/` and a `<script>/* sample */</script>`, both labelled `UNSAFE_MARKUP`; missing, outdated (via `updated_en`), `UNKNOWN`, `MANUAL` and outdated `MANUAL` entries
-- [ ] T045 [US6] Rerun the evaluation, check the same criteria, raise `evaluation/baseline.json`, update the README results
+- [ ] T045 [US6] Rerun the evaluation, check the same criteria, raise `evaluation/baseline.json`, update Evaluation, Checks and Known limits in the README
 - [ ] T046 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: all checks done and measured.
@@ -149,7 +151,7 @@ approve, edit, reject (after the warning) and undo work and survive a restart.
 - [ ] T059 [US1] `src/translation_review/web/app.py`: `create_app(...)` with `TrustedHostMiddleware(allowed_hosts=["127.0.0.1", "localhost"])`, a security-headers middleware, a per-process CSRF token compared with `hmac.compare_digest`, routes of contracts/http.md including `GET /page.css`
 - [ ] T060 [US1] `src/translation_review/web/templates/page.html` and `src/translation_review/web/static/page.css`: queue as a clear table with original and translation side by side, risk level as a text label plus colour, `<mark>` highlights, visible focus outline; mode banner, limits statement, unconfirmed writes, notices, confirm-reject view; store text only as escaped segments; no scripts, no inline styles, no framework, no external resources
 - [ ] T061 [US3] Add `demo [--port N]` to `src/translation_review/cli.py`, serving on `127.0.0.1` with `var/demo.sqlite3`; add `var/` to `.gitignore` so any local state there stays out, not only SQLite files
-- [ ] T062 [US3] README: quick start (`uv run translation-review demo`) and the Security section (protected: loopback only, Host check, CSRF, escaped text, CSP, dry run, allowed store; not protected: no login, anyone using this computer can use the page, local use only)
+- [ ] T062 [US3] README: Quick start with `uv run translation-review demo`, and Security (protected: loopback only, Host check, CSRF, escaped text, CSP, dry run, allowed store; not protected: no login, anyone using this computer can use the page, local use only)
 - [ ] T063 [US3] From a fresh clone in a temporary directory, start the demo with at most 3 commands, decide on the riskiest item, restart and confirm the log; note the commands and results in the pull request. The 30-second timing (SC-001) is measured by the project owner during review
 - [ ] T064 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
@@ -209,7 +211,7 @@ products.
 - [ ] T084 [US1] `src/translation_review/shopify/store.py`: `ShopifyStore` read side
 - [ ] T085 [US1] `src/translation_review/shopify/sample_loader.py` and `sample load` and `sample reset` in `src/translation_review/cli.py`
 - [ ] T086 [US1] `serve [--port N]` (dry run) in `src/translation_review/cli.py` with `var/<store-handle>.sqlite3`, showing `replay(store catalogue, log)`
-- [ ] T087 [US1] README: store setup (Dev Dashboard app with the three scopes; the app must be released and installed on the store, and the error `app_not_installed` means it was created but not installed; dev store created from the Dev Dashboard; Italian and Dutch enabled; `.env` from `.env.example`), and that Admin API 2027-01 is a release candidate
+- [ ] T087 [US1] README: Connecting a store and Status as in readme-guide.md, plus what the guide does not list: the dev store is created from the Dev Dashboard, Italian and Dutch are enabled, `.env` comes from `.env.example`
 - [ ] T088 [US1] On the development store: `sample load --write`, `serve`, compare with the demo queue, `sample reset --write`; note the results in the pull request
 - [ ] T089 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
@@ -246,7 +248,7 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 
 - [ ] T098 Walk through every scenario of `specs/001-translation-review/quickstart.md` and fix any difference in code or docs
 - [ ] T099 Scan the working tree and the full git history for secrets and personal data (`gitleaks git`, plus a search for absolute paths, usernames, email addresses and real store domains); resolve every hit
-- [ ] T100 Read README end to end: short, current evaluation numbers, Security section, release-candidate note
+- [ ] T100 Read the README end to end against readme-guide.md, with writing covered in Connecting a store and current evaluation numbers
 
 ---
 
