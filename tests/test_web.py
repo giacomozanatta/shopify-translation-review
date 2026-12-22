@@ -397,3 +397,62 @@ def test_first_line_break_of_a_text_survives_editing(catalogue: Catalogue, log: 
 
     # A browser drops one line break after the opening tag.
     assert re.search(r"<textarea [^>]*>\n\nPesa 1 kg</textarea>", page)
+
+
+def test_every_item_names_both_languages(client: TestClient) -> None:
+    page = client.get("/")
+
+    assert all(re.search("English → (Italian|Dutch)", words(row)) for row in rows(page))
+
+
+@pytest.mark.parametrize(
+    ("language", "shown", "hidden"), [("it", "Italian", "Dutch"), ("nl", "Dutch", "Italian")]
+)
+def test_language_tab_limits_the_queue_to_one_language(
+    client: TestClient, language: str, shown: str, hidden: str
+) -> None:
+    everything = rows(client.get("/"))
+    page = client.get(f"/?language={language}")
+
+    assert [words(row) for row in rows(page)] == [
+        words(row) for row in everything if f"English → {shown}" in row
+    ]
+    assert all(f"English → {hidden}" not in row for row in rows(page))
+    current = re.findall(r'<a [^>]*aria-current="true"[^>]*>(.*?)</a>', page.text)
+    assert current == [f"English → {shown}"]
+
+
+def test_language_tabs_link_to_each_language_and_to_all(client: TestClient) -> None:
+    page = client.get("/?language=nl").text
+    tabs = page.partition('aria-label="Languages"')[2].partition("</nav>")[0]
+
+    assert re.findall('href="([^"]*)"', tabs) == ["/", "/?language=it", "/?language=nl"]
+
+
+def test_unknown_language_is_refused(client: TestClient) -> None:
+    assert client.get("/?language=fr").status_code == 422
+    assert client.get("/?language=en").status_code == 422
+
+
+def test_chosen_language_is_kept_after_each_action(
+    client: TestClient, decisions: Decisions, log: Log
+) -> None:
+    page = client.get("/?language=it").text
+    forms = page.count("<form ")
+    assert page.count('<input type="hidden" name="language" value="it">') == forms > 0
+
+    data = form(client, decisions, WRONG_WEIGHT) | {"language": "it"}
+    confirm = client.post("/decisions", data=data | {"action": "reject"})
+    assert confirm.url.params["language"] == "it"
+    assert '<a href="/?language=it">Cancel</a>' in confirm.text
+
+    rejected = client.post("/decisions", data=data | {"action": "reject", "confirmed": "1"})
+    assert rejected.url.params["language"] == "it"
+
+    changed = client.post("/decisions", data=data | {"action": "approve"})
+    assert changed.url.params["language"] == "it"
+
+    undo = {"csrf_token": data["csrf_token"], "language": "it", "entry_id": "1"}
+    assert client.post("/undo", data=undo).url.params["language"] == "it"
+    assert client.post("/undo", data=undo).url.params["language"] == "it"
+    assert len(log.entries()) == 2

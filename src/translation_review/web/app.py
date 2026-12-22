@@ -42,6 +42,10 @@ _STATUSES = {
 }
 
 
+# The languages a reviewer can choose: those that translations are made into.
+_Language = Literal[Locale.IT, Locale.NL]
+
+
 class View(StrEnum):
     QUEUE = "queue"
     LOG = "log"
@@ -83,6 +87,7 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
     async def show_page(
         request: Request,
         view: View = View.QUEUE,
+        language: _Language | None = None,
         notice: int | None = None,
         refused: int | None = None,
         changed: str | None = None,
@@ -98,7 +103,12 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
             "csrf_token": csrf_token,
             "mode": mode,
             "view": view,
-            "items": [item for item in items if item != focused],
+            "language": language,
+            "items": [
+                item
+                for item in items
+                if item != focused and language in (None, item.translation.locale)
+            ],
             "focused": focused,
             "gone": focused_key is not None and focused is None,
             "changed": changed is not None,
@@ -119,6 +129,7 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
         action: Annotated[Literal["approve", "edit", "reject"], Form()],
         value: Annotated[str, Form()] = "",
         confirmed: Annotated[bool, Form()] = False,
+        language: Annotated[_Language | None, Form()] = None,
     ) -> RedirectResponse:
         key = TranslationKey(product_id, field, locale)
         try:
@@ -130,20 +141,23 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
                 entry = decisions.reject(key, fingerprint)
             else:
                 decisions.require_unchanged(key, fingerprint)
-                return _redirect(confirm_reject=_format_key(key))
+                return _redirect(language, confirm_reject=_format_key(key))
         except TextChanged:
-            return _redirect(changed=_format_key(key))
-        return _redirect(notice=entry.id)
+            return _redirect(language, changed=_format_key(key))
+        return _redirect(language, notice=entry.id)
 
     @app.post("/undo", dependencies=[Depends(require_token)])
-    async def undo(entry_id: Annotated[int, Form()]) -> RedirectResponse:
+    async def undo(
+        entry_id: Annotated[int, Form()],
+        language: Annotated[_Language | None, Form()] = None,
+    ) -> RedirectResponse:
         entry = decisions.log.entry(entry_id)
         if entry is None:
             raise HTTPException(404, "There is no such decision in the log.")
         try:
-            return _redirect(notice=decisions.undo(entry).id)
+            return _redirect(language, notice=decisions.undo(entry).id)
         except UndoRefused:
-            return _redirect(refused=entry.id)
+            return _redirect(language, refused=entry.id)
 
     @app.get("/page.css")
     async def stylesheet() -> FileResponse:
@@ -198,5 +212,7 @@ def _parse_key(text: str) -> TranslationKey:
         raise HTTPException(404, "There is no such translation.") from error
 
 
-def _redirect(**parameters: str | int) -> RedirectResponse:
+def _redirect(language: Locale | None, **parameters: str | int) -> RedirectResponse:
+    if language is not None:
+        parameters["language"] = language
     return RedirectResponse(f"/?{urlencode(parameters)}", status_code=303)

@@ -31,6 +31,7 @@ Query parameters, all optional:
 | Parameter | Values | Effect |
 |-----------|--------|--------|
 | `view` | `queue` (default), `unknown`, `missing`, `outdated`, `log` | Which list is shown |
+| `language` | `it`, `nl` | Limits the queue to translations into that language; all when absent |
 | `notice` | log entry id | Shows what that entry wrote or would have written |
 | `changed` | translation key | Shows the "text changed in the store" message for that item |
 | `refused` | log entry id | Shows why an undo of that entry was refused |
@@ -46,7 +47,8 @@ Response: `200 text/html`.
 ### `POST /decisions`
 
 Form fields: `csrf_token`, `product_id`, `field`, `locale`, `action` (`approve`, `edit`,
-`reject`), `value` (for `edit` only), `fingerprint`.
+`reject`), `value` (for `edit` only), `fingerprint`, and optionally `language`, the chosen tab, which
+every redirect keeps.
 
 - Fingerprint differs from the current state (FR-024): `303` to `/?changed=<key>`; nothing is
   logged or written.
@@ -60,7 +62,7 @@ is `303` to `/?confirm_reject=<key>`.
 
 ### `POST /undo`
 
-Form fields: `csrf_token`, `entry_id`.
+Form fields: `csrf_token`, `entry_id`, and optionally `language`, as above.
 
 - The entry is not `LOCAL` (dry run) or `WRITTEN` (writing), or the current state differs from
   its state after (FR-023): `303` to `/?refused=<entry id>`; nothing is logged or written.

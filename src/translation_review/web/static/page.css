@@ -95,6 +95,26 @@ th:last-child {
   width: 7rem;
 }
 
+.tabs {
+  margin-top: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  display: inline-block;
+  margin: 0;
+  padding: 0.5rem 1rem;
+}
+
+.tabs a[aria-current] {
+  border-bottom: 3px solid var(--link);
+}
+
+.direction {
+  display: block;
+  font-weight: 400;
+}
+
 .detail {
   display: block;
   color: var(--muted);

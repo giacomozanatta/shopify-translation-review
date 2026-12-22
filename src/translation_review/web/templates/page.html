@@ -6,8 +6,17 @@
 </div>
 {% endmacro %}
 
-{% macro form_fields(item) %}
+{% macro page_fields() %}
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% if language %}
+<input type="hidden" name="language" value="{{ language }}">
+{% endif %}
+{% endmacro %}
+
+{% macro direction(locale) %}{{ languages["en"] }} → {{ languages[locale] }}{% endmacro %}
+
+{% macro form_fields(item) %}
+{{ page_fields() }}
 <input type="hidden" name="product_id" value="{{ item.translation.text.product_id }}">
 <input type="hidden" name="field" value="{{ item.translation.text.field.value }}">
 <input type="hidden" name="locale" value="{{ item.translation.locale }}">
@@ -16,7 +25,7 @@
 
 {% macro undo_form(line) %}
 <form method="post" action="/undo" autocomplete="off">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{{ page_fields() }}
 <input type="hidden" name="entry_id" value="{{ line.entry.id }}">
 <button aria-label="Undo decision {{ line.entry.id }}">Undo</button>
 </form>
@@ -28,7 +37,8 @@
 <tr>
 <th scope="row">
 {{ translation.text.product_title }}
-<span class="detail">{{ fields[translation.text.field] }}, {{ languages[translation.locale] }}</span>
+<span class="direction">{{ direction(translation.locale) }}</span>
+<span class="detail">{{ fields[translation.text.field] }}</span>
 <span class="detail">Origin: {{ origins[translation.source] }}</span>
 </th>
 <td>
@@ -63,7 +73,7 @@ No warnings found
 {% if confirming %}
 <input type="hidden" name="confirmed" value="1">
 <button name="action" value="reject" class="danger" aria-label="Reject {{ name }} anyway">Reject anyway</button>
-<a href="/">Cancel</a>
+<a href="/{% if language %}?language={{ language }}{% endif %}">Cancel</a>
 {% else %}
 <button name="action" value="approve" aria-label="Approve {{ name }}">Approve</button>
 <button name="action" value="reject" aria-label="Reject {{ name }}">Reject…</button>
@@ -181,10 +191,16 @@ prevent that, edit the translation instead.</p>
 {% endif %}
 
 {% if view == "queue" %}
+<nav class="tabs" aria-label="Languages">
+<a href="/"{% if not language %} aria-current="true"{% endif %}>All languages</a>
+{% for locale in ("it", "nl") %}
+<a href="/?language={{ locale }}"{% if language == locale %} aria-current="true"{% endif %}>{{ direction(locale) }}</a>
+{% endfor %}
+</nav>
 {% if items %}
 {{ item_table(items, "AI-made translations to review, riskiest first: " ~ items | length) }}
 {% elif not focused %}
-<p>No AI-made translations are left to review.</p>
+<p>No AI-made translations are left to review{% if language %} from {{ languages["en"] }} to {{ languages[language] }}{% endif %}.</p>
 {% endif %}
 {% elif lines %}
 <table>
