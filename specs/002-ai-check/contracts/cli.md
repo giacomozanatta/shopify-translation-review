@@ -27,5 +27,5 @@ False alarms     ...     ...
 Not run          -       ...
 ```
 
-once for the cases used while writing the instructions and once for those kept apart, followed by the time,
+once each for the sample data, the invented cases and those kept apart, followed by the time,
 the model and the version of the instructions. `--baseline` compares the rules only.
