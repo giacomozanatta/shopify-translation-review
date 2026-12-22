@@ -32,8 +32,11 @@ checks can detect, not how they perform on a real catalogue.
 | Wrong meaning | 0 | 1 |
 
 The two missed kinds cannot be detected: no check knows what a quantity or a word refers to.
-Both false alarms come from one right translation, "2 in 1 jacket" as "giacca 2 in 1", explained
-under Known limits. CI fails if fewer errors are caught or more false alarms are raised than in
+
+False alarms are counted per warning, not per translation. These two come from one sentence, "A 2 in
+1 jacket" rightly translated as "Una giacca 2 in 1", explained under Known limits.
+
+CI fails if fewer errors are caught or more false alarms are raised than in
 [evaluation/baseline.json](evaluation/baseline.json).
 
 ## Quick start
