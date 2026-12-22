@@ -29,6 +29,9 @@ clones, forks or caches.
 - Writing MUST require an explicit flag, and MUST be refused unless the target store matches
   the single allowed store configured for the app.
 - All store content MUST be treated as untrusted input and escaped wherever it is displayed.
+  Store markup MUST NEVER be sent to the browser as markup. A preview MAY show formatting only
+  with elements that the app creates itself from a fixed list, with no attribute taken from the
+  store and with the text inside them escaped.
 - Only a human can approve a translation. No code path may mark a translation as approved,
   or publish it, without an explicit action by a person in the review interface.
 - The app has no login, so its server MUST listen only on the loopback interface and MUST
@@ -99,4 +102,4 @@ test and keep safe.
   for adding a principle or section or materially expanding guidance, PATCH for clarifications
   and wording.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22
+**Version**: 1.1.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22
