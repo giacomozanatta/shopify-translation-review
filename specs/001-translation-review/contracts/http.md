@@ -32,6 +32,7 @@ Query parameters, all optional:
 |-----------|--------|--------|
 | `view` | `queue` (default), `unknown`, `missing`, `outdated`, `log` | Which list is shown |
 | `language` | `it`, `nl` | Limits the queue to translations into that language; all when absent |
+| `risk` | `high`, `medium`, `low`, `none`, repeatable | Limits the queue to items whose highest severity is one of these; all when absent |
 | `notice` | log entry id | Shows what that entry wrote or would have written |
 | `changed` | translation key | Shows the "text changed in the store" message for that item |
 | `refused` | log entry id | Shows why an undo of that entry was refused |
@@ -47,8 +48,8 @@ Response: `200 text/html`.
 ### `POST /decisions`
 
 Form fields: `csrf_token`, `product_id`, `field`, `locale`, `action` (`approve`, `edit`,
-`reject`), `value` (for `edit` only), `fingerprint`, and optionally `language`, the chosen tab, which
-every redirect keeps.
+`reject`), `value` (for `edit` only), `fingerprint`, and optionally `language` and
+`risk`, the chosen filters, which every redirect keeps.
 
 - Fingerprint differs from the current state (FR-024): `303` to `/?changed=<key>`; nothing is
   logged or written.
@@ -62,7 +63,7 @@ is `303` to `/?confirm_reject=<key>`.
 
 ### `POST /undo`
 
-Form fields: `csrf_token`, `entry_id`, and optionally `language`, as above.
+Form fields: `csrf_token`, `entry_id`, and optionally `language` and `risk`, as above.
 
 - The entry is not `LOCAL` (dry run) or `WRITTEN` (writing), or the current state differs from
   its state after (FR-023): `303` to `/?refused=<entry id>`; nothing is logged or written.
@@ -71,8 +72,8 @@ Form fields: `csrf_token`, `entry_id`, and optionally `language`, as above.
 
 ### `GET /page.css`
 
-The single stylesheet, from `web/static/page.css`, as `text/css`. Small and framework-free: a
-clear table, original and translation side by side, risk level as a text label with a matching
+The single stylesheet, from `web/static/page.css`, as `text/css`. Small and framework-free: one
+panel per item, original and translation side by side, the log as a table, risk level as a text label with a matching
 colour (never colour alone), highlighted differences, a visible focus outline (FR-015).
 
 ### Other

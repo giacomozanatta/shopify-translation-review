@@ -1,10 +1,10 @@
 import hmac
 import secrets
+from collections import Counter
 from collections.abc import Awaitable, Callable
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal
-from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
@@ -16,6 +16,13 @@ from translation_review.catalogue import Field, Locale, Source, TranslationKey
 from translation_review.decisions import Decisions, TextChanged, UndoRefused
 from translation_review.log import Status
 from translation_review.review import LogLine, ReviewItem, log_lines, queue, review
+from translation_review.web.filters import (
+    Filters,
+    Risk,
+    filters_from_form,
+    filters_from_query,
+    risk_of,
+)
 from translation_review.web.highlights import segments
 
 _HERE = Path(__file__).parent
@@ -40,10 +47,6 @@ _STATUSES = {
     Status.WRITTEN: "Written to the store",
     Status.FAILED: "Write failed",
 }
-
-
-# The languages a reviewer can choose: those that translations are made into.
-_Language = Literal[Locale.IT, Locale.NL]
 
 
 class View(StrEnum):
@@ -86,8 +89,8 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
     @app.get("/")
     async def show_page(
         request: Request,
+        filters: Annotated[Filters, Depends(filters_from_query)],
         view: View = View.QUEUE,
-        language: _Language | None = None,
         notice: int | None = None,
         refused: int | None = None,
         changed: str | None = None,
@@ -103,12 +106,14 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
             "csrf_token": csrf_token,
             "mode": mode,
             "view": view,
-            "language": language,
-            "items": [
-                item
-                for item in items
-                if item != focused and language in (None, item.translation.locale)
+            "filters": filters,
+            "items": [item for item in items if item != focused and filters.shows(item)],
+            "waiting": len(items),
+            "tabs": [
+                (language, filters.for_language(language), _count(items, language))
+                for language in (None, Locale.IT, Locale.NL)
             ],
+            "risks": Counter(risk_of(item) for item in items if filters.shows_language(item)),
             "focused": focused,
             "gone": focused_key is not None and focused is None,
             "changed": changed is not None,
@@ -127,9 +132,9 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
         locale: Annotated[Locale, Form()],
         fingerprint: Annotated[str, Form()],
         action: Annotated[Literal["approve", "edit", "reject"], Form()],
+        filters: Annotated[Filters, Depends(filters_from_form)],
         value: Annotated[str, Form()] = "",
         confirmed: Annotated[bool, Form()] = False,
-        language: Annotated[_Language | None, Form()] = None,
     ) -> RedirectResponse:
         key = TranslationKey(product_id, field, locale)
         try:
@@ -141,23 +146,23 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
                 entry = decisions.reject(key, fingerprint)
             else:
                 decisions.require_unchanged(key, fingerprint)
-                return _redirect(language, confirm_reject=_format_key(key))
+                return _redirect(filters, confirm_reject=_format_key(key))
         except TextChanged:
-            return _redirect(language, changed=_format_key(key))
-        return _redirect(language, notice=entry.id)
+            return _redirect(filters, changed=_format_key(key))
+        return _redirect(filters, notice=entry.id)
 
     @app.post("/undo", dependencies=[Depends(require_token)])
     async def undo(
         entry_id: Annotated[int, Form()],
-        language: Annotated[_Language | None, Form()] = None,
+        filters: Annotated[Filters, Depends(filters_from_form)],
     ) -> RedirectResponse:
         entry = decisions.log.entry(entry_id)
         if entry is None:
             raise HTTPException(404, "There is no such decision in the log.")
         try:
-            return _redirect(language, notice=decisions.undo(entry).id)
+            return _redirect(filters, notice=decisions.undo(entry).id)
         except UndoRefused:
-            return _redirect(language, refused=entry.id)
+            return _redirect(filters, refused=entry.id)
 
     @app.get("/page.css")
     async def stylesheet() -> FileResponse:
@@ -171,7 +176,11 @@ def _templates() -> Jinja2Templates:
     templates.env.trim_blocks = templates.env.lstrip_blocks = True
     templates.env.filters["segments"] = segments
     templates.env.globals.update(
-        fields=_FIELDS, languages=_LANGUAGES, origins=_ORIGINS, statuses=_STATUSES
+        fields=_FIELDS,
+        languages=_LANGUAGES,
+        origins=_ORIGINS,
+        statuses=_STATUSES,
+        all_risks=list(Risk),
     )
     return templates
 
@@ -212,7 +221,9 @@ def _parse_key(text: str) -> TranslationKey:
         raise HTTPException(404, "There is no such translation.") from error
 
 
-def _redirect(language: Locale | None, **parameters: str | int) -> RedirectResponse:
-    if language is not None:
-        parameters["language"] = language
-    return RedirectResponse(f"/?{urlencode(parameters)}", status_code=303)
+def _redirect(filters: Filters, **parameters: str | int) -> RedirectResponse:
+    return RedirectResponse(filters.url(**parameters), status_code=303)
+
+
+def _count(items: list[ReviewItem], language: Locale | None) -> int:
+    return sum(language in (None, item.translation.locale) for item in items)

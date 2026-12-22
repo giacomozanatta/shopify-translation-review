@@ -273,7 +273,8 @@ false alarms.
   its reason. Original and translation are shown side by side with the differences the warnings
   point at highlighted; each risk level is shown in words as well as colour, never by colour
   alone; keyboard focus is always visible. Each item names both languages ("English → Italian"), and
-  the queue can be limited to one translation language.
+  the queue can be limited to one translation language and to chosen risk levels, by the highest
+  severity of each item.
 - **FR-016**: The page MUST NEVER describe a translation as correct; an item without warnings
   reads "No warnings found". The page MUST state that the checks compare quantities, not what
   they refer to, and do not judge meaning.

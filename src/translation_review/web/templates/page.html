@@ -6,11 +6,18 @@
 </div>
 {% endmacro %}
 
+{% macro language_field() %}
+{% if filters.language %}
+<input type="hidden" name="language" value="{{ filters.language }}">
+{% endif %}
+{% endmacro %}
+
 {% macro page_fields() %}
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-{% if language %}
-<input type="hidden" name="language" value="{{ language }}">
-{% endif %}
+{{ language_field() }}
+{% for risk in filters.risks %}
+<input type="hidden" name="risk" value="{{ risk }}">
+{% endfor %}
 {% endmacro %}
 
 {% macro direction(locale) %}{{ languages["en"] }} → {{ languages[locale] }}{% endmacro %}
@@ -31,76 +38,58 @@
 </form>
 {% endmacro %}
 
-{% macro item_row(item, confirming=false) %}
+{% macro item_panel(item, confirming=false) %}
 {% set translation = item.translation %}
 {% set name = languages[translation.locale] ~ " " ~ fields[translation.text.field] | lower ~ " of " ~ translation.text.product_title %}
-<tr>
-<th scope="row">
-{{ translation.text.product_title }}
-<span class="direction">{{ direction(translation.locale) }}</span>
-<span class="detail">{{ fields[translation.text.field] }}</span>
-<span class="detail">Origin: {{ origins[translation.source] }}</span>
-</th>
-<td>
+<article class="item">
+<header>
+<div>
+<h3>{{ translation.text.product_title }}</h3>
+<p class="detail">{{ fields[translation.text.field] }} · {{ direction(translation.locale) }} · {{ origins[translation.source] }}</p>
+</div>
+<form method="post" action="/decisions" autocomplete="off" class="actions">
+{{ form_fields(item) }}
+{% if confirming %}
+<input type="hidden" name="confirmed" value="1">
+<a href="{{ filters.url() }}">Cancel</a>
+<button name="action" value="reject" class="danger" aria-label="Reject {{ name }} anyway">Reject anyway</button>
+{% else %}
+<button name="action" value="reject" class="danger" aria-label="Reject {{ name }}">Reject…</button>
+<button name="action" value="approve" aria-label="Approve {{ name }}">Approve</button>
+{% endif %}
+</form>
+</header>
 {% if item.warnings %}
 <ul class="warnings">
 {% for warning in item.warnings %}
 {% set level = warning.kind.severity.name | capitalize %}
-<li><span class="risk {{ level | lower }}">{{ level }}</span> {{ warning.reason }}</li>
+<li><span class="risk {{ level | lower }}">{{ level }}</span> <span>{{ warning.reason }}</span></li>
 {% endfor %}
 </ul>
 {% else %}
-No warnings found
+<p class="warnings none">No warnings found</p>
 {% endif %}
-</td>
-<td>{{ highlighted(translation.text.value, item.warnings, "original_spans", "en") }}</td>
-<td>
+<div class="sides">
+<section>
+<h4>{{ languages["en"] }}</h4>
+{{ highlighted(translation.text.value, item.warnings, "original_spans", "en") }}
+</section>
+<section>
+<h4>{{ languages[translation.locale] }}</h4>
 {{ highlighted(translation.value, item.warnings, "translation_spans", translation.locale) }}
 <details{% if confirming %} open{% endif %}>
 <summary aria-label="Edit {{ name }}">Edit</summary>
 <form method="post" action="/decisions" autocomplete="off">
 {{ form_fields(item) }}
 {# The browser drops a line break right after the opening tag, so one is added for it. #}
-<textarea name="value" rows="6" required lang="{{ translation.locale }}" aria-label="New text for {{ name }}">
+<textarea name="value" rows="5" required lang="{{ translation.locale }}" aria-label="New text for {{ name }}">
 {{ translation.value }}</textarea>
 <button name="action" value="edit">Save edit</button>
 </form>
 </details>
-</td>
-<td>
-<form method="post" action="/decisions" autocomplete="off">
-{{ form_fields(item) }}
-{% if confirming %}
-<input type="hidden" name="confirmed" value="1">
-<button name="action" value="reject" class="danger" aria-label="Reject {{ name }} anyway">Reject anyway</button>
-<a href="/{% if language %}?language={{ language }}{% endif %}">Cancel</a>
-{% else %}
-<button name="action" value="approve" aria-label="Approve {{ name }}">Approve</button>
-<button name="action" value="reject" aria-label="Reject {{ name }}">Reject…</button>
-{% endif %}
-</form>
-</td>
-</tr>
-{% endmacro %}
-
-{% macro item_table(items, caption, confirming=false) %}
-<table>
-<caption>{{ caption }}</caption>
-<thead>
-<tr>
-<th scope="col">Text</th>
-<th scope="col">Warnings</th>
-<th scope="col">Original</th>
-<th scope="col">Translation</th>
-<th scope="col">Decision</th>
-</tr>
-</thead>
-<tbody>
-{% for item in items %}
-{{ item_row(item, confirming) }}
-{% endfor %}
-</tbody>
-</table>
+</section>
+</div>
+</article>
 {% endmacro %}
 
 {% macro line_name(line) %}
@@ -124,15 +113,13 @@ No translation
 <link rel="stylesheet" href="/page.css">
 </head>
 <body>
-<header>
+<header class="top">
 <h1>Translation Review</h1>
-<p class="mode">{{ mode }}</p>
-<nav>
-<a href="/"{% if view == "queue" %} aria-current="page"{% endif %}>Queue</a>
-<a href="/?view=log"{% if view == "log" %} aria-current="page"{% endif %}>Log</a>
+<nav aria-label="Views">
+<a href="{{ filters.url() }}"{% if view == "queue" %} aria-current="page"{% endif %}>Queue</a>
+<a href="{{ filters.url(view="log") }}"{% if view == "log" %} aria-current="page"{% endif %}>Log</a>
 </nav>
-<p>The checks compare quantities, not what they refer to, and do not judge meaning. A translation
-without warnings can still be wrong.</p>
+<p>{{ mode }}</p>
 </header>
 <main>
 {% for line in unconfirmed %}
@@ -180,31 +167,49 @@ check it in the store.</p>
 <h2>Nothing was recorded</h2>
 <p>The text changed after the page was opened. This is the new version:</p>
 </section>
-{{ item_table([focused], "Changed translation") }}
+{{ item_panel(focused) }}
 {% elif confirming %}
 <section class="message problem" role="status">
 <h2>Reject this translation?</h2>
 <p>Rejecting removes it. Automatic translation may add this text again. To
 prevent that, edit the translation instead.</p>
 </section>
-{{ item_table([focused], "Translation to reject", confirming=true) }}
+{{ item_panel(focused, confirming=true) }}
 {% endif %}
 
+<h2>{% if view == "queue" %}AI-made translations, riskiest first{% else %}Decisions, newest first{% endif %}</h2>
+<p class="limits">The checks compare quantities, not what they refer to, and do not judge meaning. A translation
+without warnings can still be wrong.</p>
 {% if view == "queue" %}
+<div class="toolbar">
 <nav class="tabs" aria-label="Languages">
-<a href="/"{% if not language %} aria-current="true"{% endif %}>All languages</a>
-{% for locale in ("it", "nl") %}
-<a href="/?language={{ locale }}"{% if language == locale %} aria-current="true"{% endif %}>{{ direction(locale) }}</a>
+{% for language, target, count in tabs %}
+<a href="{{ target.url() }}"{% if filters.language == language %} aria-current="true"{% endif %}>
+{%- if language %}{{ direction(language) }}{% else %}All languages{% endif %} <span class="count">{{ count }}</span></a>
 {% endfor %}
 </nav>
-{% if items %}
-{{ item_table(items, "AI-made translations to review, riskiest first: " ~ items | length) }}
-{% elif not focused %}
-<p>No AI-made translations are left to review{% if language %} from {{ languages["en"] }} to {{ languages[language] }}{% endif %}.</p>
+<form method="get" action="/" autocomplete="off">
+{{ language_field() }}
+<fieldset>
+<legend>Highest risk</legend>
+{% for risk in all_risks %}
+<label><input type="checkbox" name="risk" value="{{ risk }}"{% if filters.shows_risk(risk) %} checked{% endif %}> {{ risk | capitalize }} <span class="count">{{ risks[risk] }}</span></label>
+{% endfor %}
+</fieldset>
+<button>Apply</button>
+</form>
+</div>
+{% for item in items %}
+{{ item_panel(item) }}
+{% else %}
+{% if waiting and not focused %}
+<p class="empty">No translations match these filters.</p>
+{% elif not waiting %}
+<p class="empty">No AI-made translations are left to review.</p>
 {% endif %}
+{% endfor %}
 {% elif lines %}
 <table>
-<caption>Decisions, newest first</caption>
 <thead>
 <tr>
 <th scope="col">Decision</th>
@@ -233,7 +238,7 @@ prevent that, edit the translation instead.</p>
 </tbody>
 </table>
 {% else %}
-<p>No decisions yet.</p>
+<p class="empty">No decisions yet.</p>
 {% endif %}
 </main>
 </body>

@@ -53,6 +53,10 @@ def rows(page: Response) -> list[str]:
     return re.findall(r"<tr>.*?</tr>", page.text.partition("<tbody>")[2], re.DOTALL)
 
 
+def items(page: Response) -> list[str]:
+    return re.findall(r"<article.*?</article>", page.text, re.DOTALL)
+
+
 def words(html: str) -> str:
     return " ".join(unescape(re.sub(r"<[^>]*>", " ", html)).split())
 
@@ -133,7 +137,7 @@ def test_browser_does_not_refill_forms_from_an_earlier_page(client: TestClient) 
 
 
 def test_item_shows_texts_language_field_origin_and_reason(client: TestClient) -> None:
-    [row] = [row for row in rows(client.get("/")) if "2.2 lb" in row]
+    [row] = [row for row in items(client.get("/")) if "2.2 lb" in row]
     text = words(row)
 
     for expected in ("Warm Coat", "Description", "Italian", "AI-made", "High"):
@@ -163,7 +167,7 @@ def every_level(catalogue: Catalogue) -> Catalogue:
 def test_item_without_warnings_says_only_that_none_were_found(client: TestClient) -> None:
     page = client.get("/")
 
-    last = words(rows(page)[-1])
+    last = words(items(page)[-1])
     assert "Cappotto caldo" in last
     assert "No warnings found" in last
     assert "correct" not in page.text.lower()
@@ -202,7 +206,7 @@ def test_approve_and_edit_show_what_would_be_written(
     assert entry.change.after.value == expected
     assert response.status_code == 303
     assert response.headers["Location"] == f"/?notice={entry.id}"
-    notice = words(client.get(response.headers["Location"]).text.partition("<table")[0])
+    notice = words(client.get(response.headers["Location"]).text.partition("<article")[0])
     assert "would be written" in notice
     assert expected in notice
     assert "human-reviewed" in notice
@@ -249,7 +253,7 @@ def test_decision_on_a_changed_text_shows_the_new_version_with_fresh_warnings(
     assert log.entries() == entries
     assert response.url.params["changed"] == "coat:title:it"
     assert "The text changed" in words(response.text)
-    first = words(rows(response)[0])
+    first = words(items(response)[0])
     assert "Cappotto caldo 7 kg" in first
     assert '"7 kg" in the translation is not in the original' in first
 
@@ -301,7 +305,7 @@ def test_undo_shows_what_would_be_restored(
     )
 
     assert response.url.params["notice"] == str(log.entries()[-1].id)
-    notice = words(response.text.partition("<table")[0])
+    notice = words(response.text.partition("<article")[0])
     assert "<p>Pesa 2,2 kg</p>" in notice
     assert "AI-made" in notice
 
@@ -402,7 +406,7 @@ def test_first_line_break_of_a_text_survives_editing(catalogue: Catalogue, log: 
 def test_every_item_names_both_languages(client: TestClient) -> None:
     page = client.get("/")
 
-    assert all(re.search("English → (Italian|Dutch)", words(row)) for row in rows(page))
+    assert all(re.search("English → (Italian|Dutch)", words(row)) for row in items(page))
 
 
 @pytest.mark.parametrize(
@@ -411,15 +415,15 @@ def test_every_item_names_both_languages(client: TestClient) -> None:
 def test_language_tab_limits_the_queue_to_one_language(
     client: TestClient, language: str, shown: str, hidden: str
 ) -> None:
-    everything = rows(client.get("/"))
+    everything = items(client.get("/"))
     page = client.get(f"/?language={language}")
 
-    assert [words(row) for row in rows(page)] == [
+    assert [words(row) for row in items(page)] == [
         words(row) for row in everything if f"English → {shown}" in row
     ]
-    assert all(f"English → {hidden}" not in row for row in rows(page))
+    assert all(f"English → {hidden}" not in row for row in items(page))
     current = re.findall(r'<a [^>]*aria-current="true"[^>]*>(.*?)</a>', page.text)
-    assert current == [f"English → {shown}"]
+    assert [words(tab) for tab in current] == [f"English → {shown} {len(items(page))}"]
 
 
 def test_language_tabs_link_to_each_language_and_to_all(client: TestClient) -> None:
@@ -456,3 +460,83 @@ def test_chosen_language_is_kept_after_each_action(
     assert client.post("/undo", data=undo).url.params["language"] == "it"
     assert client.post("/undo", data=undo).url.params["language"] == "it"
     assert len(log.entries()) == 2
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("", ["High", "Medium", "Low", "None"]),
+        ("risk=high", ["High"]),
+        ("risk=medium&risk=none", ["Medium", "None"]),
+        ("risk=low", ["Low"]),
+        ("risk=high&risk=medium&risk=low&risk=none", ["High", "Medium", "Low", "None"]),
+    ],
+)
+def test_risk_filter_shows_items_whose_highest_risk_is_chosen(
+    catalogue: Catalogue, log: Log, query: str, expected: list[str]
+) -> None:
+    page = open_page(Decisions(SampleStore(one_item_per_risk(catalogue)), log)).get(f"/?{query}")
+
+    risks = ["None", "Low", "Medium", "High"]
+    numbers = re.findall(r'<article.*?value="product-(\d)"', page.text, re.DOTALL)
+    shown = [risks[int(number)] for number in numbers]
+    assert shown == expected
+    checked = re.findall(r'name="risk" value="(\w+)" checked', page.text)
+    assert checked == [risk.lower() for risk in expected]
+
+
+def one_item_per_risk(catalogue: Catalogue) -> Catalogue:
+    translation = find(catalogue, WRONG_WEIGHT)
+    assert translation is not None
+    texts = [
+        ("plain text", "plain testo"),
+        ("one<br>two", "uno due"),
+        ("<ul><li>one</li><li>two</li></ul>", "<ul><li>uno due</li></ul>"),
+        ("Weighs 2 kg", "Pesa 3 kg"),
+    ]
+    return replace(
+        catalogue,
+        translations=tuple(
+            replace(
+                translation,
+                text=replace(translation.text, product_id=f"product-{number}", value=original),
+                value=value,
+            )
+            for number, (original, value) in enumerate(texts)
+        ),
+    )
+
+
+def test_filters_count_the_items_behind_each_choice(client: TestClient) -> None:
+    text = words(client.get("/?language=it&risk=none").text)
+
+    assert "All languages 4 English → Italian 3 English → Dutch 1" in text
+    assert "High 2 Medium 0 Low 0 None 1" in text
+
+
+def test_language_and_risk_filters_are_combined_and_kept(
+    client: TestClient, decisions: Decisions
+) -> None:
+    page = client.get("/?language=it&risk=high&risk=low")
+    assert len(items(page)) == 2
+    assert 'href="/?language=nl&amp;risk=high&amp;risk=low"' in page.text
+
+    data: dict[str, str | list[str]] = {**form(client, decisions, WRONG_WEIGHT)}
+    data |= {"language": "it", "risk": ["high", "low"], "action": "reject"}
+    confirm = client.post("/decisions", data=data)
+    assert confirm.url.params.get_list("risk") == ["high", "low"]
+    assert '<a href="/?language=it&amp;risk=high&amp;risk=low">Cancel</a>' in confirm.text
+
+
+def test_filter_form_does_not_put_the_page_token_in_the_address(client: TestClient) -> None:
+    [filter_form] = re.findall(r'<form method="get".*?</form>', client.get("/").text, re.DOTALL)
+
+    assert "csrf_token" not in filter_form
+
+
+def test_empty_result_says_whether_filters_hide_something(client: TestClient) -> None:
+    assert "No translations match these filters" in words(client.get("/?risk=medium").text)
+
+
+def test_unknown_risk_is_refused(client: TestClient) -> None:
+    assert client.get("/?risk=extreme").status_code == 422
