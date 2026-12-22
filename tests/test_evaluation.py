@@ -41,7 +41,7 @@ def test_label_with_a_matching_warning_is_caught() -> None:
 
 
 def test_label_without_a_warning_is_missed() -> None:
-    result = evaluate(catalogue("2 kg", "2 kg", "QUANTITY_MISMATCH"))
+    result = evaluate(catalogue("2 kg", "Pesa 2 kg", "QUANTITY_MISMATCH"))
 
     assert outcome_kinds(result) == ([], ["QUANTITY_MISMATCH"], [])
 
