@@ -45,7 +45,7 @@ Checks serve the queue (US1); the evaluation is US6.
 - [X] T007 Create `scripts/check.sh` (executable, `set -euo pipefail`): `uv sync --locked`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy --strict src tests`, `uv run pytest --cov`, pip-audit as in research.md R12 (`uv export --locked --format requirements.txt --no-emit-project` to a temporary file, then `uvx pip-audit@2.10.1 -r <file> --require-hashes --disable-pip`), `gitleaks git`; exit 1 with "gitleaks is not installed: see https://github.com/gitleaks/gitleaks" when `gitleaks` is missing. Leave a clearly separated place for the evaluation step added in T032
 - [X] T008 Create `.github/workflows/ci.yml`: on `push` and `pull_request`; `permissions: contents: read`; `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1) with `fetch-depth: 0` and `persist-credentials: false`; `astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951` (v10.4.2); the same steps as `scripts/check.sh` except gitleaks, which runs as `gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e` (v3.0.0) with `GITHUB_TOKEN`; each pinned action followed by a `# vX.Y.Z` comment; no secrets
 - [X] T009 Create `README.md`: problem, demo video placeholder, CI badge, known limits (quantities compared not what they refer to; meaning not judged; equal values not counted), how it was built, licence. Short
-- [X] T010 Run `scripts/check.sh` locally (install gitleaks first if needed), push the branch, confirm CI is green, open the pull request
+- [ ] T010 Run `scripts/check.sh` locally (install gitleaks first if needed), push the branch, confirm CI is green, open the pull request
 
 **Checkpoint**: CI green; `translation-review --help` works.
 
