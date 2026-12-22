@@ -89,7 +89,7 @@ conversions or the reordered translation.
 - [X] T031 [US6] Run the evaluation, confirm the material swap and the wrong meaning are missed and there is no false alarm, then write `evaluation/baseline.json` (`{"caught": n, "false_alarms": m}`) from that run
 - [X] T032 [US6] Add the evaluation step to `scripts/check.sh` and `.github/workflows/ci.yml`
 - [X] T033 [US6] README: bring the whole file in line with readme-guide.md, with the Evaluation numbers from the run and a draft opening sentence for the project owner to rewrite; no demo placeholder
-- [ ] T034 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+- [X] T034 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: evaluation runs in CI against the baseline.
 
