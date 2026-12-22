@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
@@ -9,6 +10,12 @@ import httpx
 import uvicorn
 from fastapi import FastAPI
 
+from translation_review.ai.check import AiResult, TextPair, check_many
+from translation_review.ai.findings import findings
+from translation_review.ai.instructions import ANSWER_FORMAT, INSTRUCTIONS, MODEL, VERSION
+from translation_review.ai.model import ClaudeCommand, LanguageModel
+from translation_review.ai.results import Results
+from translation_review.ai.scoring import details, load_cases, sample_cases, score, table
 from translation_review.config import (
     InvalidSettings,
     WriteRefused,
@@ -19,6 +26,7 @@ from translation_review.config import (
 from translation_review.decisions import Decisions, StoreDecisions
 from translation_review.evaluation import BaselineError, evaluate, read_baseline, report
 from translation_review.log import Log
+from translation_review.review import queue, texts_of
 from translation_review.sample_data import load_catalogue
 from translation_review.shopify.client import ShopifyClient, UnapprovedScopes
 from translation_review.shopify.languages import LanguageProblem, require_languages
@@ -42,6 +50,7 @@ def main(
     argv: Sequence[str] | None = None,
     run_server: ServerRunner = uvicorn.run,
     transport: httpx.BaseTransport | None = None,
+    model: LanguageModel | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(
         prog="translation-review",
@@ -61,6 +70,14 @@ def main(
     serve_parser.add_argument(
         "--port", type=_port, default=8000, help="port of the review page (default: 8000)"
     )
+    serve_parser.add_argument(
+        "--ai", action="store_true", help="show what ai-check found in each translation"
+    )
+    commands.add_parser(
+        "ai-check",
+        help="look for errors of meaning in the store's translations with Claude Code; "
+        "sends their texts to Anthropic",
+    )
     evaluate_parser = commands.add_parser(
         "evaluate", help="measure the checks on sample translations with planted errors"
     )
@@ -69,6 +86,11 @@ def main(
         type=Path,
         metavar="PATH",
         help="fail when fewer errors are caught, or more false alarms raised, than in this file",
+    )
+    evaluate_parser.add_argument(
+        "--ai",
+        action="store_true",
+        help="also measure the check of ai-check; sends the invented texts to Anthropic",
     )
     verify_parser = commands.add_parser(
         "verify-store", help="check on a temporary product that the store works as expected"
@@ -86,13 +108,14 @@ def main(
         help="change the store; without it, only show what would change",
     )
     arguments = parser.parse_args(argv)
+    model = model or ClaudeCommand(MODEL, INSTRUCTIONS, ANSWER_FORMAT)
     if arguments.command == "demo":
         return _demo(arguments.port, run_server)
     if arguments.command == "evaluate":
-        return _evaluate(arguments.baseline)
-    if arguments.command in ("serve", "sample", "verify-store"):
+        return _evaluate(arguments.baseline, model if arguments.ai else None)
+    if arguments.command in ("serve", "ai-check", "sample", "verify-store"):
         try:
-            return _run_store_command(arguments, run_server, transport)
+            return _run_store_command(arguments, run_server, transport, model)
         except (InvalidSettings, WriteRefused, StoreError) as error:
             print(error, file=sys.stderr)
             return _exit_code(error)
@@ -114,9 +137,11 @@ def _demo(port: int, run_server: ServerRunner) -> int:
     return 0
 
 
-def _evaluate(baseline_path: Path | None) -> int:
+def _evaluate(baseline_path: Path | None, model: LanguageModel | None) -> int:
     result = evaluate(load_catalogue())
     print(report(result))
+    if model is not None:
+        _evaluate_model(model)
     if baseline_path is None:
         return 0
     try:
@@ -134,10 +159,41 @@ def _evaluate(baseline_path: Path | None) -> int:
     return 0
 
 
+def _evaluate_model(model: LanguageModel) -> None:
+    cases = {case.texts: case for case in sample_cases(load_catalogue()) + load_cases()}
+    started = time.monotonic()
+    results = {}
+    for texts, result in check_many(cases, model):
+        results[texts] = result
+        print(f"{len(results)} of {len(cases)}", file=sys.stderr)
+    checked = [(case, results[texts]) for texts, case in cases.items() if texts in results]
+    groups = {
+        "Sample data": [pair for pair in checked if pair[0].is_sample],
+        "Invented cases": [
+            pair for pair in checked if not pair[0].is_sample and not pair[0].kept_apart
+        ],
+        "Kept apart": [pair for pair in checked if pair[0].kept_apart],
+    }
+    for title, group in groups.items():
+        print(f"\n{title} ({len(group)} translations)\n{table(score(group))}")
+        for line in details(group):
+            print(f"  {line}")
+    print(
+        f"\n{len(checked)} of {len(cases)} checked in {time.monotonic() - started:.0f} seconds "
+        f"with {model.name}, instructions {VERSION}"
+    )
+
+
 def _run_store_command(
-    arguments: argparse.Namespace, run_server: ServerRunner, transport: httpx.BaseTransport | None
+    arguments: argparse.Namespace,
+    run_server: ServerRunner,
+    transport: httpx.BaseTransport | None,
+    model: LanguageModel,
 ) -> int:
     settings = read_store_settings(os.environ)
+    if arguments.command == "ai-check":
+        client = ShopifyClient(settings, allow_writes=False, transport=transport)
+        return _ai_check(client, settings.store, model)
     if arguments.write or arguments.command == "verify-store":
         require_write_access(arguments.write, os.environ)
     client = ShopifyClient(settings, allow_writes=arguments.write, transport=transport)
@@ -152,6 +208,52 @@ def _run_store_command(
     return 0
 
 
+def _ai_check(client: ShopifyClient, address: str, model: LanguageModel) -> int:
+    require_languages(client, every=False)
+    store = ShopifyStore(client, _protected_names())
+    path = _store_file(address)
+    # As the live page lists them: decisions of a dry run hide nothing.
+    items = queue(StoreDecisions(store, Log(path)).catalogue())
+    results = Results(path)
+    saved = results.latest()
+    pending = {}
+    for item in items:
+        texts = texts_of(item.translation)
+        result = saved.get(texts.digest)
+        if result is None or not result.is_current(model.name):
+            pending[texts] = item.translation
+    print(
+        f"{len(pending)} translations to check, {len(items) - len(pending)} already checked. "
+        "Their texts are sent to Anthropic."
+    )
+    done = failed = 0
+    try:
+        for texts, result in check_many(pending, model):
+            results.add(result)
+            done += 1
+            failed += result.error is not None
+            text = pending[texts].text
+            outcome = result.error or _count_findings(result, texts)
+            print(
+                f"{done} of {len(pending)}: {text.product_title}, {text.field.name.lower()}, "
+                f"{texts.translation_language}: {outcome}"
+            )
+    except KeyboardInterrupt:
+        print("Stopped. The finished results are kept.")
+    left = len(pending) - done
+    print(f"{done - failed} checked, {failed} failed, {left} left")
+    return 1 if failed or left else 0
+
+
+def _count_findings(result: AiResult, texts: TextPair) -> str:
+    count = len(findings(result.answer or {}, texts.original, texts.translation))
+    return f"{count} found" if count else "nothing found"
+
+
+def _store_file(address: str) -> Path:
+    return Path("var") / f"{address}.sqlite3"
+
+
 def _serve(
     client: ShopifyClient, address: str, arguments: argparse.Namespace, run_server: ServerRunner
 ) -> int:
@@ -160,7 +262,7 @@ def _serve(
     store = ShopifyStore(client, protected_names)
     print(f"Reading {address}")
     store.catalogue()
-    log = Log(Path("var") / f"{address}.sqlite3")
+    log = Log(_store_file(address))
     if arguments.write:
         decisions: Decisions = StoreDecisions(store, log)
         mode = Mode.LIVE
@@ -173,7 +275,8 @@ def _serve(
             "written to the store."
         )
     print(f"Open http://{_HOST}:{arguments.port} in a browser. Press Ctrl+C to stop.")
-    app = create_app(decisions, mode, address, sync=store.sync)
+    results = Results(_store_file(address)) if arguments.ai else None
+    app = create_app(decisions, mode, address, sync=store.sync, ai_results=results)
     run_server(app, host=_HOST, port=arguments.port)
     return 0
 

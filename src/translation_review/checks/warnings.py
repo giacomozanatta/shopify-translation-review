@@ -22,6 +22,9 @@ class WarningKind(StrEnum):
     INLINE_STRUCTURE = "INLINE_STRUCTURE"
     UNUSUAL_LENGTH = "UNUSUAL_LENGTH"
     OUTDATED = "OUTDATED"
+    AI_FACT = "AI_FACT"
+    AI_MEANING = "AI_MEANING"
+    AI_UNSURE = "AI_UNSURE"
 
     @property
     def severity(self) -> Severity:
@@ -34,6 +37,8 @@ _SEVERITIES = {
     WarningKind.BLOCK_STRUCTURE: Severity.MEDIUM,
     WarningKind.INLINE_STRUCTURE: Severity.LOW,
     WarningKind.UNUSUAL_LENGTH: Severity.LOW,
+    WarningKind.AI_MEANING: Severity.MEDIUM,
+    WarningKind.AI_UNSURE: Severity.LOW,
 }
 
 

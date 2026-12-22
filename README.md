@@ -36,8 +36,8 @@ checks can detect, not how they perform on a real catalogue.
 | Swapped materials | 0 | 1 |
 | Wrong meaning | 0 | 1 |
 
-The two missed kinds cannot be detected: no check knows what a quantity or a word refers to. The
-sample data has no empty, identical or unusually long or short translation, so those checks are
+The two missed kinds need an understanding of the text, which these checks do not have. The sample
+data has no empty, identical or unusually long or short translation, so those checks are
 tested but not measured here.
 
 False alarms are counted per warning, not per translation. These two come from one sentence, "A 2 in
@@ -45,6 +45,22 @@ False alarms are counted per warning, not per translation. These two come from o
 
 `uv run translation-review evaluate` lists every error and false alarm. CI fails if fewer errors are
 caught or more false alarms are raised than in [evaluation/baseline.json](evaluation/baseline.json).
+
+The optional AI check catches both missed errors in the sample data, and all 10 errors of meaning in
+22 more invented translations. It adds 1 false alarm, for "similar colours" translated as "the same
+colour". 12 of the 22 translations, with 6 of the errors, were kept apart and not used while writing the
+instructions for the model.
+
+| Translations | Errors | Caught by the checks | Caught with the AI check | False alarms added |
+|--------------|--------|----------------------|--------------------------|--------------------|
+| Sample data, 39 | 17 | 15 | 17 | 0 |
+| Invented, 10 | 4 | 0 | 4 | 0 |
+| Invented and kept apart, 12 | 6 | 0 | 6 | 1 |
+
+These numbers come from one run on 22 December 2026 with `claude-sonnet-5-6`. The errors are few and
+clear, and a model can answer differently each time, so a real catalogue will give other results.
+`uv run translation-review evaluate --ai` repeats the measurement in about three minutes and sends
+only the invented texts to Anthropic.
 
 ## Quick start
 
@@ -141,6 +157,28 @@ Each check compares the original and the translation, and gives a reason in plai
 - Whole text: a translation must not be empty, identical to the original, less than half or more
   than twice as long, or older than the last change to the original. Titles may stay identical.
 
+### AI check
+
+The AI check looks for errors of meaning, such as swapped materials or a reversed care instruction. It
+is off by default, and it sends the product texts to Anthropic. It needs
+[Claude Code](https://code.claude.com/docs/en/overview), signed in on this computer, and its use counts
+towards that account.
+
+```sh
+uv run --env-file .env translation-review ai-check
+uv run --env-file .env translation-review serve --ai
+```
+
+`ai-check` says how many translations it will send, then checks the whole list, two at a time. It never
+changes the store. Results are kept on this computer, and a translation is checked again only if its
+text, its original, the model or the instructions change. `serve --ai` shows the results on the review
+page.
+
+The model lists the facts of both texts with quotes, and says whether the meaning is preserved. The tool
+compares the facts itself and ignores any finding whose quote is not in the text. A different fact gives
+a high warning, a changed meaning a medium one, and an unsure answer a low one. The AI check only adds
+warnings: it cannot remove one, or approve, edit or reject a translation.
+
 ## Security
 
 The review page is for local use only. It has no login, so anyone using this computer can open it
@@ -155,13 +193,15 @@ and make decisions.
   content security policy blocks all scripts and external resources.
 - Decisions are written to a store only with `serve --write`. Otherwise they stay on this computer.
   Every decision stays in a local log whose entries are never changed or deleted.
+- Product texts leave this computer only with `ai-check`, which sends them to Anthropic. The model gets
+  no tools and no store credentials, and its answers can only become warnings.
 - Only one store can be changed, by the commands that need `--write`. The access token is kept in
   memory, and neither it nor the client secret appears in errors or logs.
 
 ## Known limits
 
-The checks compare values and markup and do not understand the text. A translation without warnings
-can still be wrong. The rules are frozen: new failures are added to the sample data instead of new
+The checks compare values and markup and do not understand the text. The AI check can miss errors too,
+so a translation without warnings can still be wrong. The rules are frozen: new failures are added to the sample data instead of new
 special cases.
 
 - "View in store" expects each language under its own path, such as `/it/`. In a store that gives a
@@ -169,8 +209,8 @@ special cases.
 - Translations of unknown origin are read from a store but listed only when they are outdated.
 - Shopify marks every translation it receives as up to date. After an undo of a decision on an
   outdated translation, only this tool still shows it as outdated.
-- What a quantity refers to is not checked: "80% wool, 20% cotton" translated as "20% wool, 80%
-  cotton" gives no warning.
+- What a quantity refers to is checked only by the AI check: "80% wool, 20% cotton" translated as "20% wool, 80%
+  cotton" gives no other warning.
 - Repeated equal values are not counted: "2 pockets, 2 zips" against "2 pockets" gives no warning.
 - "in" after a number in English is always read as inches. "2 in 1 jacket" translated as "giacca 2
   in 1" gives two false alarms: "2 in" is reported as missing and "2" as added.

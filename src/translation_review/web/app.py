@@ -1,7 +1,7 @@
 import hmac
 import secrets
 from collections import Counter
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime
 from enum import Enum, StrEnum
 from hashlib import sha256
@@ -14,6 +14,8 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from translation_review.ai.check import AiResult
+from translation_review.ai.results import Results
 from translation_review.catalogue import (
     TRANSLATION_LANGUAGES,
     Field,
@@ -24,7 +26,15 @@ from translation_review.catalogue import (
 from translation_review.checks.warnings import WarningKind
 from translation_review.decisions import Decisions, TextChanged, UndoRefused
 from translation_review.log import Action, Status
-from translation_review.review import LogLine, ReviewItem, log_lines, missing, queue, review
+from translation_review.review import (
+    NO_RESULTS,
+    LogLine,
+    ReviewItem,
+    log_lines,
+    missing,
+    queue,
+    review,
+)
 from translation_review.stores import StoreError
 from translation_review.web.changes import changes
 from translation_review.web.filters import (
@@ -94,11 +104,16 @@ class Mode(Enum):
 
 
 def create_app(
-    decisions: Decisions, mode: Mode, store_name: str, sync: Callable[[], None] | None = None
+    decisions: Decisions,
+    mode: Mode,
+    store_name: str,
+    sync: Callable[[], None] | None = None,
+    ai_results: Results | None = None,
 ) -> FastAPI:
     """The review page.
 
     With a sync function, which reads the store again, the page has a button for it.
+    With AI results, each item shows its own.
     """
     # The generated API pages load scripts from another site.
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
@@ -147,8 +162,9 @@ def create_app(
     ) -> HTMLResponse:
         local = decisions.view()
         focused_key = changed or confirm_reject
-        focused = None if focused_key is None else _item(decisions, _parse_key(focused_key))
-        items = queue(local.catalogue) if view is View.QUEUE else []
+        saved = NO_RESULTS if ai_results is None else ai_results.latest()
+        focused = None if focused_key is None else _item(decisions, _parse_key(focused_key), saved)
+        items = queue(local.catalogue, saved) if view is View.QUEUE else []
         absent = missing(local.catalogue) if view is View.MISSING else []
         locales = Counter(
             [item.translation.locale for item in items] + [text.locale for text in absent]
@@ -163,6 +179,7 @@ def create_app(
             "store_name": store_name,
             "product_pages": local.catalogue.product_pages,
             "can_sync": sync is not None,
+            "has_ai": ai_results is not None,
             "synced": synced,
             "view": view,
             "filters": filters,
@@ -265,6 +282,7 @@ def _templates() -> Jinja2Templates:
         statuses=_STATUSES,
         stylesheet_version=sha256(_STYLESHEET.read_bytes()).hexdigest()[:12],
         done=_DONE,
+        ai_kinds=[WarningKind.AI_FACT, WarningKind.AI_MEANING, WarningKind.AI_UNSURE],
         description=Field.DESCRIPTION,
         all_risks=list(Risk),
         titles=_TITLES,
@@ -288,11 +306,13 @@ def _local_time(moment: datetime) -> str:
     return f"{local.day} {local:%b %Y, %H:%M}"
 
 
-def _item(decisions: Decisions, key: TranslationKey) -> ReviewItem | None:
+def _item(
+    decisions: Decisions, key: TranslationKey, ai_results: Mapping[str, AiResult]
+) -> ReviewItem | None:
     translation = decisions.translation(key)
     if translation is None:
         return None
-    return review(translation, decisions.catalogue().protected_names)
+    return review(translation, decisions.catalogue().protected_names, ai_results)
 
 
 def _line(lines: list[LogLine], entry_id: int | None) -> LogLine | None:

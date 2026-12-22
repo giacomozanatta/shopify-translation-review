@@ -1,8 +1,11 @@
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from hashlib import sha256
+from types import MappingProxyType
 
+from translation_review.ai.check import AiResult, TextPair
+from translation_review.ai.findings import findings
 from translation_review.catalogue import (
     Catalogue,
     Field,
@@ -16,6 +19,7 @@ from translation_review.checks import check_translation
 from translation_review.checks.warnings import Warning
 from translation_review.log import Log, LogEntry, LogView
 
+NO_RESULTS: Mapping[str, AiResult] = MappingProxyType({})
 _FIELD_ORDER = {field: order for order, field in enumerate(Field)}
 
 
@@ -24,6 +28,7 @@ class ReviewItem:
     translation: Translation
     warnings: tuple[Warning, ...]
     fingerprint: str
+    ai_result: AiResult | None = None
 
 
 @dataclass(frozen=True)
@@ -41,10 +46,22 @@ class LogLine:
     can_be_undone: bool
 
 
-def review(translation: Translation, protected_names: Sequence[str]) -> ReviewItem:
-    warnings = check_translation(translation, protected_names)
+def review(
+    translation: Translation,
+    protected_names: Sequence[str],
+    ai_results: Mapping[str, AiResult] = NO_RESULTS,
+) -> ReviewItem:
+    """Check with the rules, and add what the model found earlier in the same texts."""
+    warnings = list(check_translation(translation, protected_names))
+    ai_result = ai_results.get(texts_of(translation).digest)
+    if ai_result is not None and ai_result.answer is not None:
+        warnings += findings(ai_result.answer, translation.text.value, translation.value)
     by_severity = sorted(warnings, key=lambda warning: warning.kind.severity, reverse=True)
-    return ReviewItem(translation, tuple(by_severity), fingerprint(translation))
+    return ReviewItem(translation, tuple(by_severity), fingerprint(translation), ai_result)
+
+
+def texts_of(translation: Translation) -> TextPair:
+    return TextPair(translation.text.value, translation.value, Locale.EN, translation.locale)
 
 
 def fingerprint(translation: Translation) -> str:
@@ -58,13 +75,15 @@ def fingerprint(translation: Translation) -> str:
     return sha256(json.dumps(seen).encode()).hexdigest()
 
 
-def queue(catalogue: Catalogue) -> list[ReviewItem]:
+def queue(
+    catalogue: Catalogue, ai_results: Mapping[str, AiResult] = NO_RESULTS
+) -> list[ReviewItem]:
     """The translations no person has reviewed for the current original, riskiest first.
 
     Those of unknown origin are left out unless they are outdated.
     """
     items = [
-        review(translation, catalogue.protected_names)
+        review(translation, catalogue.protected_names, ai_results)
         for translation in catalogue.translations
         if translation.source is Source.AUTO_TRANSLATED or translation.outdated
     ]

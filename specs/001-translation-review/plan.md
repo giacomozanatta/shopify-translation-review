@@ -257,7 +257,7 @@ lines below only name the sections a pull request adds or changes.
 ### Language model check
 
 - A separate feature with its own specification and plan, written after PR 6. It covers what the
-  frozen checks cannot understand; the test cases collected so far are in IDEAS.md.
+  frozen checks cannot understand; its specification is in [002-ai-check](../002-ai-check/spec.md).
 
 ### PR 4a: Missing translations
 
