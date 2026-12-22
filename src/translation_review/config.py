@@ -1,6 +1,7 @@
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 
 _STORE_ADDRESS = re.compile(r"[a-z0-9][a-z0-9-]*\.myshopify\.com")
 
@@ -34,10 +35,15 @@ def read_store_settings(environment: Mapping[str, str]) -> StoreSettings:
     return settings
 
 
-def read_protected_names(environment: Mapping[str, str]) -> tuple[str, ...]:
-    """The brand and product names that a translation must keep."""
-    names = environment.get("TRANSLATION_REVIEW_PROTECTED_NAMES", "").split(",")
-    return tuple(name.strip() for name in names if name.strip())
+def read_protected_names(path: Path) -> tuple[str, ...]:
+    """The brand and product names that a translation must keep, one per line of the file."""
+    try:
+        # Some editors start a file with a byte order mark, which is not part of the first name.
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except UnicodeDecodeError as error:
+        raise InvalidSettings(f"{path} must be saved as UTF-8 text") from error
+    names = (line.strip() for line in lines)
+    return tuple(name for name in names if name and not name.startswith("#"))
 
 
 def require_write_access(write: bool, environment: Mapping[str, str]) -> None:

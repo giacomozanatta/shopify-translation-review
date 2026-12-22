@@ -1,0 +1,4 @@
+# Brand and product names that must stay unchanged in a translation, one per line.
+Nordvik
+Alpenglow
+Tarnfell

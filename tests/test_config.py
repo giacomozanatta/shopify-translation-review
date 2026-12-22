@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from translation_review.config import (
@@ -8,6 +10,7 @@ from translation_review.config import (
     read_store_settings,
     require_write_access,
 )
+from translation_review.sample_data import load_catalogue
 
 STORE = "example-store.myshopify.com"
 ALLOWED = {"SHOPIFY_STORE": STORE, "TRANSLATION_REVIEW_ALLOWED_STORE": STORE}
@@ -85,17 +88,35 @@ def test_credentials_are_only_for_a_shopify_store_address(store: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("value", "names"),
+    ("content", "names"),
     [
-        (None, ()),
         ("", ()),
-        ("Nordvik", ("Nordvik",)),
-        (" Nordvik , Alp & Co,, ", ("Nordvik", "Alp & Co")),
+        ("Nordvik\n", ("Nordvik",)),
+        (
+            "# Brands\nNordvik\n\n  \n  # Lines\n Alp & Co, Ltd \r\nN#1",
+            ("Nordvik", "Alp & Co, Ltd", "N#1"),
+        ),
+        ("\ufeffNordvik\nÅre", ("Nordvik", "Åre")),
     ],
 )
-def test_protected_names_are_optional_and_separated_by_commas(
-    value: str | None, names: tuple[str, ...]
+def test_protected_names_are_one_per_line_without_empty_lines_and_comments(
+    tmp_path: Path, content: str, names: tuple[str, ...]
 ) -> None:
-    environment = {} if value is None else {"TRANSLATION_REVIEW_PROTECTED_NAMES": value}
+    path = tmp_path / "names.txt"
+    path.write_bytes(content.encode())
 
-    assert read_protected_names(environment) == names
+    assert read_protected_names(path) == names
+
+
+def test_protected_names_in_another_encoding_are_refused(tmp_path: Path) -> None:
+    path = tmp_path / "names.txt"
+    path.write_bytes("Åre".encode("latin-1"))
+
+    with pytest.raises(InvalidSettings, match=r"names\.txt.*UTF-8"):
+        read_protected_names(path)
+
+
+def test_names_of_the_sample_products_are_in_the_project_file() -> None:
+    path = Path(__file__).parents[1] / "protected-names.txt"
+
+    assert read_protected_names(path) == load_catalogue().protected_names

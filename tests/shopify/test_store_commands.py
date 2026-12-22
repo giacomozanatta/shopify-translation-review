@@ -122,7 +122,7 @@ class RecordedServer:
 @pytest.fixture
 def served(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[FakeStore, TestClient]:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("TRANSLATION_REVIEW_PROTECTED_NAMES", "Nordvik, Alpenglow, Tarnfell")
+    Path("protected-names.txt").write_text("Nordvik\nAlpenglow\nTarnfell\n", encoding="utf-8")
     store, server = FakeStore(), RecordedServer()
     main(["sample", "load", "--write"], transport=store)
     store.requests.clear()
@@ -158,6 +158,31 @@ def test_serve_shows_the_store_and_never_changes_it(
     assert after.text.count("<article") == before - 1
     assert store.mutations == []
     assert (tmp_path / "var" / f"{STORE}.sqlite3").exists()
+
+
+@pytest.mark.parametrize("listed", [True, False])
+def test_serve_says_once_when_names_are_not_checked(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    listed: bool,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    if listed:
+        Path("protected-names.txt").write_text("Tarnfell\n", encoding="utf-8")
+    store, server = FakeStore(), RecordedServer()
+    main(["sample", "load", "--write"], transport=store)
+    capsys.readouterr()
+
+    assert main(["serve"], run_server=server, transport=store) == 0
+
+    assert server.app is not None
+    client = TestClient(server.app, base_url="http://127.0.0.1")
+    pages = [client.get("/") for _ in range(2)]
+    assert [page.status_code for page in pages] == [200, 200]
+    assert ("is missing or changed in the translation" in pages[0].text) is listed
+    said = capsys.readouterr().out.count("names are not checked")
+    assert said == (0 if listed else 1)
 
 
 def test_serve_does_not_accept_writing_yet() -> None:

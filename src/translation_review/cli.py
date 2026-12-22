@@ -32,6 +32,7 @@ from translation_review.web.app import create_app
 # The page has no login, so no other computer may reach it.
 _HOST = "127.0.0.1"
 _DEMO_LOG = Path("var/demo.sqlite3")
+_PROTECTED_NAMES = Path("protected-names.txt")
 _DEMO_MODE = (
     "Offline demo with sample data. Decisions are saved on this computer and nothing is written "
     "to a store."
@@ -159,9 +160,10 @@ def _serve(
     run_server: ServerRunner,
     transport: httpx.BaseTransport | None,
 ) -> int:
+    protected_names = _protected_names()
     client = ShopifyClient(settings, transport=transport)
     require_languages(client, every=False)
-    store = ShopifyStore(client, read_protected_names(os.environ))
+    store = ShopifyStore(client, protected_names)
     print(f"Reading {settings.store}")
     store.catalogue()
     decisions = Decisions(store, Log(Path("var") / f"{settings.store}.sqlite3"))
@@ -172,6 +174,14 @@ def _serve(
     print(f"Open http://{_HOST}:{port} in a browser. Press Ctrl+C to stop.")
     run_server(create_app(decisions, mode), host=_HOST, port=port)
     return 0
+
+
+def _protected_names() -> tuple[str, ...]:
+    try:
+        return read_protected_names(_PROTECTED_NAMES)
+    except FileNotFoundError:
+        print(f"{_PROTECTED_NAMES} was not found: brand and product names are not checked")
+        return ()
 
 
 def _exit_code(error: Exception) -> int:
