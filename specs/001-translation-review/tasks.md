@@ -103,7 +103,7 @@ and the omitted `</p>` give no warning.
 ### Tests (write first, see them fail)
 
 - [ ] T035 [P] [US1] `tests/checks/test_names.py`: a protected name changed or missing gives `NAME_ALTERED`; case matters; a name inside a longer word does not count
-- [ ] T036 [P] [US1] `tests/checks/test_structure.py`: an added `<script>`, an added `onclick` attribute, an added link and a changed `href` each give `UNSAFE_MARKUP`; a malformed tag, a stray end tag, tags closed in the wrong order and an unclosed `<strong>` give `MALFORMED_MARKUP`; an omitted `</p>` or `</li>` gives nothing; a missing or added `p`, `li`, `ul`, `ol`, `h1`–`h6` or `table` gives `BLOCK_STRUCTURE`; a missing `br` gives `INLINE_STRUCTURE` with the reason "A line break is missing after the first paragraph"; a missing `<b>` gives `INLINE_STRUCTURE`; a moved `<b>` gives nothing; an added `div` or `img` gives nothing; text differences alone give nothing
+- [ ] T036 [P] [US1] `tests/checks/test_structure.py`: an added `<script>`, an added `onclick` attribute, an added link and a changed `href` each give `UNSAFE_MARKUP`; a malformed tag, a stray end tag, tags closed in the wrong order and an unclosed `<strong>` give `MALFORMED_MARKUP`; an omitted `</p>` or `</li>` gives nothing; a missing or added `p`, `li`, `ul`, `ol`, `h1`–`h6` or `table` gives `BLOCK_STRUCTURE`; a missing `br` gives `INLINE_STRUCTURE` with the reason "A line break is missing after the first paragraph"; a missing `<b>` gives `INLINE_STRUCTURE`; a moved `<b>` gives nothing; an added `div` or `img` gives nothing; text differences alone give nothing; the reasons for an added `<script>` and an added link name the element and where it is (for example "A script was added in the second paragraph")
 - [ ] T037 [P] [US1] `tests/checks/test_placeholders.py`: `{{ size }}` and `{count}` missing, changed or added give `PLACEHOLDER_CHANGED`; unchanged in another position give nothing
 - [ ] T038 [P] [US1] `tests/checks/test_basic.py`: empty or whitespace-only gives `EMPTY` and no other warning; identical text gives `IDENTICAL` except for titles and texts that are only a protected name; length under half or over twice gives `UNUSUAL_LENGTH` only when the original has at least 20 visible characters; an outdated translation gives `OUTDATED`
 
@@ -137,20 +137,20 @@ approve, edit, reject (after the warning) and undo work and survive a restart.
 - [ ] T050 [P] [US2] `tests/test_config.py`: the write guard refuses when `--write` is absent, when `TRANSLATION_REVIEW_ALLOWED_STORE` is unset, and when `SHOPIFY_STORE` differs from it; accepts only an exact match
 - [ ] T051 [P] [US1] `tests/test_web.py` using `TestClient(app, base_url="http://127.0.0.1")`: a request with `Host: attacker.example` gets 400; a POST without or with a wrong `csrf_token` gets 403 and changes nothing; every response carries `Content-Security-Policy: default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; a translation containing `<script>` appears escaped in the HTML; the page contains no `<script`, no `style` attribute and no external URL of its own; the word "correct" does not appear; an item without warnings shows "No warnings found"; the limits statement is present; highlights use `<mark>`
 - [ ] T052 [P] [US2] `tests/test_web.py`: reject without `confirmed=1` redirects to the confirm view, which shows the warning about automatic translation and suggests editing; approve, edit and confirmed reject redirect to a notice showing what would be written; a stale fingerprint redirects to the "text changed" message with fresh warnings; undo redirects to a notice, or to the refusal reason
-- [ ] T053 [P] [US3] `tests/test_cli.py`: `demo --write` is rejected; `demo` builds the app on the sample store without reading any store variable
+- [ ] T053 [P] [US3] `tests/test_cli.py`: `demo --write` is rejected; `demo` builds the app on the sample store without reading any store variable; the server is started with host `127.0.0.1` (server start injected and recorded, nothing listens)
 
 ### Implementation
 
 - [ ] T054 [P] [US1] `src/translation_review/review.py`: `ReviewItem`, queue view, risk order, fingerprint (SHA-256 over original, translation value or empty marker, and source)
-- [ ] T055 [P] [US2] `src/translation_review/log.py`: schema of data-model.md (all four statuses, `outcome_of` UNIQUE, `undoes`, `error`), triggers aborting UPDATE and DELETE, append functions, unconfirmed-write query, replay of `LOCAL` entries
-- [ ] T056 [US2] `src/translation_review/stores.py`: `SampleStore` reading the sample catalogue and replaying `LOCAL` entries on top
+- [ ] T055 [P] [US2] `src/translation_review/log.py`: schema of data-model.md (all four statuses, `outcome_of` UNIQUE, `undoes`, `error`), triggers aborting UPDATE and DELETE, append functions, unconfirmed-write query, and `replay(catalogue, log) -> Catalogue` applying `LOCAL` entries in id order to any catalogue, whatever store it came from
+- [ ] T056 [US2] `src/translation_review/stores.py`: `SampleStore` reading the sample catalogue; the dry-run view is `replay(store catalogue, log)`, not built into the store
 - [ ] T057 [US2] `src/translation_review/decisions.py`: approve, edit, reject, undo in dry run with the fingerprint check and the undo condition of data-model.md
 - [ ] T058 [P] [US2] `src/translation_review/config.py`: environment reading and the write guard
 - [ ] T059 [US1] `src/translation_review/web/app.py`: `create_app(...)` with `TrustedHostMiddleware(allowed_hosts=["127.0.0.1", "localhost"])`, a security-headers middleware, a per-process CSRF token compared with `hmac.compare_digest`, routes of contracts/http.md
 - [ ] T060 [US1] `src/translation_review/web/templates/page.html`: queue view, mode banner, limits statement, unconfirmed writes, notices, confirm-reject view; store text only as escaped segments with `<mark>` highlights; no scripts, styles or external resources
-- [ ] T061 [US3] Add `demo [--port N]` to `src/translation_review/cli.py`, serving on `127.0.0.1` with `var/demo.sqlite3`; add `var/` to `.gitignore`
+- [ ] T061 [US3] Add `demo [--port N]` to `src/translation_review/cli.py`, serving on `127.0.0.1` with `var/demo.sqlite3`; add `var/` to `.gitignore` so any local state there stays out, not only SQLite files
 - [ ] T062 [US3] README: quick start (`uv run translation-review demo`) and the Security section (protected: loopback only, Host check, CSRF, escaped text, CSP, dry run, allowed store; not protected: no login, anyone using this computer can use the page, local use only)
-- [ ] T063 [US3] From a fresh clone in a temporary directory, start the demo with at most 3 commands, take the riskiest item to a decision in under 30 seconds, restart and confirm the log; note the result in the pull request
+- [ ] T063 [US3] From a fresh clone in a temporary directory, start the demo with at most 3 commands, decide on the riskiest item, restart and confirm the log; note the commands and results in the pull request. The 30-second timing (SC-001) is measured by the project owner during review
 - [ ] T064 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: the offline demo is usable.
@@ -196,21 +196,22 @@ products.
 - [ ] T074 [P] [US1] `tests/shopify/test_store_read.py`: a `translatableResources` page becomes a `Catalogue` with titles, descriptions, digests, `it` and `nl` translations, `source` (`AUTO_TRANSLATED`, `MANUAL`, `UNKNOWN`) and `outdated`; keys other than `title` and `body_html` are ignored
 - [ ] T075 [P] [US1] `tests/shopify/test_verify.py`: an enum differing from `Source` exits 1 printing both lists and sends no mutation; otherwise the three read-back checks run on a throwaway product tagged `translation-review-demo`, each reported pass or fail, and the product is deleted even when a check fails
 - [ ] T076 [P] [US1] `tests/shopify/test_sample_loader.py`: without `--write` it prints the plan and sends no mutation; missing `it` or `nl` in `shopLocales` exits 3 with the steps to enable them; existing products are matched by exact tag and handle and updated, others created with `status: DRAFT` and the tag; translations are registered with each entry's source and current digest; `updated_en` is applied after all translations; descriptions that read back differently are reported; reset deletes only products whose `tags` contain exactly `translation-review-demo`
-- [ ] T077 [P] [US1] `tests/test_cli.py`: store commands exit 2 naming a missing variable; `sample load --write`, `sample reset --write` and `verify-store --write` are refused by the write guard before any request; `serve` without `--write` never sends a mutation
+- [ ] T077 [P] [US1] `tests/test_cli.py`: store commands exit 2 naming a missing variable; `sample load --write`, `sample reset --write` and `verify-store --write` are refused by the write guard before any request; `serve` without `--write` never sends a mutation and starts the server with host `127.0.0.1`
+- [ ] T078 [P] [US2] `tests/test_decisions.py` (dry run on a recorded store): local decisions are replayed on the store catalogue, so an approved item leaves the queue; the change check re-reads the product from the store and refuses when it changed; no mutation is sent
 
 ### Implementation
 
-- [ ] T078 [US1] `src/translation_review/shopify/client.py`: `SHOPIFY_API_VERSION = "2027-01"`, token grant, transport, throttling, pagination, `StoreError` without request data, granted-scope check
-- [ ] T079 [US1] `src/translation_review/shopify/operations.py`: GraphQL documents of contracts/shopify.md and response parsing
-- [ ] T080 [US1] `src/translation_review/shopify/verify.py` and `verify-store --write` in `src/translation_review/cli.py`
-- [ ] T081 [US1] The project owner runs `uv run --env-file .env translation-review verify-store --write` on the development store. If any check fails, stop and report with the output (plan, Stop conditions)
-- [ ] T082 [US1] Add the `TranslationStore` protocol to `src/translation_review/stores.py` (read side: catalogue and one product), now that two implementations exist; make `SampleStore` satisfy it
-- [ ] T083 [US1] `src/translation_review/shopify/store.py`: `ShopifyStore` read side
-- [ ] T084 [US1] `src/translation_review/shopify/sample_loader.py` and `sample load` and `sample reset` in `src/translation_review/cli.py`
-- [ ] T085 [US1] `serve [--port N]` (dry run) in `src/translation_review/cli.py` with `var/<store-handle>.sqlite3`
-- [ ] T086 [US1] README: store setup (Dev Dashboard app with the three scopes, dev store created from the Dev Dashboard, Italian and Dutch enabled, `.env` from `.env.example`), and that Admin API 2027-01 is a release candidate
-- [ ] T087 [US1] On the development store: `sample load --write`, `serve`, compare with the demo queue, `sample reset --write`; note the results in the pull request
-- [ ] T088 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+- [ ] T079 [US1] `src/translation_review/shopify/client.py`: `SHOPIFY_API_VERSION = "2027-01"`, token grant, transport, throttling, pagination, `StoreError` without request data, granted-scope check
+- [ ] T080 [US1] `src/translation_review/shopify/operations.py`: GraphQL documents of contracts/shopify.md and response parsing
+- [ ] T081 [US1] `src/translation_review/shopify/verify.py` and `verify-store --write` in `src/translation_review/cli.py`
+- [ ] T082 [US1] The project owner runs `uv run --env-file .env translation-review verify-store --write` on the development store. If any check fails, stop and report with the output (plan, Stop conditions)
+- [ ] T083 [US1] Add the `TranslationStore` protocol to `src/translation_review/stores.py` (read side: catalogue and one product), now that two implementations exist; make `SampleStore` satisfy it and make `src/translation_review/decisions.py` and the web layer depend on the protocol instead of `SampleStore`
+- [ ] T084 [US1] `src/translation_review/shopify/store.py`: `ShopifyStore` read side
+- [ ] T085 [US1] `src/translation_review/shopify/sample_loader.py` and `sample load` and `sample reset` in `src/translation_review/cli.py`
+- [ ] T086 [US1] `serve [--port N]` (dry run) in `src/translation_review/cli.py` with `var/<store-handle>.sqlite3`, showing `replay(store catalogue, log)`
+- [ ] T087 [US1] README: store setup (Dev Dashboard app with the three scopes, dev store created from the Dev Dashboard, Italian and Dutch enabled, `.env` from `.env.example`), and that Admin API 2027-01 is a release candidate
+- [ ] T088 [US1] On the development store: `sample load --write`, `serve`, compare with the demo queue, `sample reset --write`; note the results in the pull request
+- [ ] T089 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: the tool reads a real store safely.
 
@@ -225,17 +226,17 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 
 ### Tests (write first, see them fail)
 
-- [ ] T089 [P] [US2] `tests/shopify/test_store_write.py`: approve and edit re-read the product and register `MANUAL` with the fresh digest; reject calls `translationsRemove`; undo registers the previous value and source, or removes when there was none; `userErrors` raise `StoreError`
-- [ ] T090 [P] [US2] `tests/test_decisions.py` (writing): a `STARTED` entry is committed before the store call; success adds `WRITTEN`, a `StoreError` adds `FAILED` with the error; an exception raised after the store call and before the outcome leaves an unconfirmed `STARTED` entry shown on the next start; undo accepts only `WRITTEN` entries; the change check uses a fresh read of the store
-- [ ] T091 [P] [US2] `tests/test_web.py`: in writing mode a store error returns 502 naming the error without request data; unconfirmed writes are listed on every page load
+- [ ] T090 [P] [US2] `tests/shopify/test_store_write.py`: approve and edit re-read the product and register `MANUAL` with the fresh digest; reject calls `translationsRemove`; undo registers the previous value and source, or removes when there was none; `userErrors` raise `StoreError`
+- [ ] T091 [P] [US2] `tests/test_decisions.py` (writing): a `STARTED` entry is committed before the store call; success adds `WRITTEN`, a `StoreError` adds `FAILED` with the error; an exception raised after the store call and before the outcome leaves an unconfirmed `STARTED` entry shown on the next start; undo accepts only `WRITTEN` entries; the change check uses a fresh read of the store
+- [ ] T092 [P] [US2] `tests/test_web.py`: in writing mode a store error returns 502 naming the error without request data; unconfirmed writes are listed on every page load
 
 ### Implementation
 
-- [ ] T092 [US2] Extend the `TranslationStore` protocol in `src/translation_review/stores.py` with register and remove, and implement them in `src/translation_review/shopify/store.py`
-- [ ] T093 [US2] Writing mode in `src/translation_review/decisions.py`: `STARTED`, store call, `WRITTEN` or `FAILED`; undo limited to `WRITTEN`
-- [ ] T094 [US2] `serve --write` in `src/translation_review/cli.py` behind the write guard; the page shows the writing mode
-- [ ] T095 [US2] On the development store with `serve --write`: approve, edit, reject and undo, check each in the Shopify admin; edit a translation in the admin while the page is open and confirm the decision stops; note the results in the pull request
-- [ ] T096 Run `scripts/check.sh`, push, confirm CI green, open the pull request
+- [ ] T093 [US2] Extend the `TranslationStore` protocol in `src/translation_review/stores.py` with register and remove, and implement them in `src/translation_review/shopify/store.py`
+- [ ] T094 [US2] Writing mode in `src/translation_review/decisions.py`: `STARTED`, store call, `WRITTEN` or `FAILED`; undo limited to `WRITTEN`
+- [ ] T095 [US2] `serve --write` in `src/translation_review/cli.py` behind the write guard; the page shows the writing mode
+- [ ] T096 [US2] On the development store with `serve --write`: approve, edit, reject and undo, check each in the Shopify admin; edit a translation in the admin while the page is open and confirm the decision stops; note the results in the pull request
+- [ ] T097 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: feature complete.
 
@@ -243,9 +244,9 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 
 ## Phase 8: Polish (inside PR 6 unless it grows past a 20-minute review)
 
-- [ ] T097 Walk through every scenario of `specs/001-translation-review/quickstart.md` and fix any difference in code or docs
-- [ ] T098 Scan the working tree and the full git history for secrets and personal data (`gitleaks git`, plus a search for absolute paths, usernames, email addresses and real store domains); resolve every hit
-- [ ] T099 Read README end to end: short, current evaluation numbers, Security section, release-candidate note
+- [ ] T098 Walk through every scenario of `specs/001-translation-review/quickstart.md` and fix any difference in code or docs
+- [ ] T099 Scan the working tree and the full git history for secrets and personal data (`gitleaks git`, plus a search for absolute paths, usernames, email addresses and real store domains); resolve every hit
+- [ ] T100 Read README end to end: short, current evaluation numbers, Security section, release-candidate note
 
 ---
 
@@ -255,7 +256,7 @@ change made in the admin blocks the decision; an interrupted write shows as unco
   starts.
 - Phase 2 needs Phase 1 (project and CI). Phase 3 needs Phase 2 (tags tokenizer, warning types,
   sample loader, evaluation). Phase 4 needs Phase 3 (complete checks). Phase 5 needs Phase 4
-  (review, web). Phase 6 needs Phase 4 (log, decisions, web) and T081 passing before T082 starts.
+  (review, web). Phase 6 needs Phase 4 (log, decisions, web) and T082 passing before T083 starts.
   Phase 7 needs Phase 6.
 - Inside a phase: tests before implementation; models before services; services before web
   and CLI.
@@ -268,8 +269,8 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 - Phase 3: tests T035 to T038 in parallel; T039 to T042 in parallel; then T043.
 - Phase 4: tests T047 to T053 in parallel; T054, T055, T058 in parallel; then T056, T057, T059,
   T060, T061.
-- Phase 6: tests T071 to T077 in parallel.
-- Phase 7: tests T089 to T091 in parallel.
+- Phase 6: tests T071 to T078 in parallel.
+- Phase 7: tests T090 to T092 in parallel.
 
 Example, Phase 2:
 

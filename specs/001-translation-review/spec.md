@@ -342,7 +342,7 @@ false alarms.
 ### Key Entities
 
 - **Product text**: one field (title or description) of one product, in the original language,
-  with when it last changed.
+  with a fingerprint of its current content.
 - **Translation**: the text of a product text in one language, with its origin and when it was
   made; may be missing or empty.
 - **Warning**: a check result on a translation: kind, severity and plain-language reason.
