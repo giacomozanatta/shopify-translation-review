@@ -35,6 +35,9 @@ jobs:
       - name: Tests
         run: uv run pytest --cov
 
+      - name: Evaluation
+        run: uv run translation-review evaluate --baseline evaluation/baseline.json
+
       - name: Dependency audit
         run: |
           uv export --quiet --locked --format requirements.txt --no-emit-project --output-file "$RUNNER_TEMP/requirements.txt"
