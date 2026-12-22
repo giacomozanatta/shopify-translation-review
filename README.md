@@ -96,7 +96,8 @@ every five minutes, and reads a product again before each decision on it.
 
 A decision counts only for the original and the translation it was made on. If either changes in the
 store, the translation returns to the queue with its current text and warnings, and the decision
-stays in the log.
+stays in the log. A new translation that the store marks as `MANUAL` is not listed, because a person
+made it.
 
 Commands that change the store need `--write`, and `TRANSLATION_REVIEW_ALLOWED_STORE` must name the
 same store as `SHOPIFY_STORE`. Without `--write`, `sample load` and `sample reset` only show what

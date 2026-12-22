@@ -316,7 +316,8 @@ false alarms.
   recorded, the reviewer is told, and the new version is shown with fresh warnings.
 - **FR-036**: A local decision counts only for the exact original and translation, source included,
   that the reviewer saw. If either changes in the store, the item MUST return to the queue with its
-  current text and warnings, and the decision stays in the log. A decision logged before the digest
+  current text and warnings, and the decision stays in the log. A new translation that the store
+  records as human-reviewed is not listed, like any other (FR-017). A decision logged before the digest
   of the original was recorded does not count, because a change of its original cannot be ruled out.
 - **FR-037**: Decisions made in dry run MUST NOT hide items or change what is shown when the tool
   runs with writing enabled.

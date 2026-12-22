@@ -331,6 +331,21 @@ def test_item_returns_to_the_queue_when_its_translation_changes(
     assert log.entries() == [entry]
 
 
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_translation_rewritten_by_a_person_replaces_the_decision_without_a_new_review(
+    catalogue: Catalogue, log: Log, action: str
+) -> None:
+    store = ChangingStore(catalogue)
+    decisions = Decisions(store, log)
+    decide(decisions, action)
+
+    store.live = with_translation(catalogue, WRONG_WEIGHT, "<p>Pesa 1 kg</p>", Source.MANUAL)
+    store.refresh("coat")
+
+    assert find(decisions.catalogue(), WRONG_WEIGHT) == find(store.live, WRONG_WEIGHT)
+    assert in_queue(decisions) is None
+
+
 def test_changed_item_can_be_decided_again_and_undone(catalogue: Catalogue, log: Log) -> None:
     store = ChangingStore(catalogue)
     decisions = Decisions(store, log)
