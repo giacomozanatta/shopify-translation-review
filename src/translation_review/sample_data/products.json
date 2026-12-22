@@ -1,0 +1,268 @@
+{
+  "protected_names": [
+    "Nordvik",
+    "Alpenglow",
+    "Tarnfell"
+  ],
+  "products": [
+    {
+      "handle": "nordvik-alpine-parka",
+      "vendor": "Nordvik",
+      "title": {
+        "en": "Nordvik Alpine Parka",
+        "translations": {
+          "it": {
+            "value": "Parka Alpine Nordvik",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Nordvik Alpine Parka",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>A warm parka for cold days. Weighs 2.2 lb.</p><p>Machine wash at 30 °C.</p>",
+        "translations": {
+          "it": {
+            "value": "<p>Un parka caldo per le giornate fredde. Pesa 1 kg.</p><p>Lavare in lavatrice a 30 °C.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "<p>Een warme parka voor koude dagen. Weegt 2,2 kg.</p><p>Machinewas op 30 °C.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": [
+              "QUANTITY_MISMATCH"
+            ]
+          }
+        },
+        "updated_en": null
+      }
+    },
+    {
+      "handle": "alpenglow-merino-base-layer",
+      "vendor": "Alpenglow",
+      "title": {
+        "en": "Alpenglow Merino Base Layer",
+        "translations": {
+          "it": {
+            "value": "Maglia intima in merino Alpenglow",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Alpenglow merino onderlaag",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>Made of 80% merino wool and 20% nylon, with 2 thumb loops. Weighs 7 oz.</p>",
+        "translations": {
+          "it": {
+            "value": "<p>Con 2 passanti per i pollici, 80% lana merino e 20% nylon. Pesa 200 g.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "<p>Weegt 200 g. Met 2 duimlussen, gemaakt van 80% merinowol en 20% nylon.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        },
+        "updated_en": null
+      }
+    },
+    {
+      "handle": "nordvik-trail-boot",
+      "vendor": "Nordvik",
+      "title": {
+        "en": "Nordvik Trail Boot",
+        "translations": {
+          "it": {
+            "value": "Scarponcino Trail Nordvik",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Nordvik Trail wandelschoen",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>Shown in size EU 42. A pair weighs 1.500 kg.</p><ul><li>Shaft height: 6 in</li><li>Waterproof lining</li></ul>",
+        "translations": {
+          "it": {
+            "value": "<p>Nella foto la taglia IT 46. Un paio pesa 1,5 kg.</p><ul><li>Altezza del gambale: 15 cm</li><li>Fodera impermeabile</li></ul>",
+            "source": "AUTO_TRANSLATED",
+            "labels": [
+              "SIZE_CHANGED"
+            ]
+          },
+          "nl": {
+            "value": "<p>Afgebeeld in maat EU 42. Een paar weegt 1.500 kg.</p><ul><li>Schachthoogte: 15 cm</li><li>Waterdichte voering</li></ul>",
+            "source": "AUTO_TRANSLATED",
+            "labels": [
+              "AMBIGUOUS_NUMBER"
+            ]
+          }
+        },
+        "updated_en": null
+      }
+    },
+    {
+      "handle": "alpenglow-harbour-jacket",
+      "vendor": "Alpenglow",
+      "title": {
+        "en": "Alpenglow Harbour Jacket",
+        "translations": {
+          "it": {
+            "value": "Giacca Harbour Alpenglow",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Alpenglow Harbour jas",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>Cotton shell, wool lining. Not suitable for tumble drying.</p><p>Available in S, M and L.</p>",
+        "translations": {
+          "it": {
+            "value": "<p>Esterno in lana, fodera in cotone. Non adatta all'asciugatrice.</p><p>Disponibile nelle taglie S, M e L.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": [
+              "MATERIAL_SWAP"
+            ]
+          },
+          "nl": {
+            "value": "<p>Buitenkant van katoen, voering van wol. Geschikt voor de wasdroger.</p><p>Verkrijgbaar in S, M en L.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": [
+              "MEANING"
+            ]
+          }
+        },
+        "updated_en": null
+      }
+    },
+    {
+      "handle": "nordvik-tarnfell-rain-shell",
+      "vendor": "Nordvik",
+      "title": {
+        "en": "Nordvik Tarnfell Rain Shell",
+        "translations": {
+          "it": {
+            "value": "Guscio antipioggia Nordvik Tarnfell",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Nordvik Tarnfell regenjas",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>Back length 28 in. Wash at 86 °F.</p><p>The hood folds away.</p>",
+        "translations": {
+          "it": {
+            "value": "<p>Lunghezza sul retro 28 cm. Lavare a 30 °C.</p><p>Il cappuccio si ripiega.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": [
+              "QUANTITY_MISMATCH"
+            ]
+          },
+          "nl": {
+            "value": "<p>Ruglengte 71 cm. Wassen op 86 °C.</p><p>De capuchon is opvouwbaar.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": [
+              "QUANTITY_MISMATCH"
+            ]
+          }
+        },
+        "updated_en": null
+      }
+    },
+    {
+      "handle": "alpenglow-fjord-scarf",
+      "vendor": "Alpenglow",
+      "title": {
+        "en": "Alpenglow Fjord Scarf",
+        "translations": {
+          "it": {
+            "value": "Sciarpa Fjord Alpenglow",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Alpenglow Fjord sjaal",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>6 ft long and 12 in wide. Knitted with 1,500 stitches.</p>",
+        "translations": {
+          "it": {
+            "value": "<p>Lunga 183 cm e larga 30,5 cm. Lavorata a maglia con 1.500 punti.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "<p>1,83 m lang en 30,5 cm breed. Gebreid met 1.500 steken.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        },
+        "updated_en": null
+      }
+    },
+    {
+      "handle": "nordvik-winter-glove",
+      "vendor": "Nordvik",
+      "title": {
+        "en": "Nordvik Winter Glove",
+        "translations": {
+          "it": {
+            "value": "Guanto invernale Nordvik",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "Nordvik winterhandschoen",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        }
+      },
+      "body_html": {
+        "en": "<p>Keeps hands warm down to 14 °F. Sizes XS to XL.</p>",
+        "translations": {
+          "it": {
+            "value": "<p>Tiene calde le mani fino a -10 °C. Taglie da XS a XL.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          },
+          "nl": {
+            "value": "<p>Houdt handen warm tot -10 °C. Maten XS tot XL.</p>",
+            "source": "AUTO_TRANSLATED",
+            "labels": []
+          }
+        },
+        "updated_en": null
+      }
+    }
+  ]
+}
