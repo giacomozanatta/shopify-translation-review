@@ -27,6 +27,8 @@ Checks serve the queue (US1); the evaluation is US6.
 
 - No reference to specs, requirements, tasks or phases in code, tests, comments or names.
 - Test names describe behaviour, e.g. `test_converted_weight_within_tolerance_gives_no_warning`.
+- Every README change follows [readme-guide.md](readme-guide.md), which wins over any README wording
+  here. Its Style section also applies to commit messages and pull request descriptions.
 - Full type hints; `mypy --strict` and `ruff` clean; `scripts/check.sh` green before the pull
   request is opened.
 
@@ -86,7 +88,7 @@ conversions or the reordered translation.
 - [ ] T030 [US6] Add `evaluate [--baseline PATH]` to `src/translation_review/cli.py`
 - [ ] T031 [US6] Run the evaluation, confirm the material swap and the wrong meaning are missed and there is no false alarm, then write `evaluation/baseline.json` (`{"caught": n, "false_alarms": m}`) from that run
 - [ ] T032 [US6] Add the evaluation step to `scripts/check.sh` and `.github/workflows/ci.yml`
-- [ ] T033 [US6] README: evaluation results from the run, saying that the errors were planted by us
+- [ ] T033 [US6] README: bring the whole file in line with readme-guide.md, with the Evaluation numbers from the run and a draft opening sentence for the project owner to rewrite; no demo placeholder
 - [ ] T034 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: evaluation runs in CI against the baseline.
@@ -115,7 +117,7 @@ and the omitted `</p>` give no warning.
 - [ ] T042 [P] [US1] `src/translation_review/checks/basic.py`: empty, identical, length, outdated
 - [ ] T043 [US1] Wire every check into `check_translation` in `src/translation_review/checks/__init__.py`, with empty short-circuiting the rest
 - [ ] T044 [US6] Complete `src/translation_review/sample_data/products.json` to the full content of contracts/sample-data.md: 10 products, about a third with errors; altered name; changed placeholder; one structure case per level (unclosed `<strong>`, missing list item, missing `<br>`); a moved `<b>` with omitted `</p>` and no structure label; a harmless added link to `https://example.com/` and a `<script>/* sample */</script>`, both labelled `UNSAFE_MARKUP`; missing, outdated (via `updated_en`), `UNKNOWN`, `MANUAL` and outdated `MANUAL` entries
-- [ ] T045 [US6] Rerun the evaluation, check the same criteria, raise `evaluation/baseline.json`, update the README results
+- [ ] T045 [US6] Rerun the evaluation, check the same criteria, raise `evaluation/baseline.json`, update Evaluation, Checks and Known limits in the README
 - [ ] T046 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: all checks done and measured.
@@ -149,7 +151,7 @@ approve, edit, reject (after the warning) and undo work and survive a restart.
 - [ ] T059 [US1] `src/translation_review/web/app.py`: `create_app(...)` with `TrustedHostMiddleware(allowed_hosts=["127.0.0.1", "localhost"])`, a security-headers middleware, a per-process CSRF token compared with `hmac.compare_digest`, routes of contracts/http.md including `GET /page.css`
 - [ ] T060 [US1] `src/translation_review/web/templates/page.html` and `src/translation_review/web/static/page.css`: queue as a clear table with original and translation side by side, risk level as a text label plus colour, `<mark>` highlights, visible focus outline; mode banner, limits statement, unconfirmed writes, notices, confirm-reject view; store text only as escaped segments; no scripts, no inline styles, no framework, no external resources
 - [ ] T061 [US3] Add `demo [--port N]` to `src/translation_review/cli.py`, serving on `127.0.0.1` with `var/demo.sqlite3`; add `var/` to `.gitignore` so any local state there stays out, not only SQLite files
-- [ ] T062 [US3] README: quick start (`uv run translation-review demo`) and the Security section (protected: loopback only, Host check, CSRF, escaped text, CSP, dry run, allowed store; not protected: no login, anyone using this computer can use the page, local use only)
+- [ ] T062 [US3] README: Quick start with `uv run translation-review demo`, and Security (protected: loopback only, Host check, CSRF, escaped text, CSP, dry run, allowed store; not protected: no login, anyone using this computer can use the page, local use only)
 - [ ] T063 [US3] From a fresh clone in a temporary directory, start the demo with at most 3 commands, decide on the riskiest item, restart and confirm the log; note the commands and results in the pull request. The 30-second timing (SC-001) is measured by the project owner during review
 - [ ] T064 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
@@ -209,7 +211,7 @@ products.
 - [ ] T084 [US1] `src/translation_review/shopify/store.py`: `ShopifyStore` read side
 - [ ] T085 [US1] `src/translation_review/shopify/sample_loader.py` and `sample load` and `sample reset` in `src/translation_review/cli.py`
 - [ ] T086 [US1] `serve [--port N]` (dry run) in `src/translation_review/cli.py` with `var/<store-handle>.sqlite3`, showing `replay(store catalogue, log)`
-- [ ] T087 [US1] README: store setup (Dev Dashboard app with the three scopes; the app must be released and installed on the store, and the error `app_not_installed` means it was created but not installed; dev store created from the Dev Dashboard; Italian and Dutch enabled; `.env` from `.env.example`), and that Admin API 2027-01 is a release candidate
+- [ ] T087 [US1] README: Connecting a store and Status as in readme-guide.md, plus what the guide does not list: the dev store is created from the Dev Dashboard, Italian and Dutch are enabled, `.env` comes from `.env.example`
 - [ ] T088 [US1] On the development store: `sample load --write`, `serve`, compare with the demo queue, `sample reset --write`; note the results in the pull request
 - [ ] T089 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
@@ -246,7 +248,7 @@ change made in the admin blocks the decision; an interrupted write shows as unco
 
 - [ ] T098 Walk through every scenario of `specs/001-translation-review/quickstart.md` and fix any difference in code or docs
 - [ ] T099 Scan the working tree and the full git history for secrets and personal data (`gitleaks git`, plus a search for absolute paths, usernames, email addresses and real store domains); resolve every hit
-- [ ] T100 Read README end to end: short, current evaluation numbers, Security section, release-candidate note
+- [ ] T100 Read the README end to end against readme-guide.md, with writing covered in Connecting a store and current evaluation numbers
 
 ---
 
