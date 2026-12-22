@@ -260,6 +260,10 @@ the Shopify admin. Tests use
   exactly three digits, so "1.5" is not a valid Italian number and has only the other reading.
 - `in` after a number is read as inches only in English text, because "in" is a common Italian
   and Dutch word.
+- A minus sign counts only before a temperature ("-10 °C" is 14 °F). Before other quantities it is
+  a dash or a discount, as in "-20%".
+- Visible text has character references decoded ("30&nbsp;&deg;C") and a line break where a tag
+  separates blocks, so "5" and "10 cm" in two list items are not read as "510 cm".
 - Values are `Decimal`, normalised to gram, millimetre or degree Celsius with exact factors
   (1 lb = 453.59237 g, 1 oz = 28.349523125 g, 1 in = 25.4 mm, 1 ft = 304.8 mm,
   °C = (°F − 32) × 5 / 9).
@@ -282,7 +286,9 @@ the Shopify admin. Tests use
     and text, each with its offsets. Anything starting with `<` followed by a letter or `/` that
     does not form a complete tag (for example a missing `>`), or an attribute with an unclosed
     quote, becomes a `Malformed` token. A `<` followed by anything else is plain text, as in
-    "size < 40". Void tags (`br`, `img`, `hr`, …) never expect an end tag. Attribute values are
+    "size < 40", except that a comment left open is one `Malformed` token up to the end of the
+    text: browsers hide that text too, and looking for the end of each comment again made
+    hostile text slow to read. Void tags (`br`, `img`, `hr`, …) never expect an end tag. Attribute values are
     decoded with `html.unescape`. It never repairs or guesses. It is tested on its own and kept
     to about 150 lines; if it grows past that, work stops and the project owner is told.
   - `checks/structure.py` compares the two token streams by category, ignoring text:
