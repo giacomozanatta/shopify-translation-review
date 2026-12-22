@@ -1,0 +1,398 @@
+import re
+from collections.abc import Iterator
+from dataclasses import replace
+from html import unescape
+
+import pytest
+from fastapi.testclient import TestClient
+from httpx import Response
+
+from conftest import NO_WARNINGS, WITH_SCRIPT, WRONG_WEIGHT, find
+from translation_review.catalogue import Catalogue, TranslationKey
+from translation_review.decisions import Decisions
+from translation_review.log import Action, Log
+from translation_review.review import fingerprint
+from translation_review.stores import SampleStore
+from translation_review.web.app import create_app
+
+POLICY = (
+    "default-src 'none'; style-src 'self'; form-action 'self'; "
+    "frame-ancestors 'none'; base-uri 'none'"
+)
+
+
+def open_page(decisions: Decisions) -> TestClient:
+    return TestClient(create_app(decisions, "Offline demo"), base_url="http://127.0.0.1")
+
+
+@pytest.fixture
+def client(decisions: Decisions) -> Iterator[TestClient]:
+    with open_page(decisions) as client:
+        yield client
+
+
+def token(client: TestClient) -> str:
+    match = re.search(r'name="csrf_token" value="([^"]+)"', client.get("/").text)
+    assert match is not None
+    return match[1]
+
+
+def form(client: TestClient, decisions: Decisions, key: TranslationKey) -> dict[str, str]:
+    translation = find(decisions.catalogue(), key)
+    assert translation is not None
+    return {
+        "csrf_token": token(client),
+        "product_id": key.product_id,
+        "field": key.field.value,
+        "locale": key.locale.value,
+        "fingerprint": fingerprint(translation),
+    }
+
+
+def rows(page: Response) -> list[str]:
+    return re.findall(r"<tr>.*?</tr>", page.text.partition("<tbody>")[2], re.DOTALL)
+
+
+def words(html: str) -> str:
+    return " ".join(unescape(re.sub(r"<[^>]*>", " ", html)).split())
+
+
+def test_request_for_another_host_is_refused(client: TestClient) -> None:
+    assert client.get("/", headers={"Host": "attacker.example"}).status_code == 400
+
+
+@pytest.mark.parametrize("wrong", [None, "", "guess", "é"])
+@pytest.mark.parametrize("path", ["/decisions", "/undo"])
+def test_post_without_the_page_token_changes_nothing(
+    client: TestClient, decisions: Decisions, log: Log, path: str, wrong: str | None
+) -> None:
+    data = form(client, decisions, WRONG_WEIGHT) | {"action": "approve", "entry_id": "1"}
+    del data["csrf_token"]
+    if wrong is not None:
+        data["csrf_token"] = wrong
+
+    response = client.post(path, data=data, follow_redirects=False)
+
+    assert response.status_code == 403
+    assert log.entries() == []
+
+
+def test_incomplete_post_without_the_page_token_is_forbidden(client: TestClient) -> None:
+    assert client.post("/decisions", data={"action": "approve"}).status_code == 403
+
+
+def test_every_response_carries_the_security_headers(client: TestClient) -> None:
+    responses = [
+        client.get("/"),
+        client.get("/?view=log"),
+        client.get("/page.css"),
+        client.get("/nowhere"),
+        client.get("/", headers={"Host": "attacker.example"}),
+        client.post("/decisions"),
+    ]
+
+    assert [response.status_code for response in responses] == [200, 200, 200, 404, 400, 403]
+    for response in responses:
+        assert response.headers["Content-Security-Policy"] == POLICY
+        assert response.headers["X-Content-Type-Options"] == "nosniff"
+        assert response.headers["Referrer-Policy"] == "no-referrer"
+
+
+def test_generated_api_pages_are_not_served(client: TestClient) -> None:
+    assert [client.get(path).status_code for path in ("/docs", "/redoc", "/openapi.json")] == [
+        404,
+        404,
+        404,
+    ]
+
+
+def test_store_markup_is_shown_as_escaped_text(client: TestClient) -> None:
+    page = client.get("/").text
+
+    assert "alert(1)" in page
+    assert "&lt;script&gt;" in page
+    assert "<script" not in page.lower()
+
+
+def test_page_uses_only_its_own_stylesheet(client: TestClient) -> None:
+    for path in ("/", "/?view=log"):
+        page = client.get(path).text
+        assert re.findall(r"<link [^>]*>", page) == ['<link rel="stylesheet" href="/page.css">']
+        assert not re.search(r"<[^>]*\sstyle=|<style|<img|(?:src|href|action)=\"(?!/)", page)
+
+    stylesheet = client.get("/page.css")
+    assert stylesheet.headers["Content-Type"].startswith("text/css")
+    assert ":focus-visible" in stylesheet.text
+
+
+def test_browser_does_not_refill_forms_from_an_earlier_page(client: TestClient) -> None:
+    forms = re.findall(r"<form [^>]*>", client.get("/").text)
+
+    assert forms
+    assert all('autocomplete="off"' in tag for tag in forms)
+
+
+def test_item_shows_texts_language_field_origin_and_reason(client: TestClient) -> None:
+    [row] = [row for row in rows(client.get("/")) if "2.2 lb" in row]
+    text = words(row)
+
+    for expected in ("Warm Coat", "Description", "Italian", "AI-made", "High"):
+        assert expected in text
+    assert '"2.2 lb" in the original became "2,2 kg"' in text
+    assert "&lt;p&gt;Weighs <mark>2.2 lb</mark>&lt;/p&gt;" in row
+    assert "&lt;p&gt;Pesa <mark>2,2 kg</mark>&lt;/p&gt;" in row
+
+
+def test_each_warning_shows_its_risk_level_as_a_word(every_level: Catalogue, log: Log) -> None:
+    page = open_page(Decisions(SampleStore(every_level), log)).get("/")
+
+    risks = [words(risk) for risk in re.findall(r'<span class="risk[^>]*>.*?</span>', page.text)]
+    assert risks == ["High", "Medium", "Low"]
+
+
+@pytest.fixture
+def every_level(catalogue: Catalogue) -> Catalogue:
+    translation = find(catalogue, WRONG_WEIGHT)
+    assert translation is not None
+    text = replace(translation.text, value="<ul><li>1 kg<br></li></ul>")
+    changed = replace(translation, text=text, value="<ul>2 kg</ul>")
+    return replace(catalogue, translations=(changed,))
+
+
+def test_item_without_warnings_says_only_that_none_were_found(client: TestClient) -> None:
+    page = client.get("/")
+
+    last = words(rows(page)[-1])
+    assert "Cappotto caldo" in last
+    assert "No warnings found" in last
+    assert "correct" not in page.text.lower()
+
+
+def test_page_states_its_mode_and_the_limits_of_the_checks(client: TestClient) -> None:
+    for path in ("/", "/?view=log"):
+        text = words(client.get(path).text)
+        assert "Offline demo" in text
+        assert "compare quantities, not what they refer to, and do not judge meaning" in text
+
+
+@pytest.mark.parametrize(
+    ("action", "value", "expected"),
+    [
+        ("approve", None, "<p>Pesa 2,2 kg</p>"),
+        ("edit", "<p>Pesa 1 kg</p>", "<p>Pesa 1 kg</p>"),
+    ],
+)
+def test_approve_and_edit_show_what_would_be_written(
+    client: TestClient,
+    decisions: Decisions,
+    log: Log,
+    action: str,
+    value: str | None,
+    expected: str,
+) -> None:
+    data = form(client, decisions, WRONG_WEIGHT) | {"action": action}
+    if value is not None:
+        data["value"] = value
+
+    response = client.post("/decisions", data=data, follow_redirects=False)
+
+    [entry] = log.entries()
+    assert entry.change.after is not None
+    assert entry.change.after.value == expected
+    assert response.status_code == 303
+    assert response.headers["Location"] == f"/?notice={entry.id}"
+    notice = words(client.get(response.headers["Location"]).text.partition("<table")[0])
+    assert "would be written" in notice
+    assert expected in notice
+    assert "human-reviewed" in notice
+
+
+def test_reject_asks_for_confirmation_first(
+    client: TestClient, decisions: Decisions, log: Log
+) -> None:
+    data = form(client, decisions, WRONG_WEIGHT) | {"action": "reject"}
+
+    response = client.post("/decisions", data=data)
+
+    assert log.entries() == []
+    assert response.url.params["confirm_reject"] == "coat:body_html:it"
+    text = words(response.text)
+    assert "Automatic translation may add this text again" in text
+    assert "edit the translation instead" in text
+    assert 'name="confirmed" value="1"' in response.text
+
+
+def test_confirmed_reject_shows_that_the_translation_would_be_removed(
+    client: TestClient, decisions: Decisions, log: Log
+) -> None:
+    data = form(client, decisions, WRONG_WEIGHT) | {"action": "reject", "confirmed": "1"}
+
+    response = client.post("/decisions", data=data)
+
+    [entry] = log.entries()
+    assert entry.change.action is Action.REJECT
+    assert response.url.params["notice"] == str(entry.id)
+    assert "would be removed" in words(response.text)
+
+
+@pytest.mark.parametrize("action", ["approve", "edit", "reject"])
+def test_decision_on_a_changed_text_shows_the_new_version_with_fresh_warnings(
+    client: TestClient, decisions: Decisions, log: Log, action: str
+) -> None:
+    stale = form(client, decisions, NO_WARNINGS) | {"action": action, "value": "x"}
+    decisions.edit(NO_WARNINGS, stale["fingerprint"], "Cappotto caldo 7 kg")
+    entries = log.entries()
+
+    response = client.post("/decisions", data=stale)
+
+    assert log.entries() == entries
+    assert response.url.params["changed"] == "coat:title:it"
+    assert "The text changed" in words(response.text)
+    first = words(rows(response)[0])
+    assert "Cappotto caldo 7 kg" in first
+    assert '"7 kg" in the translation is not in the original' in first
+
+
+def test_decision_on_a_removed_translation_says_it_is_gone(
+    client: TestClient, decisions: Decisions
+) -> None:
+    stale = form(client, decisions, WRONG_WEIGHT) | {"action": "approve"}
+    decisions.reject(WRONG_WEIGHT, stale["fingerprint"])
+
+    response = client.post("/decisions", data=stale)
+
+    assert response.status_code == 200
+    assert "no longer has a translation" in words(response.text)
+
+
+@pytest.mark.parametrize("value", [None, "", " \r\n "])
+def test_edit_without_text_is_refused(
+    client: TestClient, decisions: Decisions, log: Log, value: str | None
+) -> None:
+    data = form(client, decisions, WRONG_WEIGHT) | {"action": "edit"}
+    if value is not None:
+        data["value"] = value
+
+    assert client.post("/decisions", data=data).status_code == 422
+    assert log.entries() == []
+
+
+def test_line_breaks_sent_by_the_browser_are_saved_as_in_the_store(
+    client: TestClient, decisions: Decisions, log: Log
+) -> None:
+    data = form(client, decisions, WRONG_WEIGHT) | {"action": "edit", "value": "uno\r\ndue"}
+
+    client.post("/decisions", data=data)
+
+    [entry] = log.entries()
+    assert entry.change.after is not None
+    assert entry.change.after.value == "uno\ndue"
+
+
+def test_undo_shows_what_would_be_restored(
+    client: TestClient, decisions: Decisions, log: Log
+) -> None:
+    data = form(client, decisions, WRONG_WEIGHT)
+    entry = decisions.edit(WRONG_WEIGHT, data["fingerprint"], "<p>Pesa 1 kg</p>")
+
+    response = client.post(
+        "/undo", data={"csrf_token": data["csrf_token"], "entry_id": str(entry.id)}
+    )
+
+    assert response.url.params["notice"] == str(log.entries()[-1].id)
+    notice = words(response.text.partition("<table")[0])
+    assert "<p>Pesa 2,2 kg</p>" in notice
+    assert "AI-made" in notice
+
+
+def test_refused_undo_gives_the_reason(client: TestClient, decisions: Decisions, log: Log) -> None:
+    data = form(client, decisions, WRONG_WEIGHT)
+    entry = decisions.approve(WRONG_WEIGHT, data["fingerprint"])
+    decisions.undo(entry)
+    entries = log.entries()
+
+    response = client.post(
+        "/undo", data={"csrf_token": data["csrf_token"], "entry_id": str(entry.id)}
+    )
+
+    assert log.entries() == entries
+    assert response.url.params["refused"] == str(entry.id)
+    assert "changed since" in words(response.text)
+
+
+def test_unknown_entries_and_translations_are_not_found(client: TestClient) -> None:
+    data = {"csrf_token": token(client), "entry_id": "99"}
+
+    assert client.post("/undo", data=data).status_code == 404
+    assert client.get("/?notice=99").status_code == 404
+    assert client.get("/?refused=99").status_code == 404
+    assert client.get("/?changed=nonsense").status_code == 404
+
+
+def test_log_lists_newest_first_and_offers_undo_only_where_possible(
+    decisions: Decisions, catalogue: Catalogue, log: Log
+) -> None:
+    for text in ("first", "second"):
+        translation = find(decisions.catalogue(), WRONG_WEIGHT)
+        assert translation is not None
+        decisions.edit(WRONG_WEIGHT, fingerprint(translation), text)
+
+    restarted = open_page(Decisions(SampleStore(catalogue), log))
+    newest, oldest = rows(restarted.get("/?view=log"))
+
+    assert "second" in newest
+    assert 'action="/undo"' in newest
+    assert 'name="entry_id" value="2"' in newest
+    assert "second" not in oldest
+    assert 'action="/undo"' not in oldest
+
+
+def test_queue_and_log_link_to_each_other(client: TestClient) -> None:
+    assert 'href="/?view=log"' in client.get("/").text
+    assert 'href="/"' in client.get("/?view=log").text
+
+
+def test_unconfirmed_write_is_shown_on_every_view(
+    client: TestClient, decisions: Decisions, log: Log
+) -> None:
+    approved = decisions.approve(WITH_SCRIPT, form(client, decisions, WITH_SCRIPT)["fingerprint"])
+    assert "Unconfirmed" not in client.get("/").text
+    started = log.record_started(approved.change)
+
+    for path in ("/", "/?view=log"):
+        text = words(client.get(path).text)
+        assert "Unconfirmed" in text
+        assert "check it in the store" in text
+
+    log.record_written(started)
+    assert "Unconfirmed" not in client.get("/").text
+
+
+def test_translation_to_reject_is_not_repeated_in_the_queue(client: TestClient) -> None:
+    page = client.get("/?confirm_reject=coat:body_html:it").text
+
+    assert page.count("<mark>2.2 lb</mark>") == 1
+
+
+def test_markup_named_in_a_reason_is_escaped(catalogue: Catalogue, log: Log) -> None:
+    translation = find(catalogue, WRONG_WEIGHT)
+    assert translation is not None
+    unclosed = replace(translation, value="<p><strong>Pesa 1 kg</p>")
+    store = SampleStore(replace(catalogue, translations=(unclosed,)))
+
+    page = open_page(Decisions(store, log)).get("/").text
+
+    assert "The tag &lt;strong&gt; is never closed" in page
+    assert "<strong>" not in page
+
+
+def test_first_line_break_of_a_text_survives_editing(catalogue: Catalogue, log: Log) -> None:
+    translation = find(catalogue, WRONG_WEIGHT)
+    assert translation is not None
+    changed = replace(translation, value="\nPesa 1 kg")
+    store = SampleStore(replace(catalogue, translations=(changed,)))
+
+    page = open_page(Decisions(store, log)).get("/").text
+
+    # A browser drops one line break after the opening tag.
+    assert re.search(r"<textarea [^>]*>\n\nPesa 1 kg</textarea>", page)

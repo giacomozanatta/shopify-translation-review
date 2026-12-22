@@ -1,0 +1,224 @@
+{% macro highlighted(text, warnings, side, language) %}
+<div class="text" lang="{{ language }}">
+{%- for piece, marked in text | segments(warnings | map(attribute=side) | sum(start=())) -%}
+{% if marked %}<mark>{{ piece }}</mark>{% else %}{{ piece }}{% endif %}
+{%- endfor -%}
+</div>
+{% endmacro %}
+
+{% macro form_fields(item) %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="product_id" value="{{ item.translation.text.product_id }}">
+<input type="hidden" name="field" value="{{ item.translation.text.field.value }}">
+<input type="hidden" name="locale" value="{{ item.translation.locale }}">
+<input type="hidden" name="fingerprint" value="{{ item.fingerprint }}">
+{% endmacro %}
+
+{% macro undo_form(line) %}
+<form method="post" action="/undo" autocomplete="off">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="entry_id" value="{{ line.entry.id }}">
+<button aria-label="Undo decision {{ line.entry.id }}">Undo</button>
+</form>
+{% endmacro %}
+
+{% macro item_row(item, confirming=false) %}
+{% set translation = item.translation %}
+{% set name = languages[translation.locale] ~ " " ~ fields[translation.text.field] | lower ~ " of " ~ translation.text.product_title %}
+<tr>
+<th scope="row">
+{{ translation.text.product_title }}
+<span class="detail">{{ fields[translation.text.field] }}, {{ languages[translation.locale] }}</span>
+<span class="detail">Origin: {{ origins[translation.source] }}</span>
+</th>
+<td>
+{% if item.warnings %}
+<ul class="warnings">
+{% for warning in item.warnings %}
+{% set level = warning.kind.severity.name | capitalize %}
+<li><span class="risk {{ level | lower }}">{{ level }}</span> {{ warning.reason }}</li>
+{% endfor %}
+</ul>
+{% else %}
+No warnings found
+{% endif %}
+</td>
+<td>{{ highlighted(translation.text.value, item.warnings, "original_spans", "en") }}</td>
+<td>
+{{ highlighted(translation.value, item.warnings, "translation_spans", translation.locale) }}
+<details{% if confirming %} open{% endif %}>
+<summary aria-label="Edit {{ name }}">Edit</summary>
+<form method="post" action="/decisions" autocomplete="off">
+{{ form_fields(item) }}
+{# The browser drops a line break right after the opening tag, so one is added for it. #}
+<textarea name="value" rows="6" required lang="{{ translation.locale }}" aria-label="New text for {{ name }}">
+{{ translation.value }}</textarea>
+<button name="action" value="edit">Save edit</button>
+</form>
+</details>
+</td>
+<td>
+<form method="post" action="/decisions" autocomplete="off">
+{{ form_fields(item) }}
+{% if confirming %}
+<input type="hidden" name="confirmed" value="1">
+<button name="action" value="reject" class="danger" aria-label="Reject {{ name }} anyway">Reject anyway</button>
+<a href="/">Cancel</a>
+{% else %}
+<button name="action" value="approve" aria-label="Approve {{ name }}">Approve</button>
+<button name="action" value="reject" aria-label="Reject {{ name }}">Reject…</button>
+{% endif %}
+</form>
+</td>
+</tr>
+{% endmacro %}
+
+{% macro item_table(items, caption, confirming=false) %}
+<table>
+<caption>{{ caption }}</caption>
+<thead>
+<tr>
+<th scope="col">Text</th>
+<th scope="col">Warnings</th>
+<th scope="col">Original</th>
+<th scope="col">Translation</th>
+<th scope="col">Decision</th>
+</tr>
+</thead>
+<tbody>
+{% for item in items %}
+{{ item_row(item, confirming) }}
+{% endfor %}
+</tbody>
+</table>
+{% endmacro %}
+
+{% macro line_name(line) %}
+{{ line.product_title }}, {{ fields[line.entry.change.key.field] | lower }}, {{ languages[line.entry.change.key.locale] -}}
+{% endmacro %}
+
+{% macro version(version, language) %}
+{% if version %}
+<div class="text" lang="{{ language }}">{{ version.value }}</div>
+<span class="detail">Origin: {{ origins[version.source] }}</span>
+{% else %}
+No translation
+{% endif %}
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Translation Review</title>
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<header>
+<h1>Translation Review</h1>
+<p class="mode">{{ mode }}</p>
+<nav>
+<a href="/"{% if view == "queue" %} aria-current="page"{% endif %}>Queue</a>
+<a href="/?view=log"{% if view == "log" %} aria-current="page"{% endif %}>Log</a>
+</nav>
+<p>The checks compare quantities, not what they refer to, and do not judge meaning. A translation
+without warnings can still be wrong.</p>
+</header>
+<main>
+{% for line in unconfirmed %}
+<section class="message problem">
+<h2>Unconfirmed write</h2>
+<p>Decision {{ line.entry.id }} on {{ line_name(line) }} may or may not have reached the store:
+check it in the store.</p>
+</section>
+{% endfor %}
+
+{% if notice %}
+{% set change = notice.entry.change %}
+<section class="message" role="status">
+<h2>Decision {{ notice.entry.id }} saved on this computer</h2>
+{% if change.after %}
+<p>Nothing was written to a store. For {{ line_name(notice) }}, this would be written:</p>
+{{ version(change.after, change.key.locale) }}
+{% else %}
+<p>Nothing was written to a store. The translation for {{ line_name(notice) }} would be removed.</p>
+{% endif %}
+{% if notice.can_be_undone %}
+{{ undo_form(notice) }}
+{% endif %}
+</section>
+{% endif %}
+
+{% if refused %}
+<section class="message problem" role="status">
+<h2>Decision {{ refused.entry.id }} was not undone</h2>
+{% if refused.entry.status == "LOCAL" %}
+<p>The text or its origin has changed since that decision on {{ line_name(refused) }}.</p>
+{% else %}
+<p>Only decisions saved on this computer, and not written to a store, can be undone here.</p>
+{% endif %}
+</section>
+{% endif %}
+
+{% if gone %}
+<section class="message problem" role="status">
+<h2>Nothing was recorded</h2>
+<p>The text changed after the page was opened: it no longer has a translation.</p>
+</section>
+{% elif changed %}
+<section class="message problem" role="status">
+<h2>Nothing was recorded</h2>
+<p>The text changed after the page was opened. This is the new version:</p>
+</section>
+{{ item_table([focused], "Changed translation") }}
+{% elif confirming %}
+<section class="message problem" role="status">
+<h2>Reject this translation?</h2>
+<p>Rejecting removes it. Automatic translation may add this text again. To
+prevent that, edit the translation instead.</p>
+</section>
+{{ item_table([focused], "Translation to reject", confirming=true) }}
+{% endif %}
+
+{% if view == "queue" %}
+{% if items %}
+{{ item_table(items, "AI-made translations to review, riskiest first: " ~ items | length) }}
+{% elif not focused %}
+<p>No AI-made translations are left to review.</p>
+{% endif %}
+{% elif lines %}
+<table>
+<caption>Decisions, newest first</caption>
+<thead>
+<tr>
+<th scope="col">Decision</th>
+<th scope="col">Text</th>
+<th scope="col">Before</th>
+<th scope="col">After</th>
+<th scope="col">Undo</th>
+</tr>
+</thead>
+<tbody>
+{% for line in lines %}
+{% set entry = line.entry %}
+<tr>
+<th scope="row">
+{{ entry.id }}. {{ entry.change.action | capitalize }}{% if entry.change.undoes %} of decision {{ entry.change.undoes }}{% endif %}
+
+<span class="detail">{{ entry.created_at.strftime("%Y-%m-%d %H:%M") }} UTC</span>
+<span class="detail">{{ statuses[entry.status] }}{% if entry.error %}: {{ entry.error }}{% endif %}</span>
+</th>
+<td>{{ line_name(line) }}</td>
+<td>{{ version(entry.change.before, entry.change.key.locale) }}</td>
+<td>{{ version(entry.change.after, entry.change.key.locale) }}</td>
+<td>{% if line.can_be_undone %}{{ undo_form(line) }}{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p>No decisions yet.</p>
+{% endif %}
+</main>
+</body>
+</html>

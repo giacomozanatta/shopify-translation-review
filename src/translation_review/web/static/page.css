@@ -1,0 +1,177 @@
+:root {
+  color-scheme: light;
+  --ink: #1c2126;
+  --muted: #59636e;
+  --line: #ccd3da;
+  --panel: #f3f5f7;
+  --link: #0b57a4;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 90rem;
+  padding: 1.5rem;
+  color: var(--ink);
+  background: #fff;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+a {
+  color: var(--link);
+}
+
+nav a {
+  margin-right: 1rem;
+}
+
+nav a[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.mode,
+.message {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--link);
+  background: var(--panel);
+}
+
+.message {
+  margin: 1rem 0;
+}
+
+.message.problem {
+  border-left-color: #a3271b;
+}
+
+table {
+  width: 100%;
+  margin-top: 1.5rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+caption {
+  padding-bottom: 0.5rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.75rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--panel);
+}
+
+th:first-child {
+  width: 15%;
+}
+
+th:last-child {
+  width: 7rem;
+}
+
+.detail {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.text {
+  white-space: pre-wrap;
+}
+
+mark {
+  background: #ffe08a;
+  color: inherit;
+}
+
+.warnings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.warnings li + li {
+  margin-top: 0.5rem;
+}
+
+.risk {
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.25rem;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.risk.high {
+  background: #a3271b;
+}
+
+.risk.medium {
+  background: #8a5300;
+}
+
+.risk.low {
+  background: #4b5863;
+}
+
+details {
+  margin-top: 0.5rem;
+}
+
+summary {
+  color: var(--link);
+  cursor: pointer;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.5rem 0;
+  font: inherit;
+}
+
+button {
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--panel);
+}
+
+button.danger {
+  border-color: #a3271b;
+  color: #a3271b;
+}
