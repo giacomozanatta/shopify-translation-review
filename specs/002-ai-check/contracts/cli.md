@@ -4,7 +4,7 @@
 |---------|--------|
 | `serve --ai` | Shows AI results on the page and offers the check. Without `--ai`, nothing about it appears |
 | `ai-check` | Checks the whole queue of the store. Needs the same variables as `serve`, and never writes to the store |
-| `evaluate --ai` | Adds the AI check to the evaluation, on the sample data and `evaluation/ai_cases.json` |
+| `evaluate --ai` | Adds the AI check to the evaluation, on the sample data and `sample_data/ai_cases.json` |
 | `evaluate --ai --record PATH` | Also saves the results on the sample data, for the demo |
 
 `ai-check` prints, before the first call:

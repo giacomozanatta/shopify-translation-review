@@ -44,6 +44,7 @@ strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests/ai", "tests/shopify"]
 
 [tool.coverage.run]
 source = ["translation_review"]

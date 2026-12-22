@@ -115,8 +115,11 @@ def _match_with_other_reading(
 
 
 def _close(first: Decimal | None, second: Decimal | None, dimension: Dimension) -> bool:
-    if first is None or second is None:
-        return False
+    return first is not None and second is not None and amounts_match(first, second, dimension)
+
+
+def amounts_match(first: Decimal, second: Decimal, dimension: Dimension) -> bool:
+    """Whether two amounts in the same base unit are equal, allowing for a rounded conversion."""
     difference = abs(first - second)
     if dimension is Dimension.TEMPERATURE:
         return difference <= _TEMPERATURE_TOLERANCE

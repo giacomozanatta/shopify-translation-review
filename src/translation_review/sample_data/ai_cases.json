@@ -1,0 +1,285 @@
+{
+  "sample_error_words": {
+    "nordvik-alpine-parka, description, nl": {
+      "QUANTITY_MISMATCH": [
+        "2,2 kg"
+      ]
+    },
+    "nordvik-trail-boot, description, it": {
+      "SIZE_CHANGED": [
+        "IT 46"
+      ],
+      "BLOCK_STRUCTURE": [
+        "Waterproof lining"
+      ]
+    },
+    "nordvik-trail-boot, description, nl": {
+      "AMBIGUOUS_NUMBER": [
+        "1.500 kg"
+      ]
+    },
+    "alpenglow-harbour-jacket, description, it": {
+      "MATERIAL_SWAP": [
+        "lana",
+        "cotone"
+      ],
+      "QUANTITY_MISMATCH": [
+        "32 cm"
+      ],
+      "PLACEHOLDER_CHANGED": [
+        "{{ taglia }}"
+      ]
+    },
+    "alpenglow-harbour-jacket, description, nl": {
+      "MEANING": [
+        "Geschikt voor de wasdroger"
+      ]
+    },
+    "nordvik-tarnfell-rain-shell, title, nl": {
+      "NAME_ALTERED": [
+        "Tarnveld"
+      ]
+    },
+    "nordvik-tarnfell-rain-shell, description, it": {
+      "QUANTITY_MISMATCH": [
+        "28 cm"
+      ]
+    },
+    "nordvik-tarnfell-rain-shell, description, nl": {
+      "QUANTITY_MISMATCH": [
+        "86 °C"
+      ]
+    },
+    "nordvik-winter-glove, description, it": {
+      "OUTDATED": [
+        "Works with touchscreens"
+      ]
+    },
+    "nordvik-winter-glove, description, nl": {
+      "OUTDATED": [
+        "Works with touchscreens"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "two-button jacket",
+      "language": "it",
+      "original": "A two-button jacket with a soft collar.",
+      "translation": "Una giacca a un bottone con colletto morbido.",
+      "errors": {
+        "MEANING": [
+          "un bottone"
+        ]
+      },
+      "kept_apart": false
+    },
+    {
+      "name": "do not iron",
+      "language": "nl",
+      "original": "Wash at 30 °C. Do not iron the print.",
+      "translation": "Wassen op 30 °C. Strijk de opdruk.",
+      "errors": {
+        "MEANING": [
+          "Strijk"
+        ]
+      },
+      "kept_apart": false
+    },
+    {
+      "name": "water-repellent",
+      "language": "it",
+      "original": "Water-repellent, not waterproof.",
+      "translation": "Impermeabile, non solo idrorepellente.",
+      "errors": {
+        "MEANING": [
+          "Impermeabile"
+        ]
+      },
+      "kept_apart": false
+    },
+    {
+      "name": "removable hood",
+      "language": "nl",
+      "original": "The hood is removable.",
+      "translation": "De capuchon is vast.",
+      "errors": {
+        "MEANING": [
+          "vast"
+        ]
+      },
+      "kept_apart": false
+    },
+    {
+      "name": "2 in 1",
+      "language": "it",
+      "original": "A 2 in 1 jacket: wear the layers together or apart.",
+      "translation": "Una giacca 2 in 1: porta gli strati insieme o separati.",
+      "errors": {},
+      "kept_apart": false
+    },
+    {
+      "name": "waist in centimetres",
+      "language": "it",
+      "original": "The waist measures 32 in in size M.",
+      "translation": "La vita misura 81 cm nella taglia M.",
+      "errors": {},
+      "kept_apart": false
+    },
+    {
+      "name": "waist in inches as a word",
+      "language": "it",
+      "original": "The waist measures 32 in in size M.",
+      "translation": "La vita misura 32 pollici nella taglia M.",
+      "errors": {},
+      "kept_apart": false
+    },
+    {
+      "name": "sudden rain",
+      "language": "it",
+      "original": "Keeps you dry when the weather turns.",
+      "translation": "Con la pioggia improvvisa resti all'asciutto.",
+      "errors": {},
+      "kept_apart": false
+    },
+    {
+      "name": "head out",
+      "language": "nl",
+      "original": "Throw it on and head out.",
+      "translation": "Aantrekken en naar buiten.",
+      "errors": {},
+      "kept_apart": false
+    },
+    {
+      "name": "socks in pairs",
+      "language": "nl",
+      "original": "Socks for long walks. Pack of 2 pairs.",
+      "translation": "Sokken voor lange wandelingen. Twee paar per verpakking.",
+      "errors": {},
+      "kept_apart": false
+    },
+    {
+      "name": "four pockets",
+      "language": "it",
+      "original": "A four-pocket vest with a zip.",
+      "translation": "Un gilet a due tasche con zip.",
+      "errors": {
+        "MEANING": [
+          "due tasche"
+        ]
+      },
+      "kept_apart": true
+    },
+    {
+      "name": "leather and rubber",
+      "language": "nl",
+      "original": "Leather upper, rubber sole.",
+      "translation": "Bovenwerk van rubber, zool van leer.",
+      "errors": {
+        "MATERIAL_SWAP": [
+          "rubber",
+          "leer"
+        ]
+      },
+      "kept_apart": true
+    },
+    {
+      "name": "machine washable",
+      "language": "it",
+      "original": "Machine washable. Dries fast.",
+      "translation": "Non lavabile in lavatrice. Si asciuga in fretta.",
+      "errors": {
+        "MEANING": [
+          "Non lavabile"
+        ]
+      },
+      "kept_apart": true
+    },
+    {
+      "name": "runs small",
+      "language": "nl",
+      "original": "Runs small: take one size up.",
+      "translation": "Valt groot: neem een maat kleiner.",
+      "errors": {
+        "MEANING": [
+          "groot",
+          "kleiner"
+        ]
+      },
+      "kept_apart": true
+    },
+    {
+      "name": "from 3 years",
+      "language": "it",
+      "original": "For children from 3 years.",
+      "translation": "Per bambini fino a 3 anni.",
+      "errors": {
+        "MEANING": [
+          "fino a"
+        ]
+      },
+      "kept_apart": true
+    },
+    {
+      "name": "snaps and zip",
+      "language": "nl",
+      "original": "The pockets close with snaps, the front with a zip.",
+      "translation": "De zakken sluiten met een rits, de voorkant met drukknopen.",
+      "errors": {
+        "MEANING": [
+          "rits",
+          "drukknopen"
+        ]
+      },
+      "kept_apart": true
+    },
+    {
+      "name": "light to wear",
+      "language": "it",
+      "original": "Light enough to forget you are wearing it.",
+      "translation": "Così leggero che non ti accorgi di averlo addosso.",
+      "errors": {},
+      "kept_apart": true
+    },
+    {
+      "name": "long back",
+      "language": "nl",
+      "original": "Cut long at the back, so your shirt stays covered when you bend down.",
+      "translation": "Door de langere achterkant blijft je shirt bedekt als je bukt.",
+      "errors": {},
+      "kept_apart": true
+    },
+    {
+      "name": "hot days",
+      "language": "it",
+      "original": "A sleeveless top for hot days. Dries within an hour.",
+      "translation": "Una canotta per le giornate calde. Si asciuga in meno di un'ora.",
+      "errors": {},
+      "kept_apart": true
+    },
+    {
+      "name": "laptop",
+      "language": "nl",
+      "original": "Fits a 15 in laptop.",
+      "translation": "Geschikt voor een laptop van 15 inch.",
+      "errors": {},
+      "kept_apart": true
+    },
+    {
+      "name": "inside out",
+      "language": "it",
+      "original": "Wash inside out with similar colours.",
+      "translation": "Lavare al rovescio con capi dello stesso colore.",
+      "errors": {},
+      "kept_apart": true
+    },
+    {
+      "name": "cold wrists",
+      "language": "nl",
+      "original": "No more cold wrists: the cuffs hug your gloves.",
+      "translation": "Nooit meer koude polsen: de manchetten sluiten om je handschoenen.",
+      "errors": {},
+      "kept_apart": true
+    }
+  ]
+}

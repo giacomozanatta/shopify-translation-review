@@ -57,12 +57,12 @@ row).
 
 ## Evaluation case
 
-`evaluation/ai_cases.json`: `original`, `translation`, both languages, `error_words` (the wrong words in the
+`sample_data/ai_cases.json`: `original`, `translation`, both languages, `error_words` (the wrong words in the
 translation, empty if it is correct) and `kept_apart`.
 
 - **Caught**: an AI warning highlights at least part of the `error_words`. `AI_UNSURE` does not count.
 - **False alarm**: any AI warning that highlights no planted error.
 - **Not run**: the call failed.
 
-Translations of the sample data with an error in their words get `error_words` too. Their `labels`, and so
+The same file names the wrong words of the errors in the sample data. Their `labels`, and so
 the baseline of the rules, do not change.

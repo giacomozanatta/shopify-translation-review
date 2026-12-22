@@ -383,6 +383,13 @@ a {
   color: var(--low);
 }
 
+.ai {
+  padding: 0.5rem 1.25rem 0.5rem var(--start);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
 .sides {
   position: relative;
   display: grid;

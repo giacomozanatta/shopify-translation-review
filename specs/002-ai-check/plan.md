@@ -54,13 +54,14 @@ src/translation_review/
 │   ├── instructions.py # model name, instructions, their version, answer format
 │   ├── findings.py     # answer -> warnings: compare facts, check quotes
 │   ├── results.py      # saved results: SQLite for a store, read-only JSON for the demo
-│   └── run.py          # check many: 2 at a time, progress, stop
+│   ├── check.py        # check one text, or many: 2 at a time, stop
+│   └── scoring.py      # errors caught and false alarms of the AI check
 ├── checks/warnings.py  # three new kinds: AI_FACT, AI_MEANING, AI_UNSURE
 ├── review.py           # adds the warnings of a saved result to an item
-├── evaluation.py       # with and without the AI check
+├── evaluation.py       # unchanged: the rules alone
 ├── cli.py              # serve --ai, ai-check, evaluate --ai
 └── web/                # buttons, confirmation and progress page
-evaluation/ai_cases.json                        # invented cases, some kept apart
+src/translation_review/sample_data/ai_cases.json    # invented cases, some kept apart
 src/translation_review/sample_data/ai_results.json  # recorded for the demo
 ```
 

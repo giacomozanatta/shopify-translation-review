@@ -56,6 +56,20 @@
 <span class="tooltip">View in store</span></a>
 {% endmacro %}
 
+{% macro ai_line(item) %}
+{% set result = item.ai_result %}
+<p class="ai">
+{% if not result %}
+AI check not run
+{% elif result.error %}
+AI check not run: {{ result.error }}
+{% else %}
+{% if item.warnings | selectattr("kind", "in", ai_kinds) | list %}AI check{% else %}AI check: nothing found{% endif %}
+ · {{ result.model }} · instructions {{ result.version }} · {{ result.created_at | local_time }}
+{% endif %}
+</p>
+{% endmacro %}
+
 {% macro item_panel(item, focused=false, confirming=false) %}
 {% set translation = item.translation %}
 {% set text = translation.text %}
@@ -84,6 +98,9 @@
 <li><span class="risk {{ level | lower }}">{{ level }}</span> <span>{{ warning.reason }}</span></li>
 {% endfor %}
 </ul>
+{% endif %}
+{% if has_ai %}
+{{ ai_line(item) }}
 {% endif %}
 <div class="sides">
 <section>
