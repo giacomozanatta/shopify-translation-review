@@ -422,7 +422,8 @@ def test_language_tab_limits_the_queue_to_one_language(
         words(row) for row in everything if f"English → {shown}" in row
     ]
     assert all(f"English → {hidden}" not in row for row in items(page))
-    current = re.findall(r'<a [^>]*aria-current="true"[^>]*>(.*?)</a>', page.text)
+    tabs = page.text.partition('aria-label="Languages"')[2].partition("</nav>")[0]
+    current = re.findall(r'<a [^>]*aria-current="true"[^>]*>(.*?)</a>', tabs)
     assert [words(tab) for tab in current] == [f"English → {shown} {len(items(page))}"]
 
 
@@ -472,7 +473,7 @@ def test_chosen_language_is_kept_after_each_action(
         ("risk=high&risk=medium&risk=low&risk=none", ["High", "Medium", "Low", "None"]),
     ],
 )
-def test_risk_filter_shows_items_whose_highest_risk_is_chosen(
+def test_risk_filter_shows_items_with_a_warning_of_a_chosen_level(
     catalogue: Catalogue, log: Log, query: str, expected: list[str]
 ) -> None:
     page = open_page(Decisions(SampleStore(one_item_per_risk(catalogue)), log)).get(f"/?{query}")
@@ -481,8 +482,44 @@ def test_risk_filter_shows_items_whose_highest_risk_is_chosen(
     numbers = re.findall(r'<article.*?value="product-(\d)"', page.text, re.DOTALL)
     shown = [risks[int(number)] for number in numbers]
     assert shown == expected
-    checked = re.findall(r'name="risk" value="(\w+)" checked', page.text)
-    assert checked == [risk.lower() for risk in expected]
+    assert ticked(page) == expected
+
+
+def ticked(page: Response) -> list[str]:
+    links = page.text.partition('aria-label="Risk"')[2].partition("</nav>")[0]
+    return re.findall(r'aria-current="true"[^>]*>(\w+)', links)
+
+
+def test_one_click_on_a_risk_level_shows_or_hides_it(client: TestClient) -> None:
+    def click(page: Response, risk: str) -> Response:
+        links = page.text.partition('aria-label="Risk"')[2].partition("</nav>")[0]
+        match = re.search(rf'href="([^"]*)"[^>]*>{risk}', links)
+        assert match is not None
+        followed: Response = client.get(unescape(match[1]))
+        return followed
+
+    without_high = click(client.get("/?language=it"), "High")
+    assert ticked(without_high) == ["Medium", "Low", "None"]
+    assert without_high.url.params["language"] == "it"
+    assert len(items(without_high)) == 1
+
+    assert ticked(click(without_high, "High")) == ["High", "Medium", "Low", "None"]
+
+
+def test_item_with_two_levels_is_counted_and_found_under_both(
+    catalogue: Catalogue, log: Log
+) -> None:
+    translation = find(catalogue, WRONG_WEIGHT)
+    assert translation is not None
+    text = replace(translation.text, value="1 kg<br>")
+    both = replace(translation, text=text, value="2 kg")
+    store = SampleStore(replace(catalogue, translations=(both,)))
+    client = open_page(Decisions(store, log))
+
+    assert "High 1 Medium 0 Low 1 None 0" in words(client.get("/").text)
+    assert len(items(client.get("/?risk=high"))) == 1
+    assert len(items(client.get("/?risk=low"))) == 1
+    assert len(items(client.get("/?risk=medium&risk=none"))) == 0
 
 
 def one_item_per_risk(catalogue: Catalogue) -> Catalogue:
@@ -526,12 +563,6 @@ def test_language_and_risk_filters_are_combined_and_kept(
     confirm = client.post("/decisions", data=data)
     assert confirm.url.params.get_list("risk") == ["high", "low"]
     assert '<a href="/?language=it&amp;risk=high&amp;risk=low">Cancel</a>' in confirm.text
-
-
-def test_filter_form_does_not_put_the_page_token_in_the_address(client: TestClient) -> None:
-    [filter_form] = re.findall(r'<form method="get".*?</form>', client.get("/").text, re.DOTALL)
-
-    assert "csrf_token" not in filter_form
 
 
 def test_empty_result_says_whether_filters_hide_something(client: TestClient) -> None:

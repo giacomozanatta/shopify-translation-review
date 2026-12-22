@@ -21,7 +21,7 @@ from translation_review.web.filters import (
     Risk,
     filters_from_form,
     filters_from_query,
-    risk_of,
+    risks_of,
 )
 from translation_review.web.highlights import segments
 
@@ -113,7 +113,9 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
                 (language, filters.for_language(language), _count(items, language))
                 for language in (None, Locale.IT, Locale.NL)
             ],
-            "risks": Counter(risk_of(item) for item in items if filters.shows_language(item)),
+            "risks": Counter(
+                risk for item in items if filters.shows_language(item) for risk in risks_of(item)
+            ),
             "focused": focused,
             "gone": focused_key is not None and focused is None,
             "changed": changed is not None,

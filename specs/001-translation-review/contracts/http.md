@@ -32,7 +32,7 @@ Query parameters, all optional:
 |-----------|--------|--------|
 | `view` | `queue` (default), `unknown`, `missing`, `outdated`, `log` | Which list is shown |
 | `language` | `it`, `nl` | Limits the queue to translations into that language; all when absent |
-| `risk` | `high`, `medium`, `low`, `none`, repeatable | Limits the queue to items whose highest severity is one of these; all when absent |
+| `risk` | `high`, `medium`, `low`, `none`, repeatable | Limits the queue to items with a warning of one of these severities, or without warnings for `none`; all when absent |
 | `notice` | log entry id | Shows what that entry wrote or would have written |
 | `changed` | translation key | Shows the "text changed in the store" message for that item |
 | `refused` | log entry id | Shows why an undo of that entry was refused |

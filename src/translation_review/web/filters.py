@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -13,7 +14,7 @@ _Language = Literal[Locale.IT, Locale.NL]
 
 
 class Risk(StrEnum):
-    """The highest severity among an item's warnings."""
+    """The severity of a warning, or none for an item without warnings."""
 
     HIGH = "high"
     MEDIUM = "medium"
@@ -29,7 +30,7 @@ class Filters:
     risks: tuple[Risk, ...] = ()
 
     def shows(self, item: ReviewItem) -> bool:
-        return self.shows_language(item) and (not self.risks or risk_of(item) in self.risks)
+        return self.shows_language(item) and any(self.shows_risk(risk) for risk in risks_of(item))
 
     def shows_language(self, item: ReviewItem) -> bool:
         return self.language in (None, item.translation.locale)
@@ -40,6 +41,10 @@ class Filters:
     def for_language(self, language: Locale | None) -> "Filters":
         return Filters(language, self.risks)
 
+    def toggled(self, risk: Risk) -> "Filters":
+        shown = {other for other in Risk if self.shows_risk(other)}
+        return Filters(self.language, _in_order(shown ^ {risk}))
+
     def url(self, **parameters: str | int) -> str:
         """The page's address with these filters, so that they last from one page to the next."""
         query: list[tuple[str, str | int]] = list(parameters.items())
@@ -49,26 +54,25 @@ class Filters:
         return f"/?{urlencode(query)}" if query else "/"
 
 
-def risk_of(item: ReviewItem) -> Risk:
-    if not item.warnings:
-        return Risk.NONE
-    return Risk[max(warning.kind.severity for warning in item.warnings).name]
+def risks_of(item: ReviewItem) -> set[Risk]:
+    return {Risk[warning.kind.severity.name] for warning in item.warnings} or {Risk.NONE}
 
 
 async def filters_from_query(
     language: Annotated[_Language | None, Query()] = None,
     risk: Annotated[list[Risk] | None, Query()] = None,
 ) -> Filters:
-    return _filters(language, risk)
+    return Filters(language, _in_order(risk or ()))
 
 
 async def filters_from_form(
     language: Annotated[_Language | None, Form()] = None,
     risk: Annotated[list[Risk] | None, Form()] = None,
 ) -> Filters:
-    return _filters(language, risk)
+    return Filters(language, _in_order(risk or ()))
 
 
-def _filters(language: Locale | None, chosen: list[Risk] | None) -> Filters:
-    risks = tuple(risk for risk in Risk if risk in (chosen or ()))
-    return Filters(language, () if len(risks) == len(Risk) else risks)
+def _in_order(chosen: Collection[Risk]) -> tuple[Risk, ...]:
+    """The chosen levels from high to none. Choosing all is the same as choosing no level."""
+    risks = tuple(risk for risk in Risk if risk in chosen)
+    return () if len(risks) == len(Risk) else risks

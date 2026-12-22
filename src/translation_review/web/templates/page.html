@@ -6,15 +6,11 @@
 </div>
 {% endmacro %}
 
-{% macro language_field() %}
+{% macro page_fields() %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 {% if filters.language %}
 <input type="hidden" name="language" value="{{ filters.language }}">
 {% endif %}
-{% endmacro %}
-
-{% macro page_fields() %}
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-{{ language_field() }}
 {% for risk in filters.risks %}
 <input type="hidden" name="risk" value="{{ risk }}">
 {% endfor %}
@@ -188,16 +184,11 @@ without warnings can still be wrong.</p>
 {%- if language %}{{ direction(language) }}{% else %}All languages{% endif %} <span class="count">{{ count }}</span></a>
 {% endfor %}
 </nav>
-<form method="get" action="/" autocomplete="off">
-{{ language_field() }}
-<fieldset>
-<legend>Highest risk</legend>
+<nav class="risks" aria-label="Risk">
 {% for risk in all_risks %}
-<label><input type="checkbox" name="risk" value="{{ risk }}"{% if filters.shows_risk(risk) %} checked{% endif %}> {{ risk | capitalize }} <span class="count">{{ risks[risk] }}</span></label>
+<a href="{{ filters.toggled(risk).url() }}"{% if filters.shows_risk(risk) %} aria-current="true"{% endif %}>{{ risk | capitalize }} <span class="count">{{ risks[risk] }}</span></a>
 {% endfor %}
-</fieldset>
-<button>Apply</button>
-</form>
+</nav>
 </div>
 {% for item in items %}
 {{ item_panel(item) }}
