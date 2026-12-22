@@ -189,6 +189,14 @@ def test_store_behind_a_password_gives_the_page_of_published_products_as_a_previ
     )
 
 
+def test_languages_are_those_enabled_in_the_store_even_if_customers_cannot_see_them() -> None:
+    fake = with_products("Coat")
+    fake.locales = ["en", "nl", "fr"]
+    fake.unpublished = {"nl"}
+
+    assert ShopifyStore(fake.client(), ()).catalogue().languages == (Locale.NL,)
+
+
 def test_language_that_customers_cannot_see_has_no_pages() -> None:
     fake = with_products("Coat")
     fake.unpublished = {"nl"}

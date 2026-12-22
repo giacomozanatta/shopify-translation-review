@@ -4,6 +4,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from translation_review.catalogue import (
+    TRANSLATION_LANGUAGES,
     Catalogue,
     Field,
     Locale,
@@ -15,8 +16,8 @@ from translation_review.catalogue import (
 from translation_review.log import Version
 from translation_review.shopify.client import ShopifyClient
 from translation_review.shopify.operations import (
+    locale_visibility,
     online_pages,
-    published_locales,
     read_product,
     read_products,
     register_translations,
@@ -24,7 +25,6 @@ from translation_review.shopify.operations import (
 )
 from translation_review.stores import StoreError
 
-_LANGUAGES = (Locale.IT, Locale.NL)
 # Reading a large store takes several requests, too slow to repeat for every page view.
 _READ_AGAIN_AFTER_SECONDS = 300
 
@@ -43,6 +43,7 @@ class ShopifyStore:
         self._now = now
         self._products: dict[str, dict[str, Any]] = {}
         self._product_pages: dict[tuple[str, Locale], str] = {}
+        self._languages: tuple[Locale, ...] = ()
         self._read_at: float | None = None
 
     def catalogue(self) -> Catalogue:
@@ -53,8 +54,11 @@ class ShopifyStore:
     def sync(self) -> None:
         """Read the whole store now."""
         products = {product["resourceId"]: product for product in read_products(self._client)}
-        self._product_pages = _product_pages(
-            online_pages(self._client), published_locales(self._client)
+        addresses = online_pages(self._client)
+        visibility = locale_visibility(self._client)
+        self._product_pages = _product_pages(addresses, visibility)
+        self._languages = tuple(
+            language for language in TRANSLATION_LANGUAGES if language in visibility
         )
         self._products = products
         self._read_at = self._now()
@@ -93,7 +97,7 @@ class ShopifyStore:
         for position, product in enumerate(self._products.values()):
             fields = _texts(product, position)
             texts += fields.values()
-            for locale in _LANGUAGES:
+            for locale in TRANSLATION_LANGUAGES:
                 translations += [
                     Translation(
                         fields[entry["key"]],
@@ -110,18 +114,21 @@ class ShopifyStore:
             tuple(translations),
             self._protected_names,
             product_pages=self._product_pages,
+            languages=self._languages,
         )
 
 
-def _product_pages(addresses: dict[str, str], published: set[str]) -> dict[tuple[str, Locale], str]:
+def _product_pages(
+    addresses: dict[str, str], visibility: dict[str, bool]
+) -> dict[tuple[str, Locale], str]:
     """The store shows a page in another language when its path starts with the language."""
     pages = {}
     for product_id, address in addresses.items():
         parts = urlsplit(address)
         # The page links to these, so an address of another kind is left out.
         if parts.scheme == "https" and parts.path.startswith("/products/"):
-            for locale in _LANGUAGES:
-                if locale in published:
+            for locale in TRANSLATION_LANGUAGES:
+                if visibility.get(locale):
                     in_language = parts._replace(path=f"/{locale}{parts.path}", query="")
                     pages[product_id, locale] = in_language.geturl()
     return pages

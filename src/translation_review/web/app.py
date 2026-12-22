@@ -14,11 +14,17 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from translation_review.catalogue import Field, Locale, Source, TranslationKey
+from translation_review.catalogue import (
+    TRANSLATION_LANGUAGES,
+    Field,
+    Locale,
+    Source,
+    TranslationKey,
+)
 from translation_review.checks.warnings import WarningKind
 from translation_review.decisions import Decisions, TextChanged, UndoRefused
 from translation_review.log import Action, Status
-from translation_review.review import LogLine, ReviewItem, log_lines, queue, review
+from translation_review.review import LogLine, ReviewItem, log_lines, missing, queue, review
 from translation_review.stores import StoreError
 from translation_review.web.changes import changes
 from translation_review.web.filters import (
@@ -72,7 +78,11 @@ _ABOUT_HTML = frozenset(
 
 class View(StrEnum):
     QUEUE = "queue"
+    MISSING = "missing"
     HISTORY = "history"
+
+
+_TITLES = {View.QUEUE: "To review", View.MISSING: "Missing", View.HISTORY: "History"}
 
 
 class Mode(Enum):
@@ -139,6 +149,10 @@ def create_app(
         focused_key = changed or confirm_reject
         focused = None if focused_key is None else _item(decisions, _parse_key(focused_key))
         items = queue(local.catalogue) if view is View.QUEUE else []
+        absent = missing(local.catalogue) if view is View.MISSING else []
+        locales = Counter(
+            [item.translation.locale for item in items] + [text.locale for text in absent]
+        )
         lines = log_lines(local, decisions.log)
         # A write is listed once, by its outcome.
         with_outcome = {line.entry.outcome_of for line in lines}
@@ -154,12 +168,20 @@ def create_app(
             "filters": filters,
             "items": [item for item in items if item != focused and filters.shows(item)],
             "waiting": len(items),
+            "missing": [text for text in absent if filters.shows_language(text.locale)],
             "tabs": [
-                (language, filters.for_language(language), _count(items, language))
-                for language in (None, Locale.IT, Locale.NL)
+                (
+                    language,
+                    filters.for_language(language),
+                    locales.total() if language is None else locales[language],
+                )
+                for language in (None, *TRANSLATION_LANGUAGES)
             ],
             "risks": Counter(
-                risk for item in items if filters.shows_language(item) for risk in risks_of(item)
+                risk
+                for item in items
+                if filters.shows_language(item.translation.locale)
+                for risk in risks_of(item)
             ),
             "focused": focused,
             "gone": focused_key is not None and focused is None,
@@ -245,6 +267,7 @@ def _templates() -> Jinja2Templates:
         done=_DONE,
         description=Field.DESCRIPTION,
         all_risks=list(Risk),
+        titles=_TITLES,
     )
     return templates
 
@@ -303,7 +326,3 @@ def _parse_key(text: str) -> TranslationKey:
 
 def _redirect(filters: Filters, **parameters: str | int) -> RedirectResponse:
     return RedirectResponse(filters.url(**parameters), status_code=303)
-
-
-def _count(items: list[ReviewItem], language: Locale | None) -> int:
-    return sum(language in (None, item.translation.locale) for item in items)

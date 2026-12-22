@@ -127,7 +127,7 @@ def test_store_markup_is_shown_as_escaped_text(client: TestClient) -> None:
 
 
 def test_page_uses_only_its_own_stylesheet(client: TestClient) -> None:
-    for path in ("/", "/?view=history"):
+    for path in ("/", "/?view=missing", "/?view=history"):
         page = client.get(path).text
         [link] = re.findall(r"<link [^>]*>", page)
         assert re.fullmatch(r'<link rel="stylesheet" href="/page\.css\?v=\w+">', link)
@@ -202,7 +202,7 @@ def test_every_page_shows_the_mode_and_the_store(
 ) -> None:
     client = open_page(decisions, mode)
 
-    for path in ("/", "/?view=history"):
+    for path in ("/", "/?view=missing", "/?view=history"):
         header = client.get(path).text.partition("</header>")[0]
         assert f"{badge} Example store" in words(header)
 
@@ -538,7 +538,7 @@ def test_unconfirmed_write_is_shown_on_every_view(
     assert "Unconfirmed" not in client.get("/").text
     started = log.record_started(approved.change)
 
-    for path in ("/", "/?view=history"):
+    for path in ("/", "/?view=missing", "/?view=history"):
         text = words(client.get(path).text)
         assert "Unconfirmed" in text
         assert "check it in the store" in text
@@ -886,3 +886,67 @@ def test_outdated_reviewed_translation_shows_its_origin_and_warning(
     assert len(listed) == 1
     assert "Human-reviewed" in listed[0]
     assert "changed after" in listed[0]
+
+
+def test_missing_text_is_a_closed_line_that_opens_to_the_original(
+    catalogue: Catalogue, log: Log
+) -> None:
+    kept = tuple(t for t in catalogue.translations if t.key != WRONG_WEIGHT)
+    pages = {("coat", Locale.IT): "https://example.com/it/products/coat"}
+    changed = replace(catalogue, translations=kept, product_pages=pages)
+
+    page = open_page(Decisions(SampleStore(changed), log)).get("/?view=missing")
+
+    [item] = [item for item in items(page) if "Warm Coat" in item]
+    line, _, details = item.partition("</summary>")
+    assert '<details class="body">' in item
+    assert words(line).endswith("Warm Coat Description English → Italian")
+    assert "<p>Weighs 2.2 lb</p>" in details
+    assert "&lt;p&gt;" in details
+    assert "Show HTML" in details
+    assert " checked" not in details
+    assert "View in store" in item
+    assert "<form" not in item
+    assert 'aria-label="Risk"' not in page.text
+    assert "Automatic checks" not in page.text
+
+
+def test_missing_texts_are_limited_to_the_language_chosen_on_any_page(client: TestClient) -> None:
+    page = client.get("/?view=missing&language=nl")
+
+    assert len(items(page)) == 1
+    assert "All languages 2 English → Italian 1 English → Dutch 1" in words(page.text)
+    assert 'href="/?view=missing&amp;language=it"' in page.text
+    assert 'href="/?view=missing&amp;language=nl"' in client.get("/?language=nl").text
+    assert 'href="/?language=nl"' in page.text
+
+
+def test_rejected_translation_is_missing_until_the_reject_is_undone(
+    client: TestClient, decisions: Decisions
+) -> None:
+    before = len(items(client.get("/?view=missing")))
+
+    entry = decisions.reject(WRONG_WEIGHT, form(client, decisions, WRONG_WEIGHT)["fingerprint"])
+    assert len(items(client.get("/?view=missing"))) == before + 1
+
+    decisions.undo(entry)
+    assert len(items(client.get("/?view=missing"))) == before
+
+
+def test_page_says_when_nothing_is_missing(catalogue: Catalogue, log: Log) -> None:
+    store = SampleStore(replace(catalogue, languages=()))
+
+    page = open_page(Decisions(store, log)).get("/?view=missing")
+
+    assert items(page) == []
+    assert "Nothing is missing" in words(page.text)
+
+
+def test_markup_of_a_missing_text_is_escaped(catalogue: Catalogue, log: Log) -> None:
+    texts = tuple(replace(t, value="<b>x</b><script>alert(1)</script>") for t in catalogue.texts)
+    store = SampleStore(replace(catalogue, texts=texts, translations=()))
+
+    page = open_page(Decisions(store, log)).get("/?view=missing").text
+
+    assert "<script" not in page
+    assert "&lt;script&gt;</span>alert(1)" in page

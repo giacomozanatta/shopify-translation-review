@@ -27,8 +27,8 @@ Open `http://127.0.0.1:8000`. Expected:
 - The word "correct" appears nowhere; the limits statement is visible.
 - Approve, edit and reject (after the reject warning) are each named in one line with an undo; undo
   restores the previous text and source; stopping and restarting keeps all of it.
-- The unknown, missing, outdated and history views list the sample entries described in
-  [contracts/sample-data.md](contracts/sample-data.md).
+- "Missing" lists the Dutch description of the Nordvik Duo Jacket, and any translation just rejected.
+- History lists each decision on one line.
 
 ## 2. Local security
 

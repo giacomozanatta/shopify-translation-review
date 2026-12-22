@@ -128,9 +128,15 @@ amount; temperature by at most 1 °C; percentages and plain numbers exactly equa
 Sort key (FR-014): highest severity descending, warning count descending, then `position`,
 `field`, `locale`. Items without warnings last.
 
-Views: `queue` (source `AUTO_TRANSLATED`, or any source with `outdated = true`), `unknown` (source `UNKNOWN`), `missing` (no
-translation), `outdated` (any source, `outdated = true`). `MANUAL` appears in
-`queue` only when outdated, and never in `unknown` (FR-017, FR-018).
+Views: `queue` (source `AUTO_TRANSLATED`, or any source with `outdated = true`), `unknown` (source `UNKNOWN`),
+`missing` (below). `MANUAL` appears in `queue` only when outdated, and never in `unknown` (FR-017).
+
+### MissingText
+
+A (`ProductText`, `Locale`) pair without a `Translation`, for each `Locale` in the catalogue's `languages`:
+the translation languages enabled in the store, or both in the sample data (FR-018). It is computed
+from the catalogue as the decisions leave it, so a rejected translation is missing and an undone
+reject is not. Sort key: `position`, `field`, `locale`.
 
 ## Decision log (SQLite)
 

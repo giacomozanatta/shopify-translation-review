@@ -134,27 +134,33 @@ from a fresh clone and reach the queue in at most 3 commands.
 
 ---
 
-### User Story 4 - Missing and outdated translations (Priority: P2)
+### User Story 4 - Missing translations (Priority: P2)
 
-The reviewer sees, in separate lists, which product texts have no translation in a language,
-and which translations are outdated because the original changed after they were made.
+The reviewer sees which product texts have no translation in a language, on their own page, "Missing".
+Outdated translations need no list of their own, because they are in the queue (FR-017).
 
-**Why this priority**: Gaps and stale texts are common and easy to fix once visible, but are not
-the main risk the tool targets.
+**Why this priority**: Gaps are common and easy to fix once visible, but are not the main risk the
+tool targets.
 
-**Independent Test**: The sample data includes missing and outdated translations; confirm each
-appears in its list and nowhere is a missing translation shown as a reviewable item.
+**Independent Test**: In the demo, "Missing" lists one text: the Dutch description of the Nordvik Duo
+Jacket. Reject a translation and confirm that it is listed too, and undo to confirm that it leaves.
 
 **Acceptance Scenarios**:
 
-1. **Given** a product text with no Dutch translation, **When** the reviewer opens the missing
-   list, **Then** the text appears with its field and the missing language.
-2. **Given** an AI-made translation whose original changed after it was made, **When** the
-   reviewer opens the outdated list, **Then** it appears there, and it also appears in the queue
-   with an "outdated" warning.
-3. **Given** a human-reviewed translation whose original changed after it was made, **When** the
-   reviewer opens the outdated list, **Then** it appears there with its origin shown, and it also
-   appears in the queue with an "outdated" warning.
+1. **Given** a product text with no Dutch translation, **When** the reviewer opens "Missing", **Then**
+   the text is one closed line with its product, field and language, which opens to the original.
+2. **Given** a product with no translations at all, **When** the reviewer opens "Missing", **Then** its
+   title and description are each listed once per language.
+3. **Given** the reviewer rejects a translation, **When** they open "Missing", **Then** the text is
+   listed, and an undo of the reject takes it off the list and back to the queue.
+4. **Given** a language chosen on one page, **When** the reviewer opens the other, **Then** the same
+   language is chosen there.
+5. **Given** a store where Dutch is not enabled, **When** the reviewer opens "Missing", **Then** no
+   Dutch text is listed.
+6. **Given** a translation that is empty, **When** the reviewer opens "Missing", **Then** it is not
+   listed, because it is in the queue with its warning.
+7. **Given** every text has its translations, **When** the reviewer opens "Missing", **Then** the page
+   says "Nothing is missing".
 
 ---
 
@@ -223,7 +229,7 @@ false alarms.
 - A tag the structure rules do not name (for example `div` or `img`) gives no warning when added
   or removed.
 - An outdated human-reviewed translation keeps its human-reviewed origin until a person reviews
-  it; it appears in the queue and in the outdated list.
+  it; it appears in the queue.
 - Writing is requested for a store that is not the allowed store: the write is refused and
   nothing is changed.
 - The store cannot be reached or refuses the write: the reviewer is told, and the attempt is
@@ -305,8 +311,12 @@ false alarms.
 - **FR-017**: The queue MUST show AI-made translations, and outdated translations of every origin
   with the outdated warning and their origin. It MUST offer an unknown-origin filter.
   Human-reviewed translations that are not outdated MUST NOT appear in the queue.
-- **FR-018**: Separate lists MUST show texts with no translation per language, and outdated
-  translations of every origin, human-reviewed included.
+- **FR-018**: A separate page, "Missing", MUST list each product text that has no translation in a
+  language enabled in the store, in the order product, field, language. Each is a closed line with the
+  columns of the queue that apply (FR-015), and opens to the original, with its HTML on demand
+  (FR-027). It has the language filter of the queue, with the number of missing texts per language, and
+  the link of FR-040. It has no warnings, no risk filter and no decisions. A text that is empty in the
+  original is not missing.
 
 **Decisions**
 

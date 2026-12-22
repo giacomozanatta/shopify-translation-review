@@ -3,7 +3,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from hashlib import sha256
 
-from translation_review.catalogue import Catalogue, Field, Source, Translation
+from translation_review.catalogue import (
+    Catalogue,
+    Field,
+    Locale,
+    ProductText,
+    Source,
+    Translation,
+    TranslationKey,
+)
 from translation_review.checks import check_translation
 from translation_review.checks.warnings import Warning
 from translation_review.log import Log, LogEntry, LogView
@@ -16,6 +24,14 @@ class ReviewItem:
     translation: Translation
     warnings: tuple[Warning, ...]
     fingerprint: str
+
+
+@dataclass(frozen=True)
+class MissingText:
+    """A text without a translation in a language that it should have one in."""
+
+    text: ProductText
+    locale: Locale
 
 
 @dataclass(frozen=True)
@@ -53,6 +69,18 @@ def queue(catalogue: Catalogue) -> list[ReviewItem]:
         if translation.source is Source.AUTO_TRANSLATED or translation.outdated
     ]
     return sorted(items, key=_risk_order)
+
+
+def missing(catalogue: Catalogue) -> list[MissingText]:
+    """The texts to translate, by product, field and language."""
+    translated = {translation.key for translation in catalogue.translations}
+    texts = sorted(catalogue.texts, key=lambda text: (text.position, _FIELD_ORDER[text.field]))
+    return [
+        MissingText(text, locale)
+        for text in texts
+        for locale in catalogue.languages
+        if TranslationKey(text.product_id, text.field, locale) not in translated
+    ]
 
 
 def log_lines(view: LogView, log: Log) -> list[LogLine]:

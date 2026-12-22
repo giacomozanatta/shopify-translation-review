@@ -30,10 +30,12 @@ class Filters:
     risks: tuple[Risk, ...] = ()
 
     def shows(self, item: ReviewItem) -> bool:
-        return self.shows_language(item) and any(self.shows_risk(risk) for risk in risks_of(item))
+        return self.shows_language(item.translation.locale) and any(
+            self.shows_risk(risk) for risk in risks_of(item)
+        )
 
-    def shows_language(self, item: ReviewItem) -> bool:
-        return self.language in (None, item.translation.locale)
+    def shows_language(self, locale: Locale) -> bool:
+        return self.language in (None, locale)
 
     def shows_risk(self, risk: Risk) -> bool:
         return not self.risks or risk in self.risks

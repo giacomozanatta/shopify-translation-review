@@ -14,7 +14,7 @@ query { __type(name: "TranslationSource") { enumValues { name } } }
 _LOCALES = """
 query { shopLocales { locale primary } }
 """
-_PUBLISHED_LOCALES = """
+_LOCALE_VISIBILITY = """
 query { shopLocales { locale published } }
 """
 _ONLINE_PAGES = """
@@ -96,10 +96,10 @@ def shop_locales(client: ShopifyClient) -> dict[str, bool]:
     return {locale["locale"]: locale["primary"] for locale in locales}
 
 
-def published_locales(client: ShopifyClient) -> set[str]:
-    """The locales that customers can see."""
-    locales = client.query("shopLocales", _PUBLISHED_LOCALES)["shopLocales"]
-    return {locale["locale"] for locale in locales if locale["published"]}
+def locale_visibility(client: ShopifyClient) -> dict[str, bool]:
+    """The enabled locales, each with whether customers can see it."""
+    locales = client.query("shopLocales", _LOCALE_VISIBILITY)["shopLocales"]
+    return {locale["locale"]: locale["published"] for locale in locales}
 
 
 def online_pages(client: ShopifyClient) -> dict[str, str]:
