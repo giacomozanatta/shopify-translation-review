@@ -68,9 +68,13 @@
 <details class="body"{% if item.warnings or focused %} open{% endif %}>
 <summary>
 <h3>{{ text.product_title }}</h3>
-<span class="detail">{{ fields[text.field] }} · {{ direction(translation.locale) }} · {{ origins[translation.source] }}</span>
-{% if not item.warnings %}
-<span class="detail end">No warnings found</span>
+<span>{{ fields[text.field] }}</span>
+<span>{{ direction(translation.locale) }}</span>
+<span>{{ origins[translation.source] }}</span>
+{% if item.warnings %}
+<span class="status">{{ item.warnings | length }} warning{% if item.warnings | length > 1 %}s{% endif %}</span>
+{% else %}
+<span class="status">No warnings found</span>
 {% endif %}
 </summary>
 {% if item.warnings %}
@@ -158,6 +162,7 @@
 </head>
 <body>
 <header class="top">
+<div class="bar">
 <h1>Translation Review</h1>
 <nav aria-label="Views">
 <a href="{{ filters.url() }}"{% if view == "queue" %} aria-current="page"{% endif %}>To review</a>
@@ -171,6 +176,7 @@
 <button>Sync</button>
 </form>
 {% endif %}
+</div>
 </header>
 <main>
 {% if synced %}

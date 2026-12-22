@@ -872,5 +872,5 @@ def test_outdated_reviewed_translation_shows_its_origin_and_warning(
     listed = [words(item) for item in items(client.get("/?language=it")) if "Boots" in item]
 
     assert len(listed) == 1
-    assert "human-reviewed" in listed[0]
+    assert "Human-reviewed" in listed[0]
     assert "changed after" in listed[0]

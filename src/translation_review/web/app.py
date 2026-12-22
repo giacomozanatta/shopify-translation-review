@@ -43,8 +43,8 @@ _FIELDS = {Field.TITLE: "Title", Field.DESCRIPTION: "Description"}
 _LANGUAGES = {Locale.EN: "English", Locale.IT: "Italian", Locale.NL: "Dutch"}
 _ORIGINS = {
     Source.AUTO_TRANSLATED: "AI-made",
-    Source.MANUAL: "human-reviewed",
-    Source.UNKNOWN: "unknown",
+    Source.MANUAL: "Human-reviewed",
+    Source.UNKNOWN: "Unknown origin",
 }
 _STATUSES = {
     Status.LOCAL: "Saved locally",

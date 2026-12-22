@@ -267,7 +267,7 @@ def test_approved_translation_returns_when_its_original_changes_until_approved_a
     after = client.post("/sync", data=hidden_fields(page.partition('action="/sync"')[2]))
     item = item_named(after.text, f"{name} II")
     assert item is not None
-    assert "human-reviewed" in item
+    assert "Human-reviewed" in item
     assert "changed after" in item
 
     after = client.post("/decisions", data=hidden_fields(item) | {"action": "approve"})
