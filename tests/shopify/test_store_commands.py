@@ -185,6 +185,22 @@ def test_serve_says_once_when_names_are_not_checked(
     assert said == (0 if listed else 1)
 
 
+def test_sync_button_shows_a_change_made_in_the_store(
+    served: tuple[FakeStore, TestClient],
+) -> None:
+    store, client = served
+    next(iter(store.products.values()))["title"] = "Renamed in the store"
+    page = client.get("/").text
+    assert "Renamed in the store" not in page
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page)
+    assert token is not None
+
+    after = client.post("/sync", data={"csrf_token": token[1]})
+
+    assert "Renamed in the store" in after.text
+    assert store.mutations == []
+
+
 def test_serve_does_not_accept_writing_yet() -> None:
     with pytest.raises(SystemExit) as exit_info:
         main(["serve", "--write"], transport=FakeStore())

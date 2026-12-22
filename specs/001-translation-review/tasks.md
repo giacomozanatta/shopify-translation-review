@@ -195,6 +195,7 @@ products.
 - [ ] T088 [US1] On the development store: `sample load --write`, `serve`, compare with the demo queue, `sample reset --write`; note the results in the pull request
 - [X] T104 [US2] `src/translation_review/log.py`: `original_digest` column, added to existing files when they are opened; `replay` skips decisions whose original or translation changed (FR-036). Tests in `tests/test_log.py`, `tests/test_decisions.py` and `tests/test_web.py`: approve, edit and reject, each followed by a change of the original and of the translation; undo
 - [X] T105 [US1] Protected names from `protected-names.txt` in `src/translation_review/config.py` and `src/translation_review/cli.py`; the environment variable for them is removed. Tests in `tests/test_config.py` and `tests/shopify/test_store_commands.py`
+- [X] T106 [US1] Sync button (FR-038): `ShopifyStore.sync` in `src/translation_review/shopify/store.py`, `POST /sync` in `src/translation_review/web/app.py`, shown only by `serve`. Tests in `tests/shopify/test_store_read.py`, `tests/shopify/test_store_commands.py` and `tests/test_web.py`
 - [X] T089 Run `scripts/check.sh`, push, confirm CI green, open the pull request
 
 **Checkpoint**: the tool reads a real store safely.

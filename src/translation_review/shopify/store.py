@@ -35,11 +35,13 @@ class ShopifyStore:
 
     def catalogue(self) -> Catalogue:
         if self._read_at is None or self._now() - self._read_at >= _READ_AGAIN_AFTER_SECONDS:
-            self._products = {
-                product["resourceId"]: product for product in read_products(self._client)
-            }
-            self._read_at = self._now()
+            self.sync()
         return self._as_catalogue()
+
+    def sync(self) -> None:
+        """Read the whole store now."""
+        self._products = {product["resourceId"]: product for product in read_products(self._client)}
+        self._read_at = self._now()
 
     def refresh(self, product_id: str) -> None:
         product = read_product(self._client, product_id)

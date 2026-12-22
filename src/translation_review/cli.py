@@ -172,7 +172,7 @@ def _serve(
         "written to the store."
     )
     print(f"Open http://{_HOST}:{port} in a browser. Press Ctrl+C to stop.")
-    run_server(create_app(decisions, mode), host=_HOST, port=port)
+    run_server(create_app(decisions, mode, sync=store.sync), host=_HOST, port=port)
     return 0
 
 

@@ -610,3 +610,46 @@ def test_store_problem_is_shown_without_recording_anything(
     assert "translatableResource: Access denied (ACCESS_DENIED)" in response.text
     assert response.headers["Content-Security-Policy"] == POLICY
     assert log.entries() == []
+
+
+def test_sync_reads_the_store_and_keeps_the_view_and_filters(decisions: Decisions) -> None:
+    synced: list[bool] = []
+    app = create_app(decisions, "Dry run", sync=lambda: synced.append(True))
+    client = TestClient(app, base_url="http://127.0.0.1")
+    page = client.get("/?view=log&language=it&risk=high").text
+    [sync_form] = re.findall(r'<form method="post" action="/sync".*?</form>', page, re.DOTALL)
+    assert "Sync" in words(sync_form)
+    data = dict(re.findall(r'name="(\w+)" value="([^"]*)"', sync_form))
+    assert synced == []
+
+    response = client.post("/sync", data=data)
+
+    assert synced == [True]
+    assert response.status_code == 200
+    parameters = dict(response.url.params)
+    assert parameters == {"view": "log", "synced": "1", "language": "it", "risk": "high"}
+    assert "The store was read again" in words(response.text)
+
+
+def test_sync_without_the_page_token_reads_nothing(decisions: Decisions) -> None:
+    synced: list[bool] = []
+    app = create_app(decisions, "Dry run", sync=lambda: synced.append(True))
+
+    assert TestClient(app, base_url="http://127.0.0.1").post("/sync").status_code == 403
+    assert synced == []
+
+
+def test_failed_sync_shows_the_store_problem(decisions: Decisions) -> None:
+    def fail() -> None:
+        raise StoreError("translatableResources: HTTP 503")
+
+    client = TestClient(create_app(decisions, "Dry run", sync=fail), base_url="http://127.0.0.1")
+    response = client.post("/sync", data={"csrf_token": token(client)})
+
+    assert response.status_code == 502
+    assert "HTTP 503" in response.text
+
+
+def test_sync_is_not_offered_without_a_store(client: TestClient) -> None:
+    assert "/sync" not in client.get("/").text
+    assert client.post("/sync", data={"csrf_token": token(client)}).status_code == 404

@@ -322,6 +322,10 @@ false alarms.
 - **FR-037**: Decisions made in dry run MUST NOT hide items or change what is shown when the tool
   runs with writing enabled.
 
+- **FR-038**: With a store, the page MUST have a button that reads the whole store again at once and
+  then shows the same view and filters. It changes nothing in the store or the log. The offline demo
+  has no such button.
+
 **Store safety**
 
 - **FR-025**: By default (dry run) the tool MUST NOT write to any store; after each decision it

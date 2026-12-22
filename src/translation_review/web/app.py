@@ -55,8 +55,11 @@ class View(StrEnum):
     LOG = "log"
 
 
-def create_app(decisions: Decisions, mode: str) -> FastAPI:
-    """The review page. The mode tells the reviewer what happens to their decisions."""
+def create_app(decisions: Decisions, mode: str, sync: Callable[[], None] | None = None) -> FastAPI:
+    """The review page. The mode tells the reviewer what happens to their decisions.
+
+    With a sync function, which reads the store again, the page has a button for it.
+    """
     # The generated API pages load scripts from another site.
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     csrf_token = secrets.token_urlsafe()
@@ -100,6 +103,7 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
         refused: int | None = None,
         changed: str | None = None,
         confirm_reject: str | None = None,
+        synced: bool = False,
     ) -> HTMLResponse:
         local = decisions.view()
         focused_key = changed or confirm_reject
@@ -110,6 +114,8 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
         context = {
             "csrf_token": csrf_token,
             "mode": mode,
+            "can_sync": sync is not None,
+            "synced": synced,
             "view": view,
             "filters": filters,
             "items": [item for item in items if item != focused and filters.shows(item)],
@@ -170,6 +176,16 @@ def create_app(decisions: Decisions, mode: str) -> FastAPI:
             return _redirect(filters, notice=decisions.undo(entry).id)
         except UndoRefused:
             return _redirect(filters, refused=entry.id)
+
+    if sync is not None:
+
+        @app.post("/sync", dependencies=[Depends(require_token)])
+        async def read_store_again(
+            filters: Annotated[Filters, Depends(filters_from_form)],
+            view: Annotated[View, Form()] = View.QUEUE,
+        ) -> RedirectResponse:
+            sync()
+            return _redirect(filters, view=view, synced=1)
 
     @app.get("/page.css")
     async def stylesheet() -> FileResponse:

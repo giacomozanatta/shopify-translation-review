@@ -91,8 +91,9 @@ uv run --env-file .env translation-review serve
 
 `verify-store` checks on a temporary product that the store keeps the source of a translation and
 marks it as outdated when the original changes. `sample load` creates the sample products as drafts,
-and `sample reset --write` deletes them. `serve` never changes the store. It reads the store again
-every five minutes, and reads a product again before each decision on it.
+and `sample reset --write` deletes them. `serve` never changes the store. When a page is loaded, it
+reads the store again if the last read is more than five minutes old. The button "Sync with the
+store" reads it at once. A product is also read again before each decision on it.
 
 A decision counts only for the original and the translation it was made on. If either changes in the
 store, the translation returns to the queue with its current text and warnings, and the decision

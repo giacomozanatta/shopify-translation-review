@@ -109,3 +109,33 @@ def test_refresh_drops_a_product_deleted_from_the_store() -> None:
     store.refresh("gid://shopify/Product/1")
 
     assert titles(store) == ["Boots"]
+
+
+def test_sync_reads_the_whole_store_at_once_and_restarts_the_five_minutes() -> None:
+    fake = with_products("Coat")
+    clock = [0.0]
+    store = ShopifyStore(fake.client(), (), now=lambda: clock[0])
+    store.catalogue()
+    fake.products["gid://shopify/Product/1"]["title"] = "New coat"
+    fake._create({"product": {"title": "Boots"}})
+
+    clock[0] = 200
+    store.sync()
+
+    assert titles(store) == ["New coat", "Boots"]
+    clock[0] = 499
+    store.catalogue()
+    assert len(fake.requests) == 2
+    assert fake.mutations == []
+
+
+def test_failed_sync_keeps_what_was_read_before() -> None:
+    fake = with_products("Coat")
+    store = ShopifyStore(fake.client(), ())
+    store.catalogue()
+    fake.answers = [httpx.Response(403)]
+
+    with pytest.raises(StoreError):
+        store.sync()
+
+    assert titles(store) == ["Coat"]

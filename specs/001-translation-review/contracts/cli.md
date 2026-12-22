@@ -37,7 +37,7 @@ decisions are logged locally (`var/<store address>.sqlite3`) and nothing is writ
 `--write`, each decision is logged as `STARTED`, written to the store, then logged as `WRITTEN`
 or `FAILED` (data-model.md). The page always shows which mode is active and any unconfirmed
 write. `--write` is not accepted until writing decisions is built. The store is read at the start and
-then at most every five minutes; a product is read again before each decision on it. Exits 3 if the
+then at most every five minutes, or when the reviewer presses the sync button; a product is read again before each decision on it. Exits 3 if the
 main language is not English or neither Italian nor Dutch is enabled.
 
 The protected names are read at the start from `protected-names.txt` in the current folder, UTF-8,
