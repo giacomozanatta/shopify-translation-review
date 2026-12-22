@@ -38,13 +38,14 @@ class Case:
     outdated: bool = False
     protected_names: tuple[str, ...] = ()
     is_sample: bool = False
+    field: Field = Field.DESCRIPTION
 
     @property
     def texts(self) -> TextPair:
         return TextPair(self.original, self.translation, Locale.EN, self.language)
 
     def rule_warnings(self) -> tuple[Warning, ...]:
-        text = ProductText(self.name, self.name, 0, Field.DESCRIPTION, self.original, "")
+        text = ProductText(self.name, self.name, 0, self.field, self.original, "")
         translation = Translation(
             text, self.language, self.translation, Source.AUTO_TRANSLATED, self.outdated
         )
@@ -96,6 +97,7 @@ def sample_cases(catalogue: Catalogue) -> list[Case]:
             outdated=translation.outdated,
             protected_names=catalogue.protected_names,
             is_sample=True,
+            field=translation.text.field,
         )
         for translation in catalogue.translations
     ]

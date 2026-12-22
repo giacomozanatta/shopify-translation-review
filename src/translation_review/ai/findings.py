@@ -40,7 +40,8 @@ def findings(answer: Mapping[str, Any], original: str, translation: str) -> list
         original_facts = [_Fact(**fact) for fact in answer["original_facts"]]
         translation_facts = [_Fact(**fact) for fact in answer["translation_facts"]]
         kind = _VERDICTS[answer["meaning"]]
-        reason = str(answer["reason"])
+        # The model sometimes escapes quotation marks twice.
+        reason = str(answer["reason"]).replace('\\"', '"')
         quotes = [*answer["original_quotes"]], [*answer["translation_quotes"]]
     except (KeyError, TypeError) as error:
         raise ModelError("no answer in the expected format") from error

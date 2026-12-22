@@ -1,8 +1,10 @@
 from fakes import FakeModel, answer, fact, failing
 
 from translation_review.ai.check import check
-from translation_review.ai.scoring import Case, PlantedError, load_cases, score, table
+from translation_review.ai.scoring import Case, PlantedError, load_cases, sample_cases, score, table
 from translation_review.catalogue import Locale
+from translation_review.evaluation import evaluate
+from translation_review.sample_data import load_catalogue
 
 SWAPPED = Case(
     "swapped",
@@ -79,3 +81,17 @@ def test_shipped_cases_are_usable() -> None:
         chosen = [case for case in cases if case.kept_apart is apart]
         assert any(case.errors for case in chosen)
         assert any(not case.errors for case in chosen)
+
+
+def test_rules_score_the_same_on_the_sample_data_as_in_the_evaluation_without_the_model() -> None:
+    expected = evaluate(load_catalogue())
+
+    rules = score(
+        [(case, check(case.texts, FakeModel())) for case in sample_cases(load_catalogue())]
+    ).rules
+
+    assert (rules.caught, rules.missed, rules.false_alarms) == (
+        len(expected.caught),
+        len(expected.missed),
+        len(expected.false_alarms),
+    )

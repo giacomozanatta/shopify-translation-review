@@ -125,3 +125,11 @@ def test_preserved_meaning_gives_nothing() -> None:
 def test_an_answer_in_another_format_is_an_error() -> None:
     with pytest.raises(ModelError, match="format"):
         findings({"meaning": "preserved"}, ORIGINAL, TRANSLATION)
+
+
+def test_escaped_quotation_marks_in_the_reason_are_shown_as_plain_ones() -> None:
+    result = answer(meaning="unsure", original_quotes=("wool lining",))
+
+    [warning] = findings(result | {"reason": r"The name \"Tarnfell\""}, ORIGINAL, TRANSLATION)
+
+    assert warning.reason == 'AI check: The name "Tarnfell"'
