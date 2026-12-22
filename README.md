@@ -26,8 +26,9 @@ These limits are part of the design:
 
 ## Development
 
-Needs [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks)
-8.19 or later.
+Needs [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks), in
+the version set in `scripts/gitleaks.env`. On Linux x64, `scripts/install-gitleaks.sh DIRECTORY`
+downloads it and verifies its checksum.
 
 ```sh
 uv run translation-review --help

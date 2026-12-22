@@ -8,6 +8,13 @@ if ! command -v gitleaks >/dev/null; then
     exit 1
 fi
 
+source scripts/gitleaks.env
+installed=$(gitleaks version)
+if [[ "$installed" != "$GITLEAKS_VERSION" ]]; then
+    echo "gitleaks $GITLEAKS_VERSION is required, found $installed" >&2
+    exit 1
+fi
+
 requirements=$(mktemp)
 trap 'rm -f "$requirements"' EXIT
 

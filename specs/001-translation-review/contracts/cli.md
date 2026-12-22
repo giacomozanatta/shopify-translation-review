@@ -70,4 +70,4 @@ check failed. Requires `--write` because it creates and deletes a product.
 `ruff format --check`, `mypy --strict`, `pytest` with coverage, `translation-review evaluate
 --baseline evaluation/baseline.json`, pip-audit on the exported hashed requirements
 (research.md, R12), `gitleaks git`. It exits non-zero with a message if
-gitleaks is not installed. CI runs the same steps.
+gitleaks is not installed or is not the version in `scripts/gitleaks.env`. CI runs the same steps.

@@ -43,7 +43,7 @@ loopback only; Admin API 2027-01 is a release candidate
 
 | Principle | How the plan complies |
 |-----------|----------------------|
-| I. Publishing safety | `.gitignore` already committed; `.env.example` with fake values only; `example-store.myshopify.com` everywhere; fictional sample brands; gitleaks on full history in CI and in `scripts/check.sh` |
+| I. Publishing safety | `.gitignore` already committed; `.env.example` with fake values only; `example-store.myshopify.com` everywhere; fictional sample brands; the same pinned gitleaks on full history in CI and in `scripts/check.sh` |
 | II. Store safety | Dry run default; `--write` plus `SHOPIFY_STORE == TRANSLATION_REVIEW_ALLOWED_STORE` checked in one guard used by every write path; store HTML shown only as escaped text; strict CSP; decisions only from a POST with CSRF token; bind 127.0.0.1 plus Host check; only three scopes, checked at runtime; no secrets in errors or logs |
 | III. Reviewable code | Small modules per check (structure below); no spec or task references in code; errors raised as `StoreError`/`SampleDataError` and shown, never swallowed |
 | IV. Test-first | Each pull request starts with failing tests written from its acceptance scenarios; store tests use recorded responses; the evaluation guards against tests that pass with broken checks |
@@ -81,6 +81,8 @@ uv.lock
 LICENSE                     MIT
 README.md
 scripts/check.sh            the local quality gate (contracts/cli.md)
+scripts/gitleaks.env        gitleaks version and checksum, the only place they are set
+scripts/install-gitleaks.sh download, verify and install that version (Linux x64)
 .github/workflows/ci.yml
 evaluation/baseline.json
 
@@ -151,6 +153,9 @@ Each one starts from tests written from the listed acceptance criteria, ends gre
   (research.md, R11), pip-audit step (R12), `translation-review --help`.
 - Check by hand that `uv sync --locked` refuses an altered hash (R12); stop if it does not.
 - Evaluation step runs from PR 2a; in PR 1 the CI has lint, types, tests, gitleaks.
+- gitleaks runs as a pinned binary, checksum verified before use; version and checksum live only
+  in `scripts/gitleaks.env` (R11). Prove on a local throwaway branch that a secret removed in a
+  later commit is still found.
 - README: problem, demo video placeholder, CI badge, known limits, how it was built, licence.
 - Done when: CI is green on the branch and `scripts/check.sh` passes locally.
 

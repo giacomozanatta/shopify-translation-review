@@ -332,12 +332,19 @@ Standard library for the rest: `argparse`, `decimal`, `sqlite3`, `html`, `diffli
     `persist-credentials: false`
   - `astral-sh/setup-uv` v10.4.2 `36300bab3f61b84e19f32b6bd26b7897f3c7e951`
     ([uv in GitHub Actions](https://docs.astral.sh/uv/guides/integration/github/))
-  - `gitleaks/gitleaks-action` v3.0.0 `e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e`; no licence key
-    is needed for a personal account ([gitleaks-action](https://github.com/gitleaks/gitleaks-action))
 - Steps mirror `scripts/check.sh`: `uv sync --locked`, ruff check, ruff format --check,
   mypy --strict, pytest with coverage, evaluation against the baseline, pip-audit, gitleaks on
-  the full history. Locally the gitleaks binary (`gitleaks git`, v8.19+ syntax) runs instead.
-  [gitleaks](https://github.com/gitleaks/gitleaks)
+  the full history.
+- Secret scan: the [gitleaks](https://github.com/gitleaks/gitleaks) release binary runs
+  `gitleaks git`, the same command and version in CI and locally. `scripts/gitleaks.env` is the
+  only place that sets the version and the SHA-256 of the Linux x64 archive.
+  `scripts/install-gitleaks.sh` verifies the archive before unpacking it and fails if it differs;
+  `scripts/check.sh` refuses any other installed version. `fetch-depth: 0` is required, otherwise
+  the scan sees only the last commit.
+- Alternative rejected: `gitleaks/gitleaks-action` v3.0.0. It scans only the commits of the push
+  or pull request and skips merge commits, whatever the checkout depth, and on pull requests it
+  needs `pull-requests: read` (seen as a 403 with `contents: read` only).
+  [Source](https://github.com/gitleaks/gitleaks-action/blob/e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e/src/gitleaks.js)
 - No secrets and no store are used in CI.
 
 ## R12. Locked dependencies and audit
