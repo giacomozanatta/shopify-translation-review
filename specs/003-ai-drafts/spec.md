@@ -167,6 +167,12 @@ restore the original ones.
 - **FR-015**: Tests and CI MUST use a fake command.
 - **FR-016**: The page and the README MUST say that texts are sent to Anthropic.
 
+**Cost**
+
+- **FR-022**: The page MUST show an estimated cost before a run and with each result and draft. The estimate
+  before a run is the average of earlier calls times the number of calls. It says that it is an
+  estimate at list prices and not a bill.
+
 **Settings**
 
 - **FR-017**: A settings page MUST show the model, the instructions for checking, correcting and translating,
@@ -198,6 +204,11 @@ restore the original ones.
 - **SC-006**: 0 items that were not selected are approved in bulk.
 
 ## Assumptions
+
+- The cost is the one that Claude Code reports for each call. It is computed on the reviewer's computer from
+  list prices, and is not billing data
+  ([cost tracking](https://code.claude.com/docs/en/agent-sdk/cost-tracking)). With a subscription, use counts
+  towards the plan.
 
 - The reviewer can read the language of the translation. The tool cannot promise that a draft without
   warnings is right.
