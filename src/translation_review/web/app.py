@@ -1,0 +1,231 @@
+import hmac
+import secrets
+from collections import Counter
+from collections.abc import Awaitable, Callable
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from translation_review.catalogue import Field, Locale, Source, TranslationKey
+from translation_review.decisions import Decisions, TextChanged, UndoRefused
+from translation_review.log import Status
+from translation_review.review import LogLine, ReviewItem, log_lines, queue, review
+from translation_review.web.filters import (
+    Filters,
+    Risk,
+    filters_from_form,
+    filters_from_query,
+    risks_of,
+)
+from translation_review.web.highlights import segments
+
+_HERE = Path(__file__).parent
+_SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'none'; style-src 'self'; form-action 'self'; "
+        "frame-ancestors 'none'; base-uri 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
+_FIELDS = {Field.TITLE: "Title", Field.DESCRIPTION: "Description"}
+_LANGUAGES = {Locale.EN: "English", Locale.IT: "Italian", Locale.NL: "Dutch"}
+_ORIGINS = {
+    Source.AUTO_TRANSLATED: "AI-made",
+    Source.MANUAL: "human-reviewed",
+    Source.UNKNOWN: "unknown",
+}
+_STATUSES = {
+    Status.LOCAL: "Saved on this computer",
+    Status.STARTED: "Write started",
+    Status.WRITTEN: "Written to the store",
+    Status.FAILED: "Write failed",
+}
+
+
+class View(StrEnum):
+    QUEUE = "queue"
+    LOG = "log"
+
+
+def create_app(decisions: Decisions, mode: str) -> FastAPI:
+    """The review page. The mode tells the reviewer what happens to their decisions."""
+    # The generated API pages load scripts from another site.
+    app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+    csrf_token = secrets.token_urlsafe()
+    templates = _templates()
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    # Added last, so that it also covers the answers of the host check.
+    @app.middleware("http")
+    async def add_security_headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        response.headers.update(_SECURITY_HEADERS)
+        return response
+
+    @app.exception_handler(StarletteHTTPException)
+    async def show_error(request: Request, error: StarletteHTTPException) -> PlainTextResponse:
+        return PlainTextResponse(error.detail, error.status_code, error.headers)
+
+    async def require_token(sent: Annotated[str, Form(alias="csrf_token")] = "") -> None:
+        if not hmac.compare_digest(sent.encode(), csrf_token.encode()):
+            raise HTTPException(
+                403,
+                "Nothing was changed. This page was opened before the tool was last started: "
+                "go back, reload it and try again.",
+            )
+
+    # The routes are coroutines that never wait, so each request finishes before the next one
+    # starts and nothing changes between a check and the log entry that depends on it.
+    @app.get("/")
+    async def show_page(
+        request: Request,
+        filters: Annotated[Filters, Depends(filters_from_query)],
+        view: View = View.QUEUE,
+        notice: int | None = None,
+        refused: int | None = None,
+        changed: str | None = None,
+        confirm_reject: str | None = None,
+    ) -> HTMLResponse:
+        catalogue = decisions.catalogue()
+        focused_key = changed or confirm_reject
+        focused = None if focused_key is None else _item(decisions, _parse_key(focused_key))
+        items = queue(catalogue) if view is View.QUEUE else []
+        lines = log_lines(catalogue, decisions.log)
+        unconfirmed = decisions.log.unconfirmed()
+        context = {
+            "csrf_token": csrf_token,
+            "mode": mode,
+            "view": view,
+            "filters": filters,
+            "items": [item for item in items if item != focused and filters.shows(item)],
+            "waiting": len(items),
+            "tabs": [
+                (language, filters.for_language(language), _count(items, language))
+                for language in (None, Locale.IT, Locale.NL)
+            ],
+            "risks": Counter(
+                risk for item in items if filters.shows_language(item) for risk in risks_of(item)
+            ),
+            "focused": focused,
+            "gone": focused_key is not None and focused is None,
+            "changed": changed is not None,
+            "confirming": confirm_reject is not None,
+            "lines": lines,
+            "notice": _line(lines, notice),
+            "refused": _line(lines, refused),
+            "unconfirmed": [line for line in lines if line.entry in unconfirmed],
+        }
+        return templates.TemplateResponse(request, "page.html", context)
+
+    @app.post("/decisions", dependencies=[Depends(require_token)])
+    async def decide(
+        product_id: Annotated[str, Form()],
+        field: Annotated[Field, Form()],
+        locale: Annotated[Locale, Form()],
+        fingerprint: Annotated[str, Form()],
+        action: Annotated[Literal["approve", "edit", "reject"], Form()],
+        filters: Annotated[Filters, Depends(filters_from_form)],
+        value: Annotated[str, Form()] = "",
+        confirmed: Annotated[bool, Form()] = False,
+    ) -> RedirectResponse:
+        key = TranslationKey(product_id, field, locale)
+        try:
+            if action == "approve":
+                entry = decisions.approve(key, fingerprint)
+            elif action == "edit":
+                entry = decisions.edit(key, fingerprint, _edited_text(value))
+            elif confirmed:
+                entry = decisions.reject(key, fingerprint)
+            else:
+                decisions.require_unchanged(key, fingerprint)
+                return _redirect(filters, confirm_reject=_format_key(key))
+        except TextChanged:
+            return _redirect(filters, changed=_format_key(key))
+        return _redirect(filters, notice=entry.id)
+
+    @app.post("/undo", dependencies=[Depends(require_token)])
+    async def undo(
+        entry_id: Annotated[int, Form()],
+        filters: Annotated[Filters, Depends(filters_from_form)],
+    ) -> RedirectResponse:
+        entry = decisions.log.entry(entry_id)
+        if entry is None:
+            raise HTTPException(404, "There is no such decision in the log.")
+        try:
+            return _redirect(filters, notice=decisions.undo(entry).id)
+        except UndoRefused:
+            return _redirect(filters, refused=entry.id)
+
+    @app.get("/page.css")
+    async def stylesheet() -> FileResponse:
+        return FileResponse(_HERE / "static" / "page.css", media_type="text/css")
+
+    return app
+
+
+def _templates() -> Jinja2Templates:
+    templates = Jinja2Templates(directory=_HERE / "templates")
+    templates.env.trim_blocks = templates.env.lstrip_blocks = True
+    templates.env.filters["segments"] = segments
+    templates.env.globals.update(
+        fields=_FIELDS,
+        languages=_LANGUAGES,
+        origins=_ORIGINS,
+        statuses=_STATUSES,
+        all_risks=list(Risk),
+    )
+    return templates
+
+
+def _item(decisions: Decisions, key: TranslationKey) -> ReviewItem | None:
+    translation = decisions.translation(key)
+    if translation is None:
+        return None
+    return review(translation, decisions.catalogue().protected_names)
+
+
+def _line(lines: list[LogLine], entry_id: int | None) -> LogLine | None:
+    if entry_id is None:
+        return None
+    for line in lines:
+        if line.entry.id == entry_id:
+            return line
+    raise HTTPException(404, "There is no such decision in the log.")
+
+
+def _edited_text(value: str) -> str:
+    if not value.strip():
+        raise HTTPException(422, "An edited translation needs text. To remove it, reject it.")
+    # Browsers send every line break in a form as CR LF.
+    return value.replace("\r\n", "\n")
+
+
+def _format_key(key: TranslationKey) -> str:
+    return f"{key.product_id}:{key.field.value}:{key.locale}"
+
+
+def _parse_key(text: str) -> TranslationKey:
+    try:
+        # A product id may contain colons itself.
+        product_id, field, locale = text.rsplit(":", 2)
+        return TranslationKey(product_id, Field(field), Locale(locale))
+    except ValueError as error:
+        raise HTTPException(404, "There is no such translation.") from error
+
+
+def _redirect(filters: Filters, **parameters: str | int) -> RedirectResponse:
+    return RedirectResponse(filters.url(**parameters), status_code=303)
+
+
+def _count(items: list[ReviewItem], language: Locale | None) -> int:
+    return sum(language in (None, item.translation.locale) for item in items)

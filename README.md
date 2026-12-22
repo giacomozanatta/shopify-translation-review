@@ -2,20 +2,19 @@
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-Translation Review checks AI-made Shopify product translations, from English to Italian and Dutch,
-for the person who has to approve them.
+Translation Review ranks AI-made translations in a Shopify store by risk, so the person approving
+them starts with the likely mistakes. It supports English to Italian and Dutch.
 
 ## Status
 
 This is a prototype. It runs locally, has no login, and has been tested only with sample data. The
-checks work and can be measured from the command line. The review page and the store connection are
-not built yet.
+review page works with that data. The store connection is not built yet.
 
 ## Background
 
 Shopify translates product texts automatically. Some results are wrong, such as "2.2 lb" turned
-into "2.2 kg", and nobody can read them all. This tool is being built to rank translations by risk,
-so that a person reads the riskiest first.
+into "2.2 kg", and nobody can read them all. This tool puts the riskiest translations first and
+gives the reason for each warning.
 
 ## Evaluation
 
@@ -44,18 +43,23 @@ tested but not measured here.
 False alarms are counted per warning, not per translation. These two come from one sentence, "A 2 in
 1 jacket" rightly translated as "Una giacca 2 in 1", explained under Known limits.
 
-CI fails if fewer errors are caught or more false alarms are raised than in
-[evaluation/baseline.json](evaluation/baseline.json).
+`uv run translation-review evaluate` lists every error and false alarm. CI fails if fewer errors are
+caught or more false alarms are raised than in [evaluation/baseline.json](evaluation/baseline.json).
 
 ## Quick start
 
-One command runs the evaluation from a clone of this repository. It needs
+One command starts the demo from a clone of this repository. It needs
 [uv](https://docs.astral.sh/uv/) and no store, and works offline once uv has installed the
 dependencies.
 
 ```sh
-uv run translation-review evaluate
+uv run translation-review demo
 ```
+
+The review page is then at <http://127.0.0.1:8000>, with the AI-made sample translations in order of
+risk. Each one can be approved, edited or rejected, and the log on the page can undo a decision.
+Decisions are kept in `var/demo.sqlite3` in the current folder. Deleting that file while the demo is
+stopped resets it.
 
 ## Checks
 
@@ -75,6 +79,20 @@ Each check compares the original and the translation, and gives a reason in plai
   italic or styled text must not be lost or added. Formatting may move within the text.
 - Whole text: a translation must not be empty, identical to the original, less than half or more
   than twice as long, or older than the last change to the original. Titles may stay identical.
+
+## Security
+
+The review page is for local use only. It has no login, so anyone using this computer can open it
+and make decisions.
+
+- Other computers cannot reach it: the server listens only on 127.0.0.1 and refuses requests for
+  any host name except 127.0.0.1 and localhost.
+- Other websites cannot make decisions through the browser: every form carries a token that changes
+  each time the tool starts.
+- Product texts cannot run code: they are shown as plain text, with their tags visible, and the
+  content security policy blocks all scripts and external resources.
+- Nothing is written to a store. The page shows what would be written, and decisions stay in a local
+  log whose entries are never changed or deleted.
 
 ## Known limits
 
