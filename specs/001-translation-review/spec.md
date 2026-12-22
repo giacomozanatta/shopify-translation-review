@@ -345,8 +345,8 @@ false alarms.
 
 **Sample data and evaluation**
 
-- **FR-029**: The tool MUST include sample data: 10 fictional clothing products in English with
-  Italian and Dutch translations, a protected-name list, and labels for every deliberate error.
+- **FR-029**: The tool MUST include sample data: 10 fictional clothing products in English, with
+  descriptions as long and structured as on a real product page, with Italian and Dutch translations, a protected-name list, and labels for every deliberate error.
   About a third of the products MUST contain deliberate errors, including: wrong unit conversions;
   correct conversions; a correct translation with quantities in a different order; swapped
   materials; one wrong meaning; one HTML structure change at each level (high, medium, low); one

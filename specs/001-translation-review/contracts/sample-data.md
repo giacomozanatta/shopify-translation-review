@@ -48,6 +48,9 @@ the evaluation and `sample load` (FR-029, FR-031). All names are fictional.
 ## Required content (FR-029)
 
 - 10 products; about a third with deliberate, labelled errors.
+- Descriptions of about 60 to 130 words, laid out as on a shop's product page: an introduction, then
+  headings, lists and short paragraphs on features, fit, materials and care, one tag per line.
+  The text is original, and all brands are fictional.
 - At least: one wrong unit conversion; correct conversions in several units; one correct
   translation with quantities in a different order; one material swap; one wrong meaning; one
   changed size; one altered protected name; one changed placeholder; one ambiguous number;

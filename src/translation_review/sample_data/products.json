@@ -24,15 +24,15 @@
         }
       },
       "body_html": {
-        "en": "<p><strong>A warm parka</strong> for cold days. Weighs 2.2 lb.</p><p>Machine wash at 30 °C.</p>",
+        "en": "<p><strong>A warm parka</strong> for cold days, from winter walks to long waits at the bus stop. Weighs 2.2 lb.</p>\n<p>The padding stays warm when it gets damp, and the long cut covers your hips when you sit down. The zip opens from both ends, so you can move freely on a bike.</p>\n<h3>Features</h3>\n<ul>\n<li>Adjustable hood with removable trim</li>\n<li>2 lined hand pockets</li>\n<li>Zipped inside pocket, 7 in deep</li>\n<li>Ribbed cuffs that keep out the wind</li>\n</ul>\n<h3>Fit</h3>\n<p>Regular fit, with room for a sweater. Back length in size M: 33 in. The model is 6 ft tall and wears size L.</p>\n<h3>Materials and care</h3>\n<p>Shell and padding: 100% recycled polyester.</p>\n<p>Machine wash at 30 °C. Do not iron.</p>",
         "translations": {
           "it": {
-            "value": "<p><strong>Un parka caldo</strong> per le giornate fredde. Pesa 1 kg.</p><p>Lavare in lavatrice a 30 °C.</p>",
+            "value": "<p><strong>Un parka caldo</strong> per le giornate fredde, dalle passeggiate invernali alle lunghe attese alla fermata dell'autobus. Pesa 1 kg.</p>\n<p>L'imbottitura resta calda anche quando si inumidisce e il taglio lungo copre i fianchi quando ti siedi. La cerniera si apre da entrambi i lati, così ti muovi liberamente in bicicletta.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Cappuccio regolabile con bordo removibile</li>\n<li>2 tasche foderate per le mani</li>\n<li>Tasca interna con cerniera, profonda 18 cm</li>\n<li>Polsini a coste che tengono fuori il vento</li>\n</ul>\n<h3>Vestibilità</h3>\n<p>Vestibilità regolare, con spazio per un maglione. Lunghezza sul retro nella taglia M: 84 cm. Il modello è alto 183 cm e indossa la taglia L.</p>\n<h3>Materiali e cura</h3>\n<p>Esterno e imbottitura: 100% poliestere riciclato.</p>\n<p>Lavare in lavatrice a 30 °C. Non stirare.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           },
           "nl": {
-            "value": "<p><strong>Een warme parka voor koude dagen. Weegt 2,2 kg.</p><p>Machinewas op 30 °C.</p>",
+            "value": "<p><strong>Een warme parka voor koude dagen, van winterwandelingen tot lang wachten bij de bushalte. Weegt 2,2 kg.</p>\n<p>De vulling blijft warm als hij vochtig wordt en de lange snit bedekt je heupen als je gaat zitten. De rits gaat aan beide kanten open, zodat je vrij beweegt op de fiets.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>Verstelbare capuchon met afneembare rand</li>\n<li>2 gevoerde steekzakken</li>\n<li>Binnenzak met rits, 18 cm diep</li>\n<li>Geribde manchetten die de wind buiten houden</li>\n</ul>\n<h3>Pasvorm</h3>\n<p>Normale pasvorm, met ruimte voor een trui. Ruglengte in maat M: 84 cm. Het model is 1,83 m lang en draagt maat L.</p>\n<h3>Materiaal en onderhoud</h3>\n<p>Buitenkant en vulling: 100% gerecycled polyester.</p>\n<p>Machinewas op 30 °C. Niet strijken.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "QUANTITY_MISMATCH",
@@ -62,15 +62,15 @@
         }
       },
       "body_html": {
-        "en": "<p>Made of 80% merino wool and 20% nylon, with 2 thumb loops. Weighs 7 oz.</p>",
+        "en": "<p>A soft first layer for hiking, skiing and cold mornings at home. Made of 80% merino wool and 20% nylon, with 2 thumb loops. Weighs 7 oz.</p>\n<p>Merino wool regulates your temperature and stays fresh for days, so you can pack less. The flat seams do not rub under a backpack.</p>\n<h3>Features</h3>\n<ul>\n<li>Flat seams at the shoulders</li>\n<li>Longer back that stays tucked in</li>\n<li>Dries overnight on a hanger</li>\n</ul>\n<h3>Fit</h3>\n<p>Close fit. Choose one size up if you prefer more room. Available from XS to XL.</p>\n<h3>Care</h3>\n<p>Wash at 30 °C on the wool programme, inside out. Do not use fabric softener.</p>",
         "translations": {
           "it": {
-            "value": "<p>Con 2 passanti per i pollici, 80% lana merino e 20% nylon. Pesa 200 g.</p>",
+            "value": "<p>Un primo strato morbido per escursioni, sci e fredde mattine in casa. Con 2 passanti per i pollici, 80% lana merino e 20% nylon. Pesa 200 g.</p>\n<p>La lana merino regola la temperatura e resta fresca per giorni, così puoi mettere meno cose in valigia. Le cuciture piatte non sfregano sotto lo zaino.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Cuciture piatte sulle spalle</li>\n<li>Schiena più lunga che resta dentro i pantaloni</li>\n<li>Si asciuga in una notte su una gruccia</li>\n</ul>\n<h3>Vestibilità</h3>\n<p>Vestibilità aderente. Scegli una taglia in più se preferisci più spazio. Disponibile dalla XS alla XL.</p>\n<h3>Cura</h3>\n<p>Lavare a 30 °C con il programma lana, al rovescio. Non usare ammorbidente.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           },
           "nl": {
-            "value": "<p>Weegt 200 g. Met 2 duimlussen, gemaakt van 80% merinowol en 20% nylon.</p>",
+            "value": "<p>Weegt 200 g. Een zachte eerste laag voor wandelen, skiën en koude ochtenden thuis. Met 2 duimlussen, gemaakt van 80% merinowol en 20% nylon.</p>\n<p>Merinowol regelt je temperatuur en blijft dagenlang fris, zodat je minder hoeft in te pakken. De platte naden schuren niet onder een rugzak.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>Platte naden op de schouders</li>\n<li>Langere rug die in je broek blijft zitten</li>\n<li>Droogt in één nacht op een hanger</li>\n</ul>\n<h3>Pasvorm</h3>\n<p>Nauwsluitende pasvorm. Kies een maat groter als je meer ruimte wilt. Verkrijgbaar van XS tot XL.</p>\n<h3>Onderhoud</h3>\n<p>Was op 30 °C met het wolprogramma, binnenstebuiten. Gebruik geen wasverzachter.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           }
@@ -97,10 +97,10 @@
         }
       },
       "body_html": {
-        "en": "<p>Shown in size EU 42. A pair weighs 1.500 kg.</p><ul><li>Shaft height: 6 in</li><li>Waterproof lining</li></ul>",
+        "en": "<p>A sturdy boot for wet paths and rocky ground. Shown in size EU 42. A pair weighs 1.500 kg.</p>\n<p>The high shaft supports your ankle on uneven ground, and the deep tread grips in mud. The boots need little breaking in: wear them around the house for a few evenings first.</p>\n<h3>Features</h3>\n<ul>\n<li>Shaft height: 6 in</li>\n<li>Waterproof lining</li>\n<li>Rubber toe cap that protects against stones</li>\n<li>Removable insole</li>\n</ul>\n<h3>Care</h3>\n<p>Brush off dry mud and let the boots dry away from the heater. Treat the leather with wax twice a season.</p>",
         "translations": {
           "it": {
-            "value": "<p>Nella foto la taglia IT 46. Un paio pesa 1,5 kg.</p><ul><li>Altezza del gambale: 15 cm</li></ul>",
+            "value": "<p>Uno scarponcino robusto per sentieri bagnati e terreni rocciosi. Nella foto la taglia IT 46. Un paio pesa 1,5 kg.</p>\n<p>Il gambale alto sostiene la caviglia sui terreni irregolari e la suola scolpita fa presa nel fango. Gli scarponcini si adattano in fretta al piede: indossali prima in casa per qualche sera.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Altezza del gambale: 15 cm</li>\n<li>Puntale in gomma che protegge dai sassi</li>\n<li>Soletta estraibile</li>\n</ul>\n<h3>Cura</h3>\n<p>Spazzola via il fango secco e lascia asciugare gli scarponcini lontano dal termosifone. Tratta la pelle con la cera due volte a stagione.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "SIZE_CHANGED",
@@ -108,7 +108,7 @@
             ]
           },
           "nl": {
-            "value": "<p>Afgebeeld in maat EU 42. Een paar weegt 1.500 kg.</p><ul><li>Schachthoogte: 15 cm</li><li><a href=\"https://example.com/\">Waterdichte voering</a></li></ul>",
+            "value": "<p>Een stevige schoen voor natte paden en rotsachtig terrein. Afgebeeld in maat EU 42. Een paar weegt 1.500 kg.</p>\n<p>De hoge schacht steunt je enkel op oneffen terrein en het diepe profiel heeft grip in de modder. De schoenen hoeven nauwelijks ingelopen te worden: draag ze eerst een paar avonden in huis.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>Schachthoogte: 15 cm</li>\n<li><a href=\"https://example.com/\">Waterdichte voering</a></li>\n<li>Rubberen neus die beschermt tegen stenen</li>\n<li>Uitneembare binnenzool</li>\n</ul>\n<h3>Onderhoud</h3>\n<p>Borstel droge modder weg en laat de schoenen niet bij de verwarming drogen. Behandel het leer twee keer per seizoen met was.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "AMBIGUOUS_NUMBER",
@@ -138,10 +138,10 @@
         }
       },
       "body_html": {
-        "en": "<p>Cotton shell, wool lining. Not suitable for tumble drying.</p><p>Available in S, M and L. Size M has a waist of 32 in. The model wears size {{ size }}.</p>",
+        "en": "<p>A casual jacket for windy days by the water. Cotton shell, wool lining. Not suitable for tumble drying.</p>\n<p>The dense weave blocks the wind, and the collar stands up when the weather turns. The fabric softens with wear and gets its own character over the years.</p>\n<h3>Features</h3>\n<ul>\n<li>Metal buttons</li>\n<li>2 chest pockets with a flap</li>\n<li>Adjustable waist tabs</li>\n</ul>\n<h3>Fit</h3>\n<p>Available in S, M and L. Size M has a waist of 32 in. The model wears size {{ size }}.</p>",
         "translations": {
           "it": {
-            "value": "<p>Esterno in lana, fodera in cotone. Non adatta all'asciugatrice.</p><p>Disponibile nelle taglie S, M e L. La taglia M ha una vita di 32 cm. Il modello indossa la taglia {{ taglia }}.</p>",
+            "value": "<p>Una giacca casual per le giornate ventose in riva al mare. Esterno in lana, fodera in cotone. Non adatta all'asciugatrice.</p>\n<p>La trama fitta blocca il vento e il colletto si alza quando il tempo cambia. Il tessuto si ammorbidisce con l'uso e acquista carattere negli anni.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Bottoni in metallo</li>\n<li>2 tasche sul petto con patta</li>\n<li>Linguette regolabili in vita</li>\n</ul>\n<h3>Vestibilità</h3>\n<p>Disponibile nelle taglie S, M e L. La taglia M ha una vita di 32 cm. Il modello indossa la taglia {{ taglia }}.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "MATERIAL_SWAP",
@@ -150,7 +150,7 @@
             ]
           },
           "nl": {
-            "value": "<p>Buitenkant van katoen, voering van wol. Geschikt voor de wasdroger.</p><p>Verkrijgbaar in S, M en L. Maat M heeft een taille van 81 cm. Het model draagt maat {{ size }}.<script>/* sample */</script></p>",
+            "value": "<p>Een casual jas voor winderige dagen aan het water. Buitenkant van katoen, voering van wol. Geschikt voor de wasdroger.</p>\n<p>De dichte weving houdt de wind tegen en de kraag kan omhoog als het weer omslaat. De stof wordt zachter door het dragen en krijgt met de jaren een eigen karakter.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>Metalen knopen</li>\n<li>2 borstzakken met klep</li>\n<li>Verstelbare lussen in de taille</li>\n</ul>\n<h3>Pasvorm</h3>\n<p>Verkrijgbaar in S, M en L. Maat M heeft een taille van 81 cm. Het model draagt maat {{ size }}.<script>/* sample */</script></p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "MEANING",
@@ -182,10 +182,10 @@
         }
       },
       "body_html": {
-        "en": "<p>Back length 28 in.<br>Wash at 86 °F.</p><p>The hood folds away.</p>",
+        "en": "<p>Light recycled nylon with fully taped seams keeps you dry on the ridge, on the bike and on the way to work, then packs small enough for your bag.</p>\n<h3>Features</h3>\n<ul>\n<li>The hood folds away into the collar</li>\n<li>Vents under the arms</li>\n<li>Packs into its own pocket</li>\n</ul>\n<h3>Fit and care</h3>\n<p>Back length 28 in.<br>Wash at 86 °F.</p>\n<p>Roomy enough for a fleece underneath. Close all zips before washing, and hang the jacket up to dry.</p>",
         "translations": {
           "it": {
-            "value": "<p>Lunghezza sul retro 28 cm. Lavare a 30 °C.</p><p>Il cappuccio si ripiega.</p>",
+            "value": "<p>Il nylon riciclato leggero con cuciture interamente nastrate ti tiene all'asciutto in cresta, in bici e sulla strada per il lavoro, poi si ripiega fino a stare in borsa.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Il cappuccio si ripiega nel colletto</li>\n<li>Aperture di ventilazione sotto le braccia</li>\n<li>Si ripone nella sua stessa tasca</li>\n</ul>\n<h3>Vestibilità e cura</h3>\n<p>Lunghezza sul retro 28 cm. Lavare a 30 °C.</p>\n<p>Abbastanza ampia per un pile sotto. Chiudi tutte le cerniere prima del lavaggio e appendi la giacca ad asciugare.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "QUANTITY_MISMATCH",
@@ -193,7 +193,7 @@
             ]
           },
           "nl": {
-            "value": "<p>Ruglengte 71 cm.<br>Wassen op 86 °C.</p><p>De capuchon is opvouwbaar.</p>",
+            "value": "<p>Licht gerecycled nylon met volledig getapete naden houdt je droog op de bergkam, op de fiets en onderweg naar je werk, en past daarna klein opgevouwen in je tas.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>De capuchon is op te vouwen in de kraag</li>\n<li>Ventilatieopeningen onder de armen</li>\n<li>Op te bergen in zijn eigen zak</li>\n</ul>\n<h3>Pasvorm en onderhoud</h3>\n<p>Ruglengte 71 cm.<br>Wassen op 86 °C.</p>\n<p>Ruim genoeg voor een fleece eronder. Sluit alle ritsen voor het wassen en hang de jas op om te drogen.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "QUANTITY_MISMATCH"
@@ -222,15 +222,15 @@
         }
       },
       "body_html": {
-        "en": "<p>6 ft long and 12 in wide. Knitted with 1,500 stitches.</p>",
+        "en": "<p>A generous scarf that goes around your neck twice and still leaves the ends to tuck in. 6 ft long and 12 in wide. Knitted with 1,500 stitches.</p>\n<p>The pattern takes its colours from the coast in autumn: slate, moss and a line of orange. Both sides look the same, so it always sits right.</p>\n<h3>Materials and care</h3>\n<ul>\n<li>70% lambswool, 30% recycled polyamide</li>\n<li>Wash by hand at 30 °C</li>\n<li>Dry flat on a towel</li>\n</ul>\n<p>Small knots of wool are normal in the first weeks. Remove them with a soft brush.</p>",
         "translations": {
           "it": {
-            "value": "<p>Lunga 183 cm e larga 30,5 cm. Lavorata a maglia con 1.500 punti.</p>",
+            "value": "<p>Una sciarpa generosa che fa due giri intorno al collo e lascia ancora le estremità da infilare nella giacca. Lunga 183 cm e larga 30,5 cm. Lavorata a maglia con 1.500 punti.</p>\n<p>Il motivo prende i colori dalla costa in autunno: ardesia, muschio e una riga arancione. I due lati sono uguali, quindi cade sempre bene.</p>\n<h3>Materiali e cura</h3>\n<ul>\n<li>70% lana d'agnello, 30% poliammide riciclata</li>\n<li>Lavare a mano a 30 °C</li>\n<li>Asciugare in piano su un asciugamano</li>\n</ul>\n<p>Piccoli pallini di lana sono normali nelle prime settimane. Rimuovili con una spazzola morbida.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           },
           "nl": {
-            "value": "<p>1,83 m lang en 30,5 cm breed. Gebreid met 1.500 steken.</p>",
+            "value": "<p>Een royale sjaal die twee keer om je nek gaat en dan nog uiteinden overhoudt om in te stoppen. 1,83 m lang en 30,5 cm breed. Gebreid met 1.500 steken.</p>\n<p>Het patroon haalt zijn kleuren van de kust in de herfst: leisteen, mos en een streep oranje. Beide kanten zijn gelijk, dus hij zit altijd goed.</p>\n<h3>Materiaal en onderhoud</h3>\n<ul>\n<li>70% lamswol, 30% gerecycled polyamide</li>\n<li>Met de hand wassen op 30 °C</li>\n<li>Liggend drogen op een handdoek</li>\n</ul>\n<p>Kleine pluisjes wol zijn normaal in de eerste weken. Verwijder ze met een zachte borstel.</p>",
             "source": "UNKNOWN",
             "labels": []
           }
@@ -257,24 +257,24 @@
         }
       },
       "body_html": {
-        "en": "<p>Keeps hands warm down to 14 °F. Sizes XS to XL.</p>",
+        "en": "<p>A padded glove for cold hands and long winter days. Keeps hands warm down to 14 °F.</p>\n<p>The palm is reinforced where you hold ski poles or a handlebar. The long cuff goes over your sleeve and closes with one hand.</p>\n<h3>Features</h3>\n<ul>\n<li>Windproof back</li>\n<li>Soft fleece lining</li>\n<li>Clip that keeps the pair together</li>\n</ul>\n<h3>Size and care</h3>\n<p>Sizes XS to XL. If you are between two sizes, take the larger one: air between glove and hand keeps you warm.</p>\n<p>Wash by hand and dry at room temperature.</p>",
         "translations": {
           "it": {
-            "value": "<p>Tiene calde le mani fino a -10 °C. Taglie da XS a XL.</p>",
+            "value": "<p>Un guanto imbottito per mani fredde e lunghe giornate invernali. Tiene calde le mani fino a -10 °C.</p>\n<p>Il palmo è rinforzato dove impugni i bastoncini da sci o il manubrio. Il polsino lungo va sopra la manica e si chiude con una mano sola.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Dorso antivento</li>\n<li>Fodera morbida in pile</li>\n<li>Clip che tiene unito il paio</li>\n</ul>\n<h3>Taglia e cura</h3>\n<p>Taglie da XS a XL. Se sei tra due taglie, scegli la più grande: l'aria tra guanto e mano tiene caldo.</p>\n<p>Lavare a mano e asciugare a temperatura ambiente.</p>",
             "source": "MANUAL",
             "labels": [
               "OUTDATED"
             ]
           },
           "nl": {
-            "value": "<p>Houdt handen warm tot -10 °C. Maten XS tot XL.</p>",
+            "value": "<p>Een gevoerde handschoen voor koude handen en lange winterdagen. Houdt handen warm tot -10 °C.</p>\n<p>De handpalm is verstevigd waar je skistokken of een stuur vasthoudt. De lange manchet gaat over je mouw en sluit met één hand.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>Winddichte bovenkant</li>\n<li>Zachte fleecevoering</li>\n<li>Clip die het paar bij elkaar houdt</li>\n</ul>\n<h3>Maat en onderhoud</h3>\n<p>Maten XS tot XL. Zit je tussen twee maten in, neem dan de grootste: lucht tussen handschoen en hand houdt je warm.</p>\n<p>Met de hand wassen en drogen op kamertemperatuur.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": [
               "OUTDATED"
             ]
           }
         },
-        "updated_en": "<p>Keeps hands warm down to 14 °F. Sizes XS to XL. Works with touchscreens.</p>"
+        "updated_en": "<p>A padded glove for cold hands and long winter days. Keeps hands warm down to 14 °F. Works with touchscreens.</p>\n<p>The palm is reinforced where you hold ski poles or a handlebar. The long cuff goes over your sleeve and closes with one hand.</p>\n<h3>Features</h3>\n<ul>\n<li>Windproof back</li>\n<li>Soft fleece lining</li>\n<li>Clip that keeps the pair together</li>\n</ul>\n<h3>Size and care</h3>\n<p>Sizes XS to XL. If you are between two sizes, take the larger one: air between glove and hand keeps you warm.</p>\n<p>Wash by hand and dry at room temperature.</p>"
       }
     },
     {
@@ -296,15 +296,15 @@
         }
       },
       "body_html": {
-        "en": "<p>Hiking trousers, waist 32 in.</p>",
+        "en": "<p>Recycled nylon with a touch of elastane gives these hiking trousers enough stretch for steep climbs, long strides and the train ride home. Waist 32 in. Inseam 31 in; also available with a 29 in inseam.</p>\n<p>Light rain rolls off the fabric, and what does get in dries quickly. The knees are shaped, so the legs do not ride up.</p>\n<h3>Features</h3>\n<ul>\n<li>4 pockets, one with a zip for your phone</li>\n<li>Drawcord at the ankles</li>\n<li>Loops for a belt up to 1.5 in wide</li>\n</ul>\n<h3>Materials and care</h3>\n<p>92% recycled nylon, 8% elastane. Wash at 40 °C and do not tumble dry.</p>\n<p>Sewn in a small factory that pays its workers a living wage.</p>",
         "translations": {
           "it": {
-            "value": "<p>Pantaloni da escursionismo, vita 81 cm.</p>",
+            "value": "<p>Il nylon riciclato con un tocco di elastan rende questi pantaloni da escursionismo abbastanza elastici per salite ripide, passi lunghi e il viaggio in treno verso casa. Vita 81 cm. Interno gamba 79 cm; disponibili anche con interno gamba di 74 cm.</p>\n<p>La pioggia leggera scivola sul tessuto e quella che entra si asciuga in fretta. Le ginocchia sono sagomate, così le gambe non risalgono.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>4 tasche, una con cerniera per il telefono</li>\n<li>Cordino alle caviglie</li>\n<li>Passanti per una cintura larga fino a 3,8 cm</li>\n</ul>\n<h3>Materiali e cura</h3>\n<p>92% nylon riciclato, 8% elastan. Lavare a 40 °C e non asciugare in asciugatrice.</p>\n<p>Cuciti in una piccola fabbrica che paga ai lavoratori un salario dignitoso.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           },
           "nl": {
-            "value": "<p>Wandelbroek, taille 81 cm.</p>",
+            "value": "<p>Gerecycled nylon met een vleugje elastaan geeft deze wandelbroek genoeg stretch voor steile klimmen, grote passen en de treinreis naar huis. Taille 81 cm. Binnenbeenlengte 79 cm; ook verkrijgbaar met een binnenbeenlengte van 74 cm.</p>\n<p>Lichte regen rolt van de stof af en wat er toch in trekt, droogt snel. De knieën zijn voorgevormd, zodat de pijpen niet omhoog kruipen.</p>\n<h3>Kenmerken</h3>\n<ul>\n<li>4 zakken, waarvan één met rits voor je telefoon</li>\n<li>Trekkoord bij de enkels</li>\n<li>Lussen voor een riem tot 3,8 cm breed</li>\n</ul>\n<h3>Materiaal en onderhoud</h3>\n<p>92% gerecycled nylon, 8% elastaan. Was op 40 °C en niet in de droger.</p>\n<p>Genaaid in een kleine fabriek die haar werknemers een leefbaar loon betaalt.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           }
@@ -331,10 +331,10 @@
         }
       },
       "body_html": {
-        "en": "<p>A 2 in 1 jacket with a removable lining.</p>",
+        "en": "<p>A 2 in 1 jacket with a removable lining. Wear both layers in winter, the shell alone in spring and the lining on cool evenings.</p>\n<p>The layers join with a zip and a loop at each cuff, so the sleeves stay in place when you take the jacket off.</p>\n<h3>Features</h3>\n<ul>\n<li>Waterproof shell with a hood</li>\n<li>Quilted lining with its own pockets</li>\n<li>Reflective print on the back</li>\n</ul>\n<h3>Care</h3>\n<p>Take the layers apart before washing. Wash at 30 °C and hang up to dry.</p>",
         "translations": {
           "it": {
-            "value": "<p>Una giacca 2 in 1 con fodera staccabile.</p>",
+            "value": "<p>Una giacca 2 in 1 con fodera staccabile. Indossa entrambi gli strati in inverno, solo il guscio in primavera e la fodera nelle serate fresche.</p>\n<p>Gli strati si uniscono con una cerniera e un passante a ogni polsino, così le maniche restano al loro posto quando togli la giacca.</p>\n<h3>Caratteristiche</h3>\n<ul>\n<li>Guscio impermeabile con cappuccio</li>\n<li>Fodera trapuntata con tasche proprie</li>\n<li>Stampa riflettente sulla schiena</li>\n</ul>\n<h3>Cura</h3>\n<p>Separa gli strati prima del lavaggio. Lavare a 30 °C e appendere ad asciugare.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           }
@@ -361,15 +361,15 @@
         }
       },
       "body_html": {
-        "en": "<p>A <b>soft</b> sweater for the cabin.</p><p>Knitted in one piece.</p>",
+        "en": "<p>A <b>soft</b> sweater for the cabin, for evenings by the stove and early walks to the lake.</p>\n<p>Knitted in one piece, without side seams, so nothing pulls or itches. The high collar folds down when the fire gets going.</p>\n<h3>Materials and care</h3>\n<p>60% wool, 40% organic cotton. Wash at 30 °C and dry flat, because a wet sweater stretches on a hanger.</p>",
         "translations": {
           "it": {
-            "value": "<p>Un maglione <b>morbido</b> per la baita.<p>Lavorato in un unico pezzo.",
+            "value": "<p>Un maglione <b>morbido</b> per la baita, per le serate accanto alla stufa e le passeggiate mattutine al lago.\n<p>Lavorato in un unico pezzo, senza cuciture laterali, così niente tira o prude. Il collo alto si ripiega quando il fuoco scalda.\n<h3>Materiali e cura</h3>\n<p>60% lana, 40% cotone biologico. Lavare a 30 °C e asciugare in piano, perché un maglione bagnato si allunga sulla gruccia.",
             "source": "AUTO_TRANSLATED",
             "labels": []
           },
           "nl": {
-            "value": "<p>Een <b>zachte</b> trui voor in de hut.</p><p>Uit één stuk gebreid.</p>",
+            "value": "<p>Een <b>zachte</b> trui voor in de hut, voor avonden bij de kachel en vroege wandelingen naar het meer.</p>\n<p>Uit één stuk gebreid, zonder zijnaden, zodat niets trekt of kriebelt. De hoge kraag vouw je om als het vuur op gang komt.</p>\n<h3>Materiaal en onderhoud</h3>\n<p>60% wol, 40% biologisch katoen. Was op 30 °C en droog liggend, want een natte trui rekt uit op een hanger.</p>",
             "source": "AUTO_TRANSLATED",
             "labels": []
           }

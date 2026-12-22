@@ -166,7 +166,9 @@ special cases.
 - "in" after a number in English is always read as inches. "2 in 1 jacket" translated as "giacca 2
   in 1" gives two false alarms: "2 in" is reported as missing and "2" as added.
 - Units are recognised only as kg, g, lb, oz, cm, m, in, ft, °C, °F and %, plus "lbs", "inch" and
-  "inches". A unit written as another word, such as "32 pollici", gives a false alarm.
+  "inches". A unit written in another way, such as "32 pollici" or `32"`, gives a false alarm.
+- When one of several similar tags is lost, such as one item of a list, the warning is right but may
+  name the wrong place.
 - Numbers written as words are not read: "2 pockets" translated as "due tasche" gives a false alarm.
 
 ## Development
